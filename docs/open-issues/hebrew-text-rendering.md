@@ -76,6 +76,8 @@ and numeric label readable on the glass. The editor and the add-on have separate
 
 - Real Chrome geometry run [50539628315](https://github.com/lidorb-hash/homeassistant_espscreen/actions/runs/50539628315) passed the Hebrew and English desktop and Hebrew phone cases: both panel sides, keyboard resizing, unchanged physical cell order, and the mobile sheet. The captured screenshots showed the mixed-script SVG top bar inheriting LTR and the floating LayoutBot key sitting over the mirrored sidebar. This follow-up sets base direction per text run in the SVG and measures its ink from the physical left, and uses a logical inline-end for the floating assistant. New checks inspect actual SVG character coordinates and assistant position. The follow-up has not yet passed its own browser run.
 
+- The second real-browser run [50540017005](https://github.com/lidorb-hash/homeassistant_espscreen/actions/runs/50540017005) passed the mixed SVG character order and floating assistant checks. The screenshots exposed a clipped zoom control: align it to logical inline-end rather than the physical right. Marquee labels now follow the first strong Hebrew/Latin character, including logical scroll direction and duplicated text. The bench adds a square 480×480 Guition ESP32-S3-4848S040 catalog fixture with mixed-script switch labels and zoom interaction checks; this is an editor mockup, not physical glass. A new read-only workflow builds the S3 target in English and Hebrew with placeholder secrets and reports OTA-slot and Xtensa literal margins, beside the existing ESP32-P4 V3 benchmark. No installable binaries are published.
+
 ## Ruled out
 
 Copying English's translation file alone, or reversing strings on the server, is not a complete fix. Reversal would

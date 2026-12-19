@@ -34,3 +34,16 @@ it('scrolls only overflowing text, remeasures after resize, follows a new text a
   view.unmount();
   expect(observers.every((observer) => observer.done)).toBe(true);
 });
+
+it('uses the label direction and scrolls its logical end towards the viewport', async () => {
+  const view = mount(MarqueeText, { props: { text: 'מזגן AC 2', still: true } });
+  expect(view.attributes('dir')).toBe('rtl');
+  expect(view.attributes('style')).toContain('--marquee-sign: 1');
+  expect(view.attributes('style')).toContain('--marquee-gradient: to left');
+  expect(view.get('.marquee-text').text()).toBe('מזגן AC 2');
+  await view.setProps({ text: 'AC 2 מזגן' });
+  expect(view.attributes('dir')).toBe('ltr');
+  expect(view.attributes('style')).toContain('--marquee-sign: -1');
+  expect(view.attributes('style')).toContain('--marquee-gradient: to right');
+  view.unmount();
+});

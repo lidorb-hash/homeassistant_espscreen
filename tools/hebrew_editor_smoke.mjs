@@ -21,6 +21,25 @@ const inventory = { connected: true, csrf: "bench", entities: [], builtin: [], s
   page_document: { format: "pages-v2", sourceGrid: grid, revision: "bench-rev", layout: {
     title: "מסך בדיקה", homePageId: page.id, pages: [page] }, workspace: { revision: "bench-workspace", positions: {} } }
 }] };
+// The user's confirmed smaller board has its real catalog dimensions and a pair of ordinary switch tiles.
+const smallShape = JSON.parse(await readFile("screen_manager/app/boards.json", "utf8")).guition;
+const smallGrid = { columns: smallShape.columns, rows: smallShape.rows };
+const smallTiles = [
+  { id: "small-ac", entity: "switch.ac", name: "מזגן AC 2", slot: 0 },
+  { id: "small-boiler", entity: "switch.boiler", name: "דוד (12:30)", slot: 1 }
+];
+inventory.entities.push(...smallTiles.map(t => ({ id: t.entity, name: t.name, state: "on", tile: true })));
+inventory.screens.push({
+  id: "small", name: "מסך 4 אינץ׳", board: "guition", firmware: smallShape.firmware, language: "he", online: true, page_capability: "ready",
+  shape: smallShape, source_grid: smallGrid, layout: { title: "מסך 4 אינץ׳", tiles: smallTiles },
+  page_document: { format: "pages-v2", sourceGrid: smallGrid, revision: "small-rev", layout: {
+    title: "מסך 4 אינץ׳", homePageId: "small-page", pages: [{
+      ...page, id: "small-page",
+      tiles: smallTiles.map(t => ({ id: t.id, content: { kind: "entity", entityId: t.entity },
+        appearance: { label: t.name }, interaction: {}, placement: { row: 0, column: t.slot, columns: 1, rows: 1 } }))
+    }]
+  }, workspace: { revision: "small-workspace", positions: {} } }
+});
 const server = createServer(async (req, res) => {
   try {
     const path = new URL(req.url, "http://localhost").pathname;
@@ -41,13 +60,13 @@ const direction = locator => locator.evaluate(el => getComputedStyle(el).directi
 const width = locator => locator.evaluate(el => el.getBoundingClientRect().width);
 const rect = locator => locator.boundingBox();
 async function stable(locator) { await locator.waitFor({ state: "visible" }); await locator.page().waitForTimeout(320); }
-async function newPage(locale, viewport) {
+async function newPage(locale, viewport, screen = "bench") {
   const context = await browser.newContext({ locale, viewport });
   await context.addInitScript(() => localStorage.setItem("esp-screens.welcome-seen", "1"));
   // The test cannot reach any real services, including externally linked sites.
   await context.route("**/*", route => route.request().url().startsWith(base + "/") ? route.continue() : route.abort());
   const view = await context.newPage();
-  await view.goto(base + "/#/screens/bench");
+  await view.goto(base + "/#/screens/" + screen);
   return { context, view };
 }
 try {
@@ -85,6 +104,16 @@ try {
       assert.ok(dir === "rtl" ? buttonRect.x < 40 : buttonRect.x + buttonRect.width > 1400, "floating assistant stays off the navigation sidebar");
       const first = await rect(device.locator('[data-slot="0"]')), second = await rect(device.locator('[data-slot="1"]'));
       assert.ok(first && second && first.x < second.x, "physical screen grid is unchanged");
+      const zoom = view.locator(".zoom-pill");
+      await stable(zoom);
+      const zoomRect = await rect(zoom), paneRect = await rect(view.locator(".screen-shell > .pane"));
+      assert.ok(zoomRect.x >= paneRect.x - 1 && zoomRect.x + zoomRect.width <= paneRect.x + paneRect.width + 1, "zoom control stays entirely inside the pane");
+      const reset = view.locator("#zoom-reset");
+      const originalZoom = await reset.innerText();
+      await view.locator("#zoom-in").click();
+      assert.notEqual(await reset.innerText(), originalZoom, "zoom in works in either direction");
+      await reset.click();
+      assert.equal(await reset.innerText(), originalZoom);
       await view.screenshot({ path: resolve(output, dir + "-desktop.png"), fullPage: true });
       await view.locator(".page-head .page-title").first().click();
       const drawer = view.locator(".screen-shell > .drawer");
@@ -99,6 +128,29 @@ try {
       console.log("PASS desktop", locale);
     } catch (error) {
       await view.screenshot({ path: resolve(output, dir + "-failure.png"), fullPage: true }).catch(() => {});
+      throw error;
+    } finally { await context.close(); }
+  }
+  // The square 480x480 screen's editor preview uses the same physical grid and independently directed tile labels.
+  {
+    const { context, view } = await newPage("he-IL", { width: 1440, height: 900 }, "small");
+    try {
+      const device = view.locator(".device").first();
+      await stable(device);
+      const bounds = await rect(device);
+      assert.ok(Math.abs(bounds.width - bounds.height) < 3, "the small board has a square preview");
+      const first = device.locator('[data-tile-id="small-ac"]'), second = device.locator('[data-tile-id="small-boiler"]');
+      await stable(first); await stable(second);
+      assert.ok((await rect(first)).x < (await rect(second)).x, "the small board retains physical tile order");
+      for (const [tile, name] of [[first, "מזגן AC 2"], [second, "דוד (12:30)"]]) {
+        const label = tile.locator(".nm .marquee").first();
+        assert.equal(await label.getAttribute("dir"), "rtl");
+        assert.equal(await label.locator(".marquee-text").innerText(), name);
+      }
+      await view.screenshot({ path: resolve(output, "rtl-guition-4-inch.png"), fullPage: true });
+      console.log("PASS Guition 4-inch synthetic screen");
+    } catch (error) {
+      await view.screenshot({ path: resolve(output, "small-failure.png"), fullPage: true }).catch(() => {});
       throw error;
     } finally { await context.close(); }
   }
