@@ -8,6 +8,7 @@
 #include <vector>
 #include "lvgl.h"
 #include "../../components/smart_display/runtime_tiles.h"
+#include "../../components/smart_display/screen_text_direction.h"
 #include "../../components/smart_display/renderer_host_api.h"
 #include "../../components/smart_display/plugin_host.h"
 #include "../../components/smart_display/still_glass_lvgl.h"
@@ -165,6 +166,8 @@ int preview_init(int w, int h, int display_dpi, int columns, int rows) {
   still_glass::watch();
   firmware = setup_firmware_ui(lv_screen_active(), display_dpi);
   if (!firmware.room) return 0;
+  screen_text_direction::apply(lv_screen_active());
+  screen_text_direction::apply_layers();
   runtime_tiles::grid = {size_t(columns), size_t(rows)};
   ui::configure(display_dpi, firmware.look);
   firmware.bind();
@@ -242,7 +245,11 @@ const char *preview_next_setting() {
 // else English, as a build of that code would carry. 1 when the code or its base has a table of its own.
 int preview_language(const char *code) {
   const bool own = screen_text::choose(code);
-  if (runtime_tiles::enabled) theme::redraw();
+  if (runtime_tiles::enabled) {
+    screen_text_direction::apply(lv_screen_active());
+    screen_text_direction::apply_layers();
+    theme::redraw();
+  }
   return own ? 1 : 0;
 }
 // One face of the screensaver's clock, as the screen draws it (module clock_faces, docs/CLOCK_FACES.md): `key` as the

@@ -76,3 +76,11 @@ class HebrewFonts(unittest.TestCase):
                 i18n.SCREEN.reset(token)
         with patch.object(i18n, 'screen_script', return_value='latin'):
             self.assertEqual(drawn_text.words(text, 80), 'AC 2 (24.5°C)')
+
+    def test_bidi_is_compiled_only_for_hebrew_firmware(self):
+        flag = re.search(r'^      - -DLV_USE_BIDI=(.*)$', CORE, re.M)[1]
+        for language in ('en', 'en-GB', 'ru', 'nl', 'he', 'he-IL'):
+            self.assertEqual(profiles.resolve(flag, {'LANGUAGE': language}),
+                             '1' if language.split('-')[0] == 'he' else '0')
+        preview = (ROOT / 'web/wasm/lv_conf.h').read_text(encoding='utf-8')
+        self.assertIn('#define LV_USE_BIDI 1', preview)

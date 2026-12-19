@@ -116,7 +116,9 @@ tight on every board. A language written in another script brings its letters al
 For Hebrew, Roboto has no Hebrew letters. `SCRIPT_GLYPHS_HEBREW` holds its characters and `HEBREW_GLYPHS` selects
 those characters for the Noto Sans Hebrew extra face on a Hebrew build only, including the optional large title.
 The app has the same set in `drawn_text.SCRIPT_GLYPHS`. The host preview will include these glyphs once it has a
-Hebrew translation table. This is font support only, not a working RTL language yet; see
+Hebrew translation table. The Hebrew build also enables LVGL BiDi and applies automatic paragraph direction to
+its text; the preview sets this direction at runtime. The pinned BiDi engine still has measured mixed numeric-run
+ordering failures, so Hebrew is not yet an enabled language. See
 [Hebrew text on the screens](open-issues/hebrew-text-rendering.md).
 
 A list holds the letters its languages write and no more, since every letter is drawn in five fonts on every screen

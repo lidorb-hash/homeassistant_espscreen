@@ -25,6 +25,21 @@ and numeric label readable on the glass. The editor and the add-on have separate
   extra face's explicitly listed codepoints, so an empty extra contributes no glyphs. Tests check both weights,
   language selection, the six roles and logical-order text filtering. Firmware and WASM binaries are not rebuilt yet.
 
+- The conditional Hebrew build flag now enables LVGL 9.6.0 BiDi, and the shared direction helper selects AUTO for
+  Hebrew roots, overlays and direct drawing. AUTO is not an explicit RTL layout direction, so it does not reverse the
+  grid or flex layout. The preview compiles BiDi for all languages and selects direction from its actual language.
+- A native C probe of the pinned LVGL 9.6.0 `lv_bidi.c`, linked with its own UTF-8 helpers and standard-library memory
+  shims, produced the expected visual order for Hebrew words, mixed Latin name and temperature. It also exposed a
+  blocker: `דוד פועל (12:30)` became `(30:12)` in the visual output; dates separated by slashes, negative values and
+  percentages also moved or reversed in some contexts. This is an algorithm probe, not a render or full LVGL build.
+  Explicit U+200E LEFT-TO-RIGHT MARK surrounding numeric runs fixed all 13 mixed test inputs in the follow-up probe;
+  the pinned LVGL text code recognizes U+200E as a non-rendered marker. Removing the colon from the global neutral
+  characters was tried and rejected because it broke other strings, including a parenthesized time before Hebrew.
+  The markers are a candidate for a display-only adapter, not yet used in stored strings or label calls.
+  Reproduce with `python3 tools/probe_hebrew_bidi.py /path/to/lvgl-9.6.0`; the probe reports raw and marked results
+  separately and `--require-unmarked` makes the known raw failures fail the command too. The recorded run had 7 of
+  11 raw cases fail and all 13 marked cases pass.
+
 ## Ruled out
 
 Copying English's translation file alone, or reversing strings on the server, is not a complete fix. Reversal would
@@ -36,9 +51,9 @@ supply Hebrew glyphs without another font.
 - Check the newly wired Hebrew fallback in real generated glyph tables, including baseline and flash measurements.
   The translation check already reads the script list from the core; measure Hebrew widths with the fallback face
   before adding the language.
-- Evaluate LVGL's bidirectional rendering on the pinned version and enable it in both firmware and the host preview
-  if the result is correct. Keep strings in logical Unicode order. Choose direction for labels and alignment without
-  reversing the page layout accidentally; mirror navigation and editor controls intentionally.
+- Resolve the measured number/time/date ordering failures before enabling the Hebrew locale. Evaluate a display-only
+  LTR-run marker adapter in shared label and direct-draw paths, checking text width, ellipsis, cursor, and round trips.
+  Keep strings in logical Unicode order. Mirror navigation and editor controls intentionally after testing direction.
 - Add a Hebrew translation file with the Hebrew plural forms, CLDR calendar, and Home Assistant's translated state
   words. The editor, firmware generator, add-on and validation tool must agree. A Hebrew keyboard is a separate
   keyboard layout and needs its own input and cursor tests.

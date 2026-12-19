@@ -15,11 +15,13 @@
 #include <lvgl.h>
 
 #include "ink_audit.h"
+#include "screen_text_direction.h"
 
 namespace draw_text {
 inline void label(lv_layer_t *layer, lv_draw_label_dsc_t &dsc, const lv_area_t &area) {
   if (!dsc.text) return;
   dsc.text_local = 1;
+  screen_text_direction::draw(dsc);
 #ifdef USE_HOST
   ink_audit::text(area, layer->_clip_area, dsc);  // the host render's ink audit: where this text stands
 #endif
