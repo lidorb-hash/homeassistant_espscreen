@@ -1,0 +1,22 @@
+name: Hebrew beta profile migration
+on:
+  push:
+    branches: [feature/hebrew-editor-bench]
+    paths:
+      - 'tools/prepare_hebrew_profile.py'
+      - 'tools/test_prepare_hebrew_profile.py'
+      - '.github/workflows/hebrew-profile-migration.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: python -m pip install PyYAML==6.0.3
+      - run: python -m unittest -v test_prepare_hebrew_profile
+        working-directory: tools
