@@ -4,6 +4,7 @@ on:
     branches: [feature/hebrew-editor-bench]
     paths:
       - 'screen_manager/app/static/**'
+      - 'web/src/**'
       - 'tools/hebrew_editor_smoke.mjs'
       - '.github/workflows/hebrew-editor-browser.yml'
   workflow_dispatch:
@@ -12,12 +13,15 @@ permissions:
 jobs:
   browser:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Build the editor from this exact source
+        working-directory: web
+        run: npm ci && npm run build
       - name: Install pinned browser automation client
         run: npm install --prefix "$RUNNER_TEMP/hebrew-browser" --no-save --package-lock=false --ignore-scripts playwright-core@1.56.1
       - name: Test built editor in Chrome

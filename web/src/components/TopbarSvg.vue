@@ -2,6 +2,7 @@
 // The bar at the top of a mockup page, drawn as the screen draws it: name left, items right.
 import { computed } from "vue";
 import { t } from "../i18n";
+import { labelDirection } from "../model/editor-direction";
 import { handAngles } from "../model/clock";
 import { barLayout, dotted, inkOf, type BarMetrics, type BarPart } from "../model/topbar";
 import TesseraMark from "./TesseraMark.vue";
@@ -45,6 +46,9 @@ const markY = computed(() => baseline.value + nameCap.value.bottom - lay.value.k
 const backY = computed(() => baseline.value + nameCap.value.bottom - lay.value.key!.ink.bottom);
 const backX = computed(() => (lay.value.key!.size - (lay.value.key!.ink.right - lay.value.key!.ink.left)) / 2 - lay.value.key!.ink.left);
 const name = computed(() => dotted(lay.value.nameText, lay.value.fonts.name, Math.min(lay.value.natural, lay.value.nameRoom)));
+const nameDir = computed(() => labelDirection(lay.value.nameText));
+// SVG start/end are logical; retain the left edge of each existing physical slot in either direction.
+const anchor = (dir: "ltr" | "rtl") => dir === "rtl" ? "end" : "start";
 // The clock item's hands at the editor's one clock (model/clock.ts), as long as the screen draws them.
 function hands(d: number) {
   const angles = handAngles(ui.now);
@@ -64,7 +68,7 @@ defineExpose({ lay });
   <svg :viewBox="viewBox" role="img" :aria-label="single ? t('editor.topbar.live.looks') : t('editor.topbar.aria', { name: lay.nameText })" :style="single ? { width: singleWidth } : undefined">
     <TesseraMark v-if="lay.key?.mark" x="0" :y="markY" :width="lay.key.size" :height="lay.key.size" />
     <text v-else-if="lay.key" :x="backX" :y="backY" fill="#46525e" :style="{ font: lay.fonts.icon }">{{ lay.key.glyph }}</text>
-    <text v-if="!single" :x="lay.homeShift" :y="m.top" fill="#1b1b1b" :style="{ font: lay.fonts.name }">{{ name }}</text>
+    <text v-if="!single" class="bar-name" :x="lay.homeShift" :y="m.top" fill="#1b1b1b" :direction="nameDir" :text-anchor="anchor(nameDir)" :style="{ font: lay.fonts.name, unicodeBidi: 'isolate' }">{{ name }}</text>
     <g>
       <template v-for="p in parts" :key="p.index">
         <template v-if="p.dial">
@@ -73,7 +77,7 @@ defineExpose({ lay });
         </template>
         <template v-else>
           <text v-if="p.icon" :x="iconX(p)" :y="capMiddle - (p.icon.ink.top + p.icon.ink.bottom) / 2" :fill="p.view.color || '#46525e'" :style="{ font: lay.fonts.icon }">{{ p.icon.glyph }}</text>
-          <text v-if="p.text" :x="textX(p)" :y="baseline" fill="#46525e" :style="{ font: lay.fonts.text }">{{ p.text.value }}</text>
+          <text v-if="p.text" :x="textX(p)" :y="baseline" fill="#46525e" :direction="labelDirection(p.text.value)" :text-anchor="anchor(labelDirection(p.text.value))" :style="{ font: lay.fonts.text, unicodeBidi: 'isolate' }">{{ p.text.value }}</text>
         </template>
       </template>
     </g>

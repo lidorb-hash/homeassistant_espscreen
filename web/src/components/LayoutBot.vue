@@ -97,7 +97,7 @@ const elapsed = computed(() => Math.max(0, Math.floor((now.value - bot.started) 
 .bot-shine-enter-from, .bot-shine-leave-to { opacity: 0; }
 
 /* ---- the chat's window on a wider page ---- */
-.bot-chat { position: fixed; z-index: 61; right: 24px; bottom: 92px; display: flex; flex-direction: column; max-height: min(600px, calc(100vh - 116px));
+.bot-chat { position: fixed; z-index: 61; inset-inline-end: 24px; bottom: 92px; display: flex; flex-direction: column; max-height: min(600px, calc(100vh - 116px));
   background: var(--surface); color: var(--ink); border-radius: 20px; overflow: hidden;
   box-shadow: 0 24px 64px rgba(20, 24, 40, .22), 0 2px 8px rgba(20, 24, 40, .08), 0 0 0 1px var(--line); transform-origin: 92% 100%; }
 .bot-chat-enter-active { transition: opacity .22s, transform .32s cubic-bezier(.2, 1.3, .4, 1); }

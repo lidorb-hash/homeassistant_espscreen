@@ -4,6 +4,7 @@
 // height of the digits; the gaps measured between what you see (glyph ink), not between boxes, so
 // an icon with side bearings sits exactly as close to its value as one without.
 import { t } from "../i18n";
+import { labelDirection } from "./editor-direction";
 import type { HeaderItem } from "../types";
 
 // The words are the screens' own (app 0.2.90): screen.date and screen.time of the translations, in the language the
@@ -141,6 +142,9 @@ export function inkOf(text: string, font: string): Ink {
     if (measure === undefined) measure = document.createElement("canvas").getContext("2d");
     if (measure) {
       measure.font = font;
+      // Measure from the physical left, with the same paragraph direction as the SVG text.
+      measure.direction = labelDirection(text);
+      measure.textAlign = "left";
       const m = measure.measureText(text);
       ink = { left: -m.actualBoundingBoxLeft, right: m.actualBoundingBoxRight, top: -m.actualBoundingBoxAscent, bottom: m.actualBoundingBoxDescent, advance: m.width };
     } else {

@@ -34,3 +34,6 @@ html[dir="rtl"] pre, html[dir="rtl"] code { direction: ltr; unicode-bidi: isolat
 html[dir="rtl"] .app.phone .side.sheet { inset: 0 0 0 auto; border-right: 0; border-left: 1px solid var(--line); transform: translateX(102%); }
 html[dir="rtl"] .app.phone .side.sheet.open { transform: none; }
 html[dir="rtl"] .app.phone .drawer { border-right: 0; }
+
+/* LayoutBot is teleported to the body; keep its popup animation at the matching edge. */
+html[dir="rtl"] .bot-chat { transform-origin: 8% 100%; }

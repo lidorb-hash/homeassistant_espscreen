@@ -72,6 +72,17 @@ try {
       const device = view.locator(".device").first();
       await stable(device);
       assert.equal(await direction(device), "ltr");
+      const title = device.locator(".bar-name");
+      const labelGeometry = await title.evaluate(el => ({ direction: getComputedStyle(el).direction,
+        anchor: getComputedStyle(el).textAnchor, boxX: el.getBBox().x,
+        hebrew: el.getStartPositionOfChar(0).x, latinA: el.getStartPositionOfChar(10).x, latinC: el.getStartPositionOfChar(11).x }));
+      assert.equal(labelGeometry.direction, "rtl", "Hebrew label direction is independent of editor language");
+      assert.equal(labelGeometry.anchor, "end", "RTL title remains left-anchored in its physical slot");
+      assert.ok(labelGeometry.boxX >= -2 && labelGeometry.hebrew > labelGeometry.latinA && labelGeometry.latinA < labelGeometry.latinC, "Hebrew and Latin runs retain their reading order");
+      const bot = view.locator(".bot-fab:not(.docked)");
+      await stable(bot);
+      const buttonRect = await rect(bot);
+      assert.ok(dir === "rtl" ? buttonRect.x < 40 : buttonRect.x + buttonRect.width > 1400, "floating assistant stays off the navigation sidebar");
       const first = await rect(device.locator('[data-slot="0"]')), second = await rect(device.locator('[data-slot="1"]'));
       assert.ok(first && second && first.x < second.x, "physical screen grid is unchanged");
       await view.screenshot({ path: resolve(output, dir + "-desktop.png"), fullPage: true });

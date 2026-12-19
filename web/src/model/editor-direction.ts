@@ -19,3 +19,10 @@ export function paneWidthDelta(pane: EditorPane, dir: EditorDirection,
   key: "ArrowLeft" | "ArrowRight", step: number): number {
   return (key === "ArrowRight" ? step : -step) * (fromLeft(pane, dir) ? 1 : -1);
 }
+
+// Hebrew/Latin text has its own base direction, independent of the editor's locale and the physical grid.
+// A leading number or punctuation does not choose the direction. Other scripts keep the existing LTR behavior.
+export function labelDirection(text: string): EditorDirection {
+  const strong = text.match(/[\p{L}\u200e\u200f]/u)?.[0];
+  return strong && /[\p{Script=Hebrew}\u200f]/u.test(strong) ? "rtl" : "ltr";
+}
