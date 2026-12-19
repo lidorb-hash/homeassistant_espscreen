@@ -68,6 +68,12 @@ and numeric label readable on the glass. The editor and the add-on have separate
   physical X coordinates. The shell and inspector must mirror separately from these coordinate surfaces; technical
   strings need LTR isolation. No built editor assets have been changed.
 
+## Isolated editor bench (2026-12-19)
+
+- The read-only GitHub Actions bench first built the unchanged editor: 173 test files / 1,579 tests passed. The RTL shell changes in `2e43b24d` then passed 174 files / 1,582 tests, lint, TypeScript and Vite in run [50538734923](https://github.com/lidorb-hash/homeassistant_espscreen/actions/runs/50538734923).
+- The bench sets the document and Reka provider direction, mirrors the navigation and inspector shell and measures panel drags from the appropriate fixed edge. Page rows, device grids and map scroll coordinates retain LTR; the page header inherits the editor direction. Technical pre/code content remains LTR. The direction tests cover locale fallback, pointer widths and physical arrow keys.
+- The 55 built files were downloaded from the successful run; changed blobs match their Git object hashes. The Hebrew draft is copied to the active translation directory **only in this isolated bench branch** so the source matches the generated editor. No firmware binary was rebuilt; the included WASM preview is not a new Hebrew firmware build. The RTL stylesheet has not yet had a real-browser geometry or visual check. Do not deploy to the home or merge this bench into a release before those checks.
+
 ## Ruled out
 
 Copying English's translation file alone, or reversing strings on the server, is not a complete fix. Reversal would
