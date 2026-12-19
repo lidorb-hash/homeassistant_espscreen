@@ -1,0 +1,35 @@
+name: Hebrew browser geometry bench
+on:
+  push:
+    branches: [feature/hebrew-editor-bench]
+    paths:
+      - 'screen_manager/app/static/**'
+      - 'tools/hebrew_editor_smoke.mjs'
+      - '.github/workflows/hebrew-editor-browser.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install pinned browser automation client
+        run: npm install --prefix "$RUNNER_TEMP/hebrew-browser" --no-save --package-lock=false --ignore-scripts playwright-core@1.56.1
+      - name: Test built editor in Chrome
+        run: |
+          export PLAYWRIGHT_MODULE="$RUNNER_TEMP/hebrew-browser/node_modules/playwright-core/index.mjs"
+          export CHROME_BIN="$(command -v google-chrome || command -v chromium)"
+          test -n "$CHROME_BIN"
+          node tools/hebrew_editor_smoke.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hebrew-editor-screenshots
+          path: hebrew-editor-screenshots
+          if-no-files-found: ignore
+          retention-days: 7
