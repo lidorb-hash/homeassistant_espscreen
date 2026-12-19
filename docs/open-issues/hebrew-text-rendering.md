@@ -43,6 +43,9 @@ and numeric label readable on the glass. The editor and the add-on have separate
   Reproduce with `python3 tools/probe_hebrew_bidi.py /path/to/lvgl-9.6.0`; `--require-unmarked` also fails on raw failures.
 
 - A non-selectable Hebrew draft in `screen_manager/translations/drafts/he.json` now covers all 636 screen texts and all 801 add-on texts, including the add-on's 92 screen messages.
+  The editor draft covers 948 of 3,194 messages across 38 complete groups, including screen settings, layout,
+  library, navigation and page editing. Tests hold each completed group to the English keys, placeholders,
+  plural forms and the reserved-character checks for Vue I18n. The web UI is not yet mirrored or rendered in Hebrew.
   The calendar and number defaults come from the project's CLDR script, with distinct two-character weekdays.
   The Hebrew state words are provisional until refreshed against Home Assistant. The three integer plural forms
   (one, two, other) agree across the firmware, add-on and editor rules. The translation width checker now measures

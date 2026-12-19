@@ -77,6 +77,27 @@ class HebrewDraft(unittest.TestCase):
                 if key.startswith('screen.'):
                     self.assertEqual(set(TOOL.PLACEHOLDER.sub('', text).replace('|', '')) - allowed, set())
 
+    def test_editor_draft_contains_complete_groups_with_valid_message_syntax(self):
+        # Translate whole groups incrementally; no missing keys inside a completed group.
+        source = self.english['editor']
+        hebrew = self.draft['editor']
+        self.assertTrue(hebrew)
+        self.assertLessEqual(hebrew.keys(), source.keys())
+        for group, messages in hebrew.items():
+            original = dict(GEN.flatten(source[group]))
+            translated = dict(GEN.flatten(messages))
+            self.assertEqual(original.keys(), translated.keys(), group)
+            for key, english in original.items():
+                with self.subTest(group=group, key=key):
+                    text = translated[key]
+                    self.assertTrue(text)
+                    self.assertEqual(set(TOOL.PLACEHOLDER.findall(text)), set(TOOL.PLACEHOLDER.findall(english)))
+                    self.assertEqual(len(text.split('|')), 3 if ' | ' in english else 1)
+                    self.assertEqual(set(re.findall(r'`([^`]+)`', text)), set(re.findall(r'`([^`]+)`', english)))
+                    # Same reserved-character check as tools/i18n.py for Vue I18n.
+                    literal = re.sub(r"\{'[^']*'\}", '', TOOL.PLACEHOLDER.sub('', text))
+                    self.assertIsNone(re.search(r"[{}@]", literal))
+
     def test_tile_widths_use_the_fallback_font(self):
         width = TOOL.text_width()
         if width is None:
@@ -108,6 +129,9 @@ class HebrewDraft(unittest.TestCase):
             self.assertEqual(translations.text('addon.errors.layout.tiles_max', 'he', n=4),
                              'יש לבחור 4 אריחים לכל היותר.')
             self.assertEqual(translations.text('addon.screen.builtin.page', 'he', page=3), 'מעבר לעמוד 3')
+            self.assertEqual(translations.text('editor.nav.new_screen', 'he'), 'מסך חדש')
+            self.assertEqual(translations.text('editor.page.label', 'he', page=4), 'עמוד 4')
+            self.assertEqual(translations.text('editor.selection.title', 'he', n=2), 'שני אריחים')
             language, keys, texts, rule = GEN.table('he', folder)
             self.assertEqual((language, rule), ('he', 'hebrew'))
             self.assertEqual(dict(zip(keys, texts)), dict(GEN.screen_pairs(self.draft)))

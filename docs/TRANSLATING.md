@@ -120,9 +120,9 @@ Hebrew translation table. The Hebrew build also enables LVGL BiDi and applies au
 its text; the preview sets this direction at runtime. The shared tile, header, detail and direct-draw label paths use `screen_text_runs.h` to protect Latin and numeric
 runs with invisible LTR marks before LVGL orders them. Use `screen_text_direction::label` only for display labels,
 never for editable text or a value sent to Home Assistant. The pinned BiDi probe passes the mixed examples with
-this adapter; it does not measure layout or rendering. Hebrew is not yet an enabled language. The screen and add-on translation draft is in `translations/drafts/he.json`
+this adapter; it does not measure layout or rendering. Hebrew is not yet an enabled language. The screen, add-on and partial editor translation draft is in `translations/drafts/he.json`
 under `screen_manager/`; the app and editor do not load this subdirectory. Move it into the language directory only
-when the editor section, review of the screen and add-on texts, Home Assistant state words and render checks are complete. See
+when every editor group, review of the translated texts, Home Assistant state words and render checks are complete. See
 [Hebrew text on the screens](open-issues/hebrew-text-rendering.md).
 
 A list holds the letters its languages write and no more, since every letter is drawn in five fonts on every screen
