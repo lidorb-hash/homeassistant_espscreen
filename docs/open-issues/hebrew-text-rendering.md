@@ -17,7 +17,13 @@ and numeric label readable on the glass. The editor and the add-on have separate
 - Noto Sans Hebrew Regular and Bold, version 3.000, are now stored in `fonts/`, unmodified from the system Noto fonts
   package (upstream: https://github.com/notofonts/hebrew). Each has all 27 Hebrew letter forms, geresh, gershayim and
   the shekel sign; `tests/test_hebrew_fonts.py` checks the font maps. Their combined source size is 54,048 bytes.
-  This is not the compiled flash cost. Neither font is wired into firmware yet; the current build is unchanged.
+  This is not the compiled flash cost.
+- The five shared text roles and the optional large title now select 30 extra glyphs from the Noto Hebrew faces
+  only for a Hebrew firmware language. The add-on's script table has the same characters, and the preview generator
+  will include them when the Hebrew translation exists. No language file is enabled yet; the extra glyph list is
+  empty in every currently selectable language. The pinned ESPHome 2026.11.1 font source checks and rasterizes each
+  extra face's explicitly listed codepoints, so an empty extra contributes no glyphs. Tests check both weights,
+  language selection, the six roles and logical-order text filtering. Firmware and WASM binaries are not rebuilt yet.
 
 ## Ruled out
 
@@ -27,9 +33,9 @@ supply Hebrew glyphs without another font.
 
 ## Candidates
 
-- Use the Hebrew-only fallback glyphs for the existing font roles, conditional on the screen language, retaining
-  the existing fonts for Latin characters. Check how the pinned ESPHome font generator and the host font generator
-  handle the fallback. Keep the same glyph policy in the add-on and the translation check.
+- Check the newly wired Hebrew fallback in real generated glyph tables, including baseline and flash measurements.
+  The translation check already reads the script list from the core; measure Hebrew widths with the fallback face
+  before adding the language.
 - Evaluate LVGL's bidirectional rendering on the pinned version and enable it in both firmware and the host preview
   if the result is correct. Keep strings in logical Unicode order. Choose direction for labels and alignment without
   reversing the page layout accidentally; mirror navigation and editor controls intentionally.

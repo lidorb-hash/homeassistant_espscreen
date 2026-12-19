@@ -113,6 +113,12 @@ tight on every board. A language written in another script brings its letters al
 - `tools/i18n.py check` accepts the letters of a language's own script in its screen texts. A test keeps the lists in the
   firmware and the app equal, and the languages `SCRIPT_GLYPHS` takes equal to the files that name that script.
 
+For Hebrew, Roboto has no Hebrew letters. `SCRIPT_GLYPHS_HEBREW` holds its characters and `HEBREW_GLYPHS` selects
+those characters for the Noto Sans Hebrew extra face on a Hebrew build only, including the optional large title.
+The app has the same set in `drawn_text.SCRIPT_GLYPHS`. The host preview will include these glyphs once it has a
+Hebrew translation table. This is font support only, not a working RTL language yet; see
+[Hebrew text on the screens](open-issues/hebrew-text-rendering.md).
+
 A list holds the letters its languages write and no more, since every letter is drawn in five fonts on every screen
 built in that language. To add a language of a script that has a list, add its code to `SCRIPT_GLYPHS` beside `ru` and
 the letters it writes that the list lacks to both lists (Ukrainian adds Є, є, І, і, Ї, ї, Ґ and ґ). A new script takes a

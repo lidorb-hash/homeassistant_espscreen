@@ -68,6 +68,10 @@ def generate(dpi, look, profile):
     raw['DISPLAY_DPI'] = density(dpi, raw)
     values = profiles.evaluate(raw)
     values.update(CAMERA_PAINT_FILL='', CALIBRATION_PAINT_FILL='')
+    # The preview chooses its language at runtime, not when its fonts are built. Include the extra Hebrew glyphs
+    # as soon as the Hebrew translation table is present; the real screen still carries only its own script.
+    if 'he' in screen_text_gen.languages():
+        values['HEBREW_GLYPHS'] = values['SCRIPT_GLYPHS_HEBREW']
     core = profiles.resolve(profiles.CORE.read_text(), values)
     # Looks may add their own fonts. Let ESPHome merge the profile's font
     # packages, rather than assuming every font lives in the shared core.
