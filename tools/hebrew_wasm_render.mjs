@@ -30,7 +30,18 @@ for (const key of ['guition', 'jc8012p4a1v3']) {
   writeFileSync(output + '/' + key + '.json', JSON.stringify({ width, height, labels: objects }, null, 2));
   const plain = objects.find(o => o.text === 'שלום');
   assert.ok(plain, key + ': Hebrew label retains its logical Unicode string');
-  assert.ok(objects.some(o => o.text === 'מזגן AC 2'), key + ': a short mixed label is preserved intact');
+  // The firmware inserts LRM around embedded LTR runs for LVGL. Keep the
+  // original logical characters intact, and separately assert the LTR marks.
+  const markless = text => text.replace(/\u200e/g, '');
+  for (const [slot, expected] of examples.entries()) {
+    const label = objects.find(o => o.card === slot && markless(o.text) === expected);
+    assert.ok(label, key + ': preserves Unicode for slot ' + slot + ' (' + expected + ')');
+    assert.equal(label.dots, false, key + ': visible without ellipsis: ' + expected);
+    assert.ok(label.text_width <= label.content_width, key + ': label fits: ' + expected);
+  }
+  assert.ok(objects.some(o => o.text === 'מזגן \u200eAC 2\u200e'), key + ': embedded Latin run is explicitly LTR');
+  assert.ok(objects.some(o => o.text === 'דוד (\u200e12:30\u200e)'), key + ': embedded time is explicitly LTR');
+  assert.ok(objects.some(o => o.text === 'מחיר \u200e120 ₪\u200e'), key + ': currency amount is explicitly LTR');
   assert.ok(plain.x1 >= 0 && plain.x2 < width && plain.y1 >= 0 && plain.y2 < height, 'Hebrew label lies inside the framebuffer');
   const missing = await draw(board, [String.fromCodePoint(0xFFFFE).repeat(4), ...examples.slice(1)]);
   // Compare the same label area, not the entire frame, against four unmapped characters.
