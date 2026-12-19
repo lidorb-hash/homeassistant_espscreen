@@ -20,6 +20,7 @@ export const PLURAL_RULES: Record<string, (n: number) => number> = {
   one_upto_1: (n) => (Math.abs(n) <= 1 ? 0 : 1),
   slavic_pl: (n) => (n === 1 ? 0 : few(n) ? 1 : 2),
   east_slavic: (n) => (n % 10 === 1 && n % 100 !== 11 ? 0 : few(n) ? 1 : 2),
+  hebrew: (n) => (Math.abs(n) === 1 ? 0 : Math.abs(n) === 2 ? 1 : 2),
   none: () => 0,
 };
 

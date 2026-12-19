@@ -120,7 +120,9 @@ Hebrew translation table. The Hebrew build also enables LVGL BiDi and applies au
 its text; the preview sets this direction at runtime. The shared tile, header, detail and direct-draw label paths use `screen_text_runs.h` to protect Latin and numeric
 runs with invisible LTR marks before LVGL orders them. Use `screen_text_direction::label` only for display labels,
 never for editable text or a value sent to Home Assistant. The pinned BiDi probe passes the mixed examples with
-this adapter; it does not measure layout or rendering. Hebrew is not yet an enabled language. See
+this adapter; it does not measure layout or rendering. Hebrew is not yet an enabled language. The screen translation draft is in `translations/drafts/he.json`
+under `screen_manager/`; the app and editor do not load this subdirectory. Move it into the language directory only
+when the add-on and editor sections, Home Assistant state words and render checks are complete. See
 [Hebrew text on the screens](open-issues/hebrew-text-rendering.md).
 
 A list holds the letters its languages write and no more, since every letter is drawn in five fonts on every screen
@@ -150,6 +152,7 @@ A language's `_meta.plural` names its rule. The languages column names every lan
 | `one_upto_1` | French; _Brazilian Portuguese_ | the first form for 0 and 1 |
 | `slavic_pl` | Polish | one \| few (2-4, 22-24, ...) \| many |
 | `east_slavic` | Russian; _Ukrainian_ | one \| few \| many |
+| `hebrew` | Hebrew | one (1), two (2), other; integer magnitudes, including zero |
 | `none` | _Chinese, Japanese, Korean_ | one form |
 
 The rules are written four times, each where it runs: `PLURAL_RULES` in `components/smart_display/screen_text_gen.py`
