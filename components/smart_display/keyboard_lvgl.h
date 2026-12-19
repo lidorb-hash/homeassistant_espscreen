@@ -215,7 +215,7 @@ class Sheet {
     if (hit.arg == K_BACK) {
       press(*k->entry_, K_BACK, k->spec_);
       if (k->on.changed) k->on.changed(k->entry_->text);
-    } else if (repeat || hit.arg < 0 || hit.arg >= keys(layout_of(k->spec_)) || !hold(*k->entry_, hit.arg, k->spec_)) {
+    } else if (repeat || hit.arg < 0 || hit.arg >= keys(active_layout(k->spec_, *k->entry_)) || !hold(*k->entry_, hit.arg, k->spec_)) {
       return;
     }
     k->pressed_clear();

@@ -124,7 +124,16 @@ What it costs:
   `SCRIPT_GLYPHS` already do this for a screen built in such a language). `tests/test_keyboard_glyphs.py` fails until
   every character of every layout is in those fonts, and every icon the keyboard draws is in the fixed icon set.
 
-There is no choice of layout on the screen yet: a caller names the one it wants.
+There is no choice of layout in Settings yet: a caller names the one it wants.
+
+The candidate layout named `hebrew` fits all 27 Hebrew letter forms into rows of 10, 10 and 7 keys. It has no
+capital letters, includes the shekel, geresh and gershayim on the number and sign pages, and replaces the shift key
+on its letter page with a sign shortcut. Its bottom row has a language key, ABC or אבג, which switches between
+Hebrew and QWERTY without changing the existing entry or its logical byte offset. The QWERTY page retains shift
+and accents; a new entry starts on the Hebrew page. The five text roles get the extra Hebrew glyphs only on a
+Hebrew firmware build. This layout remains opt-in by an explicit caller, and no shipping caller selects it yet.
+Before making it the default for Hebrew, the field and its caret must be validated in the host renderer and on
+real glass: the current field planner counts the width of a logical prefix, not the visual BiDi position.
 
 ## What a board pays for it
 
@@ -146,7 +155,11 @@ the same code differently; a symbol of the keyboard in its image is what says it
   caller's icon, the row of suggestions with and without its room, the accents of a letter, the whole glass.
   `accent_strip`: æ and Æ under a, a tap beside the strip and backspace close it without typing or erasing, the strip
   and its letters in the layer above with a rim, and a strip of ten inside the sheet of every board.
-- `tests/test_keyboard_glyphs.py`: every character of every layout is in the screens' fonts.
+- `tests/test_keyboard_glyphs.py`: every character of every layout is in the screens' fonts, including the
+  language-specific extra faces documented and checked by `tests/test_hebrew_fonts.py`.
+- `tests/test_keyboard.cpp` (`hebrew_layout`): all 27 letter forms, all three pages in both layouts on six board
+  shapes, Hebrew/Latin round trips, a byte-aligned cursor, backspace, byte/character limits and the language key.
+  The field's tail also drops a complete UTF-8 character when clipping instead of assuming at most three bytes.
 - `tests/test_keyboard.cpp` (`entity_field`): characters and not bytes, the faded send key under `least`, a start
   value, the cursor (typing and erasing in the middle, never two spaces side by side), the dots of a masked field and
   the keys without their field, on six boards.

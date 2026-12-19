@@ -52,6 +52,17 @@ and numeric label readable on the glass. The editor and the add-on have separate
   verify coverage, placeholders, plural forms, backticked identifiers, glyphs, representative tile widths and native compilation of the generated
   translation table, not a full screen build.
 
+- A candidate Hebrew keyboard is now implemented as an explicitly selectable layout in `keyboard.h`, with 27 letter
+  forms, Hebrew punctuation and a language key to switch between it and QWERTY without altering logical text.
+  The native keyboard test passed on six board shapes across both layouts and all three pages; the glyph test passed.
+  The ordinary callers still select QWERTY. The visual caret position, clipping, actual glyph drawing and round
+  trips through the real Home Assistant entity field remain to be tested before enabling it.
+- The editor RTL source audit found that setting HTML direction alone would mirror CSS grid column indices while
+  `TileCard.vue` and `DevicePage.vue` still use physical column numbers. `Sidebar.vue` and `Drawer.vue` compute
+  widths from fixed physical edges; `LayoutView.vue` assumes nonnegative LTR scrollLeft and `PageMap.vue` uses
+  physical X coordinates. The shell and inspector must mirror separately from these coordinate surfaces; technical
+  strings need LTR isolation. No built editor assets have been changed.
+
 ## Ruled out
 
 Copying English's translation file alone, or reversing strings on the server, is not a complete fix. Reversal would
@@ -67,7 +78,7 @@ supply Hebrew glyphs without another font.
   labels and controls, cursor behavior and round trips. Keep strings in logical Unicode order. Mirror navigation and
   editor controls intentionally after testing direction.
 - Review the complete draft, verify state words against Home Assistant and test real UI renders
-  before promoting the language. A Hebrew keyboard is a separate keyboard layout and needs its own input and cursor tests.
+  before promoting the language. The Hebrew keyboard candidate needs visual input and cursor tests before a caller selects it.
 
 ## Deciding experiment
 
