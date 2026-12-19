@@ -72,7 +72,7 @@ int main() {
     return result
 
 
-def probe(checkout, compiler, cxx):
+def bidi_body(checkout):
     text = (checkout / 'src/misc/lv_text.c').read_text(encoding='utf-8')
     bidi = (checkout / 'src/misc/lv_bidi.c').read_text(encoding='utf-8')
     macros = '\n'.join(line for line in text.splitlines() if line.startswith('#define LV_IS_'))
@@ -99,6 +99,11 @@ typedef enum { LV_BASE_DIR_LTR, LV_BASE_DIR_RTL, LV_BASE_DIR_AUTO,
                       'void lv_bidi_process_paragraph(const char *, char *, uint32_t, lv_base_dir_t, uint16_t *, uint16_t);',
                       'lv_base_dir_t lv_bidi_detect_base_dir(const char *);',
                       re.sub(r'^#include "lv_(?:bidi|text)_private.h"\s*$', '', bidi, flags=re.M)))
+    return body
+
+
+def probe(checkout, compiler, cxx):
+    body = bidi_body(checkout)
     cases = dict(SAMPLES)
     cases.update(EXTRA_CASES)
     adapted = adapt(list(cases), cxx)

@@ -55,8 +55,13 @@ and numeric label readable on the glass. The editor and the add-on have separate
 - A candidate Hebrew keyboard is now implemented as an explicitly selectable layout in `keyboard.h`, with 27 letter
   forms, Hebrew punctuation and a language key to switch between it and QWERTY without altering logical text.
   The native keyboard test passed on six board shapes across both layouts and all three pages; the glyph test passed.
-  The ordinary callers still select QWERTY. The visual caret position, clipping, actual glyph drawing and round
-  trips through the real Home Assistant entity field remain to be tested before enabling it.
+  The ordinary callers still select QWERTY. The caret planner now takes the position table of the pinned LVGL
+  BiDi algorithm for each Hebrew line and the field hit-test uses the same logical boundary offsets.
+  The native test and the probe with the unmodified LVGL C algorithm passed (pure Hebrew, mixed Latin/numbers,
+  time with punctuation, masked text, keyboard-only and text-entity planners). Reproduce with
+  `python3 tools/probe_hebrew_caret.py /path/to/lvgl-9.6.0`. The widths in that probe are synthetic.
+  Real glyph advances, clipping, ambiguous run boundaries, touch and round trips through Home Assistant remain
+  to be validated. The firmware and preview have not been rebuilt.
 - The editor RTL source audit found that setting HTML direction alone would mirror CSS grid column indices while
   `TileCard.vue` and `DevicePage.vue` still use physical column numbers. `Sidebar.vue` and `Drawer.vue` compute
   widths from fixed physical edges; `LayoutView.vue` assumes nonnegative LTR scrollLeft and `PageMap.vue` uses

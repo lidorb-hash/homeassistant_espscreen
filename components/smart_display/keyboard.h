@@ -271,6 +271,21 @@ inline std::string typed(const Entry &e) {
   return e.text.substr(a, b - a);
 }
 
+// Coordinates of the insertion boundaries, in logical character order, measured from the same origin as the ink.
+// The painter can supply its BiDi mapping; a plain native plan or a non-BiDi screen keeps the old LTR measurement.
+using CaretMap = std::function<std::vector<int>(cc::Face, const std::string &)>;
+inline std::vector<int> caret_positions(cc::Face f, const std::string &s, const CaretMap &map = {}) {
+  if (map) {
+    auto positions = map(f, s);
+    if (positions.size() == characters(s) + 1) return positions;
+  }
+  return {};  // non-BiDi: keep the original prefix measurement, without a per-character allocation
+}
+inline int caret_x(const cc::Measure &m, cc::Face f, const std::string &s, size_t index, const std::vector<int> &positions) {
+  if (index < positions.size()) return positions[index];
+  return index ? m.width(f, s.substr(0, after_chars(s, index))) : 0;
+}
+
 // ---- The plan.
 namespace draw {
 inline void box(cc::Scene &s, int x, int y, int w, int h, int radius, cc::Paint p) {
@@ -304,7 +319,7 @@ inline void round_key(cc::Scene &s, const cc::Measure &m, int x, int y, int d, c
 // short for keys a finger can hit below `top` it takes the whole glass (`whole`), with a key that puts it away.
 // Returns where the sheet begins.
 struct Place { int top = 0; bool whole = false; };
-inline Place plan(cc::Scene &s, const cc::Measure &m, int W, int H, int top, const Entry &e, const Spec &k) {
+inline Place plan(cc::Scene &s, const cc::Measure &m, int W, int H, int top, const Entry &e, const Spec &k, const CaretMap &map = {}) {
   using cc::L;
   using namespace draw;
   const Layout &lay = active_layout(k, e);
@@ -350,8 +365,9 @@ inline Place plan(cc::Scene &s, const cc::Measure &m, int W, int H, int top, con
   if (!shown.empty()) { cc::Text t; t.x = x0 + fx + pad; t.y = ty; t.w = fw - 2 * pad; t.face = cc::CONTROL; t.paint = {cc::INK}; t.s = shown; s.texts.push_back(std::move(t)); }
   // The cursor where what is typed goes: after the characters before it that are in view.
   const size_t before = characters(e.text.substr(0, caret(e))), hidden = characters(e.text) - characters(shown);
-  const std::string lead = shown.substr(0, after_chars(shown, before > hidden ? before - hidden : 0));
-  box(s, x0 + fx + pad + (lead.empty() ? 0 : m.width(cc::CONTROL, lead)) + ui::px(2), ty, std::max(2, ui::px(2)), L(m, cc::CONTROL), 1, {cc::ACCENT});
+  const auto positions = caret_positions(cc::CONTROL, shown, map);
+  const size_t visible = before > hidden ? before - hidden : 0;
+  box(s, x0 + fx + pad + caret_x(m, cc::CONTROL, shown, visible, positions) + ui::px(2), ty, std::max(2, ui::px(2)), L(m, cc::CONTROL), 1, {cc::ACCENT});
   // Too short to send: the key is faded, as the check key at the bottom right is.
   const cc::Paint send_ground = ready ? cc::Paint{cc::ACCENT} : cc::Paint{cc::TRACK}, send_ink = ready ? cc::Paint{cc::ON_NOW} : cc::Paint{cc::SUBTLE};
   if (word) {
