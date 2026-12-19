@@ -77,12 +77,12 @@ class HebrewDraft(unittest.TestCase):
                 if key.startswith('screen.'):
                     self.assertEqual(set(TOOL.PLACEHOLDER.sub('', text).replace('|', '')) - allowed, set())
 
-    def test_editor_draft_contains_complete_groups_with_valid_message_syntax(self):
-        # Translate whole groups incrementally; no missing keys inside a completed group.
+    def test_editor_draft_covers_all_groups_with_valid_message_syntax(self):
+        # Once complete, the Hebrew draft must not silently fall back to missing English messages.
         source = self.english['editor']
         hebrew = self.draft['editor']
         self.assertTrue(hebrew)
-        self.assertLessEqual(hebrew.keys(), source.keys())
+        self.assertEqual(hebrew.keys(), source.keys())
         for group, messages in hebrew.items():
             original = dict(GEN.flatten(source[group]))
             translated = dict(GEN.flatten(messages))
@@ -143,6 +143,10 @@ class HebrewDraft(unittest.TestCase):
             self.assertEqual(translations.text('editor.plugins.state.on_screens', 'he', n=2), 'בשני מסכים')
             self.assertEqual(translations.text('editor.plugins.state.on_screens', 'he', n=4), 'ב-4 מסכים')
             self.assertEqual(translations.text('editor.doorbell.wizard.keep.minutes', 'he', n=10), '10 דק׳')
+            self.assertEqual(translations.text('editor.auto.groups.lights', 'he'), 'תאורה')
+            self.assertEqual(translations.text('editor.phone.page_tiles', 'he', n=2), 'שני אריחים')
+            self.assertEqual(translations.text('editor.layoutbot.what.added', 'he', n=4), 'נוספו 4 אריחים')
+            self.assertEqual(translations.text('editor.report.file_lines', 'he', n=2), 'שתי שורות')
             language, keys, texts, rule = GEN.table('he', folder)
             self.assertEqual((language, rule), ('he', 'hebrew'))
             self.assertEqual(dict(zip(keys, texts)), dict(GEN.screen_pairs(self.draft)))

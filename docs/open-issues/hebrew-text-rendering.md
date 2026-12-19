@@ -43,9 +43,7 @@ and numeric label readable on the glass. The editor and the add-on have separate
   Reproduce with `python3 tools/probe_hebrew_bidi.py /path/to/lvgl-9.6.0`; `--require-unmarked` also fails on raw failures.
 
 - A non-selectable Hebrew draft in `screen_manager/translations/drafts/he.json` now covers all 636 screen texts and all 801 add-on texts, including the add-on's 92 screen messages.
-  The editor draft covers 2,806 of 3,194 messages across 55 complete groups, including screen settings, layout,
-  library, navigation, page editing, tile controls, installation, firmware building, the preview, settings,
-  alerts, events, doorbells, alarms, calls, sounds and plugins. Tests hold each completed group to the English keys, placeholders,
+  The editor draft covers all 3,194 messages across all 70 groups. Tests require all English keys, placeholders,
   plural forms and the reserved-character checks for Vue I18n. The web UI is not yet mirrored or rendered in Hebrew.
   The calendar and number defaults come from the project's CLDR script, with distinct two-character weekdays.
   The Hebrew state words are provisional until refreshed against Home Assistant. The three integer plural forms
@@ -68,7 +66,7 @@ supply Hebrew glyphs without another font.
 - Validate the new adapter in real renders, including text width, ellipsis and alignment. Audit remaining specialized
   labels and controls, cursor behavior and round trips. Keep strings in logical Unicode order. Mirror navigation and
   editor controls intentionally after testing direction.
-- Finish the draft's editor section, review the translated texts, verify state words against Home Assistant and test real UI renders
+- Review the complete draft, verify state words against Home Assistant and test real UI renders
   before promoting the language. A Hebrew keyboard is a separate keyboard layout and needs its own input and cursor tests.
 
 ## Deciding experiment
