@@ -1,0 +1,45 @@
+name: Hebrew firmware renderer bench
+on:
+  push:
+    branches: [feature/hebrew-editor-bench]
+    paths:
+      - '.github/workflows/hebrew-renderer-bench.yml'
+      - 'tools/hebrew_wasm_render.mjs'
+      - 'web/src/wasm/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: python -m pip install Pillow
+      - run: node tools/hebrew_wasm_render.mjs
+      - name: Convert actual framebuffer bytes into reviewable images
+        if: always()
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          from PIL import Image
+          import json
+          for raw in Path("hebrew-firmware-frames").glob("*.rgba"):
+              info = json.loads(raw.with_suffix(".json").read_text())
+              Image.frombytes("RGBA", (info["width"], info["height"]), raw.read_bytes()).save(raw.with_suffix(".png"))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hebrew-firmware-rendered-frames
+          path: |
+            hebrew-firmware-frames/*.png
+            hebrew-firmware-frames/*.json
+          if-no-files-found: ignore
+          retention-days: 7
