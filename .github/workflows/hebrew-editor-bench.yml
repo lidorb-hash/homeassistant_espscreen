@@ -4,7 +4,10 @@ on:
     branches: [feature/hebrew-editor-bench]
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
+concurrency:
+  group: hebrew-editor-bench-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   editor:
     runs-on: ubuntu-latest
@@ -18,8 +21,7 @@ jobs:
           cache-dependency-path: web/package-lock.json
       - run: npm ci
         working-directory: web
-      # Test the draft locale without enabling it in the supported release branch.
-      - run: cp screen_manager/translations/drafts/he.json screen_manager/translations/he.json
+      # The bench branch carries the active locale; verify the actual checked-in source.
       - run: npm test
         working-directory: web
       - run: npm run build
@@ -29,3 +31,18 @@ jobs:
           name: editor-static
           path: screen_manager/app/static
           retention-days: 7
+      - name: Commit verified static editor assets on the bench branch only
+        if: github.ref == 'refs/heads/feature/hebrew-editor-bench'
+        shell: bash
+        run: |
+          git add -A screen_manager/app/static
+          if git diff --cached --quiet; then exit 0; fi
+          git fetch origin feature/hebrew-editor-bench
+          if [ "$(git rev-parse FETCH_HEAD)" != "$GITHUB_SHA" ]; then
+            echo 'Branch advanced; the newer run will publish its own assets.'
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Build verified Hebrew editor assets [bench]'
+          git push origin HEAD:refs/heads/feature/hebrew-editor-bench
