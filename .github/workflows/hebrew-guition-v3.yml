@@ -1,0 +1,110 @@
+name: Hebrew Guition V3 firmware bench
+on:
+  push:
+    branches: [feature/hebrew-editor-bench]
+    paths:
+      - '.github/workflows/hebrew-guition-v3.yml'
+      - 'components/**'
+      - 'packages/**'
+      - 'fonts/**'
+      - 'screen_manager/translations/he.json'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  translations:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: python -m pip install Pillow fonttools PyYAML
+      - name: Check active bench locale and glyph coverage
+        run: |
+          cmp screen_manager/translations/drafts/he.json screen_manager/translations/he.json
+          python tools/i18n.py check
+          python -m unittest tests.test_hebrew_fonts
+          python -m unittest \
+            tests.test_hebrew_translation_draft.HebrewDraft.test_all_screen_strings_have_the_right_placeholders_and_glyphs \
+            tests.test_hebrew_translation_draft.HebrewDraft.test_all_addon_strings_have_the_right_placeholders_and_forms \
+            tests.test_hebrew_translation_draft.HebrewDraft.test_editor_draft_covers_all_groups_with_valid_message_syntax \
+            tests.test_hebrew_translation_draft.HebrewDraft.test_tile_widths_use_the_fallback_font \
+            tests.test_hebrew_translation_draft.HebrewDraft.test_real_addon_reader_and_generated_firmware_table \
+            tests.test_hebrew_translation_draft.HebrewDraft.test_integer_rules_match_cldr
+  compile:
+    name: Guition JC8012P4A1 V3 (${{ matrix.language }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [en, he]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Pinned ESPHome from the add-on
+        id: esp
+        run: |
+          version=$(sed -n 's|^FROM ghcr.io/esphome/esphome:\([0-9][0-9.]*\).*|\1|p' screen_manager/Dockerfile)
+          test -n "$version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          python -m pip install "esphome==$version"
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/esphome
+            ~/.platformio
+          key: hebrew-guition-v3-tools-${{ runner.os }}-${{ steps.esp.outputs.version }}-${{ matrix.language }}
+          restore-keys: |
+            firmware-tools-${{ runner.os }}-esphome-${{ steps.esp.outputs.version }}-
+            hebrew-guition-v3-tools-${{ runner.os }}-${{ steps.esp.outputs.version }}-
+      - name: Placeholder-only configuration (not for installation)
+        run: |
+          cat > checkout/secrets.yaml <<'EOF'
+          wifi_ssid: "check-wifi"
+          wifi_password: "check-wifi-password"
+          api_encryption_key: "Y2hlY2stYnVpbGQtcGxhY2Vob2xkZXIta2V5LTMyYnk="
+          ota_password: "check-build-ota-password-0000000"
+          ap_password: "check-ap-passwd0"
+          EOF
+      - name: Compile the actual board in ${{ matrix.language }}
+        env:
+          BENCH_LANGUAGE: ${{ matrix.language }}
+        run: |
+          set -o pipefail
+          export ESPHOME_DATA_DIR="$RUNNER_TEMP/hebrew-guition-data"
+          esphome -s DEVICE_NAME hebrew-bench -s DEVICE_FRIENDLY_NAME "Hebrew bench" -s LANGUAGE "$BENCH_LANGUAGE" compile checkout/jc8012p4a1v3.yaml 2>&1 | tee firmware-bench.log
+          python - <<'PY'
+          import csv, os
+          from pathlib import Path
+          build = Path(os.environ["ESPHOME_DATA_DIR"]) / "build" / "hebrew-bench"
+          def size(text):
+              text = text.strip().upper()
+              scales = {"K": 1024, "M": 1024 * 1024}
+              return int(text[:-1], 0) * scales[text[-1]] if text[-1] in scales else int(text, 0)
+          rows = csv.reader(line for line in (build / "partitions.csv").read_text().splitlines() if line.strip() and not line.lstrip().startswith("#"))
+          slot = next((size(row[4]) for row in ([cell.strip() for cell in row] for row in rows) if len(row) >= 5 and row[1] == "app" and (row[2] == "ota_0" or row[0] == "app0")), None)
+          images = sorted(build.rglob("firmware.ota.bin"))
+          if not slot or not images:
+              raise SystemExit("Could not find OTA partition or image")
+          image = images[0].stat().st_size
+          report = f"{os.environ['BENCH_LANGUAGE']}: {image:,} B / {slot:,} B ({100 * image / slot:.1f}%), free {slot - image:,} B"
+          print(report)
+          Path("firmware-size.txt").write_text(report + "\n")
+          if image > slot:
+              raise SystemExit("Firmware exceeds OTA slot")
+          PY
+      # Never upload a flashable binary with the fake Wi-Fi/API keys.
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: guition-v3-${{ matrix.language }}-compile-report
+          path: |
+            firmware-bench.log
+            firmware-size.txt
+          if-no-files-found: ignore
+          retention-days: 7
