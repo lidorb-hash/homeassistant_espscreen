@@ -22,6 +22,7 @@ import catalogue
 import tile_icons
 from drawn_text import STEERING, one_mu, short, words  # noqa: F401 (others read them from here)
 import chip_revision
+import source_config
 
 # The entity types a tile shows, as the tile catalogue has them (catalogue/*.yaml, catalogue.py): a type exists here only
 # where it has a file there, which comes after the firmware's UI for it (docs/CATALOGUE.md).
@@ -131,12 +132,14 @@ CHANNEL = None
 
 def channel_of(slug):
     """'main' or 'dev' for the slug of an app added from this repository's URL or its `#dev` URL, else None."""
-    if not isinstance(slug, str) or '_' not in slug:
+    if source_config.BETA or not isinstance(slug, str) or '_' not in slug:
         return None
     return CHANNELS.get(slug.split('_', 1)[0])
 
 def start_channel(slug, environ=os.environ):
     """The channel at the start (server.main): the slug's under the Supervisor, SCREEN_CHANNEL without one."""
+    if source_config.BETA:
+        return None
     if slug:
         return channel_of(slug)
     value = str(environ.get('SCREEN_CHANNEL') or '').strip()
@@ -145,7 +148,7 @@ def start_channel(slug, environ=os.environ):
 def set_channel(channel):
     """The channel this app runs in, found once at the start (server.main)."""
     global CHANNEL
-    CHANNEL = channel if channel in CHANNELS.values() else None
+    CHANNEL = channel if not source_config.BETA and channel in CHANNELS.values() else None
 
 def channel():
     """'main', 'dev', or None when this app was not added from this repository."""
@@ -176,9 +179,21 @@ def release_ref():
 def ref():
     """What a screen of this app builds from: the tag of this app's own release for the stable app, dev for the dev
     channel, else main."""
+    if source_config.BETA:
+        return source_config.BETA['commit']
     if CHANNEL == 'main' and release_ref():
         return release_ref()
     return CHANNEL or REF
+
+def source_repository():
+    return 'https://github.com/' + source_config.BETA['repository'] if source_config.BETA else REPO
+
+
+def is_source_repository(url):
+    if source_config.BETA:
+        return str(url).rstrip('/').removesuffix('.git') == source_repository()
+    return REPO in str(url)
+
 
 def our_ref(value):
     """A `ref:` the app may move: main, dev or one of its own release tags. A tag, a commit, a branch or a fork the
@@ -3402,6 +3417,8 @@ def installation_yaml(data):
     # The components and fonts come from the branch the board package does (packages/<key>.yaml), main unless the app
     # runs in another channel.
     branch_line = f'  GITHUB_REF: {quote(ref())}\n' if ref() != REF else ''
+    if source_config.BETA:
+        branch_line += f"  TESSERA_SOURCE_REPOSITORY: {quote(source_config.BETA['repository'])}\n"
     # An OTA password, not yet `ota: encryption:` with the api key: ESPHome before 2026.9 refuses that, and the owner's
     # ESPHome Device Builder may still be older (docs/RELEASING.md, "ESPHome versions").
     key, ota = base64.b64encode(secrets.token_bytes(32)).decode(), secrets.token_urlsafe(24)
@@ -3433,7 +3450,7 @@ esphome:
 
 packages:
   display:
-    url: {REPO}
+    url: {source_repository()}
     ref: {ref()}
     files: [packages/{board}.yaml]
     refresh: 0s

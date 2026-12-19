@@ -21,7 +21,7 @@ import build_logs
 import build_memory
 import build_server
 import chip_revision
-from core import BOARD_KEYS, REF, REPO, SHAPES, channel, hotspot_name, inks_at_first, installation_yaml, old_hotspot_name, our_ref, ref
+from core import BOARD_KEYS, REF, REPO, SHAPES, channel, hotspot_name, inks_at_first, installation_yaml, old_hotspot_name, our_ref, ref, source_repository, is_source_repository
 from i18n import t
 
 LOG = logging.getLogger('screen_manager')
@@ -89,12 +89,12 @@ def profile_meta(text):
         return value if isinstance(value, str) else None
     # 'screen': the profile pulls this project's board package, so it is one of ours (not any ESPHome device).
     packages = data.get('packages') if isinstance(data.get('packages'), dict) else {}
-    ours = any(isinstance(entry, dict) and REPO in str(entry.get('url', '')) for entry in packages.values())
+    ours = any(isinstance(entry, dict) and is_source_repository(entry.get('url', '')) for entry in packages.values())
     # The board package the profile builds from ("packages/guition.yaml"): what the screen looks like follows
     # from it (core.SHAPES), so the editor draws the right screen before it has ever been flashed.
     package = None
     for entry in packages.values():
-        if isinstance(entry, dict) and REPO in str(entry.get('url', '')):
+        if isinstance(entry, dict) and is_source_repository(entry.get('url', '')):
             files = entry.get('files')
             first = files[0] if isinstance(files, list) and files else files
             if isinstance(first, str):
@@ -564,7 +564,7 @@ class Firmware:
         text = raw.replace('\r\n', '\n')
         before = yaml.load(text, Loader=LenientLoader)
         packages = before.get('packages') if isinstance(before, dict) else None
-        ours = [key for key, entry in packages.items() if isinstance(entry, dict) and REPO in str(entry.get('url', ''))] \
+        ours = [key for key, entry in packages.items() if isinstance(entry, dict) and is_source_repository(entry.get('url', ''))] \
             if isinstance(packages, dict) else []
         if not ours or any(not our_ref(packages[key].get('ref')) for key in ours):
             return False
@@ -794,7 +794,7 @@ class Firmware:
 
 packages:
   bridge:
-    url: {REPO}
+    url: {source_repository()}
     ref: {ref()}
     files: [packages/bridge.yaml]
     refresh: 0s

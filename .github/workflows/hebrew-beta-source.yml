@@ -1,0 +1,65 @@
+name: Hebrew beta source and packaging gate
+on:
+  push:
+    branches: [feature/hebrew-editor-bench]
+    paths:
+      - '.github/workflows/hebrew-beta-source.yml'
+      - 'tools/package_hebrew_beta.py'
+      - 'tools/hebrew_beta_profile.py'
+      - 'tools/generate_entries.py'
+      - 'packages/**'
+      - 'components/**'
+      - 'fonts/**'
+      - 'screen_manager/app/core.py'
+      - 'screen_manager/app/source_config.py'
+      - 'screen_manager/app/firmware.py'
+      - 'screen_manager/translations/**'
+      - 'web/src/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    if: github.repository == 'lidorb-hash/homeassistant_espscreen' && github.ref == 'refs/heads/feature/hebrew-editor-bench'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Pinned ESPHome and app test dependencies
+        run: |
+          version=$(sed -n 's|^FROM ghcr.io/esphome/esphome:\([0-9][0-9.]*\).*|\1|p' screen_manager/Dockerfile)
+          test -n "$version"
+          python -m pip install "esphome==$version" aiohttp Pillow fontTools jinja2 noiseprotocol
+      - run: python tools/generate_entries.py --check
+      - run: npm ci
+        working-directory: web
+      - run: npm test
+        working-directory: web
+      - run: npm run build
+        working-directory: web
+      - name: Create isolated addon and validate profile routing
+        run: |
+          python tools/package_hebrew_beta.py --out "$RUNNER_TEMP/tessera-hebrew-beta" --commit "$GITHUB_SHA"
+          python tools/hebrew_beta_profile.py --addon "$RUNNER_TEMP/tessera-hebrew-beta" --out "$RUNNER_TEMP/beta-profiles"
+      - name: Resolve actual remote packages, fonts and external components (no upload)
+        run: |
+          export ESPHOME_DATA_DIR="$RUNNER_TEMP/beta-firmware-data"
+          for board in guition jc8012p4a1v3; do
+            # Code generation also checks the resolved glyphs and language source.
+            esphome compile --only-generate "$RUNNER_TEMP/beta-profiles/hebrew-$board.yaml" > "$RUNNER_TEMP/$board-generate.log" 2>&1 || { tail -100 "$RUNNER_TEMP/$board-generate.log"; exit 1; }
+            echo "PASS remote generation: $board"
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tessera-hebrew-beta-local-addon
+          path: ${{ runner.temp }}/tessera-hebrew-beta
+          if-no-files-found: error
+          retention-days: 7

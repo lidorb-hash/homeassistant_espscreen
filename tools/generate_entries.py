@@ -56,7 +56,8 @@ substitutions:
   # The branch the components and the fonts come from: main, or dev for a screen of the app's dev channel, which
   # writes GITHUB_REF into the screen's own YAML next to the `ref:` of this package (docs/RELEASING.md, "Testing dev").
   GITHUB_REF: "main"
-  FONT_DIR: "https://raw.githubusercontent.com/MaxGramser/homeassistant_espscreen/${{GITHUB_REF}}/fonts"
+  TESSERA_SOURCE_REPOSITORY: "MaxGramser/homeassistant_espscreen"
+  FONT_DIR: "https://raw.githubusercontent.com/${{TESSERA_SOURCE_REPOSITORY}}/${{GITHUB_REF}}/fonts"
 
 packages:
   core: !include core.yaml
@@ -65,7 +66,7 @@ packages:
 external_components:
   - source:
       type: git
-      url: {REPO}.git
+      url: https://github.com/${{TESSERA_SOURCE_REPOSITORY}}.git
       ref: ${{GITHUB_REF}}
       path: components
     refresh: 0s
