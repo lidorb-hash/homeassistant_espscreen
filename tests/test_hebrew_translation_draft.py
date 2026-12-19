@@ -139,6 +139,10 @@ class HebrewDraft(unittest.TestCase):
                              'שלב 2 מתוך 5')
             self.assertEqual(translations.text('editor.tile.button.data_placeholder', 'he'),
                              '"brightness_pct": 30')
+            self.assertEqual(translations.text('editor.events.wizard.summary.screens', 'he'), 'מסכים')
+            self.assertEqual(translations.text('editor.plugins.state.on_screens', 'he', n=2), 'בשני מסכים')
+            self.assertEqual(translations.text('editor.plugins.state.on_screens', 'he', n=4), 'ב-4 מסכים')
+            self.assertEqual(translations.text('editor.doorbell.wizard.keep.minutes', 'he', n=10), '10 דק׳')
             language, keys, texts, rule = GEN.table('he', folder)
             self.assertEqual((language, rule), ('he', 'hebrew'))
             self.assertEqual(dict(zip(keys, texts)), dict(GEN.screen_pairs(self.draft)))
