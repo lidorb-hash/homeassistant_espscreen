@@ -35,10 +35,12 @@ and numeric label readable on the glass. The editor and the add-on have separate
   Explicit U+200E LEFT-TO-RIGHT MARK surrounding numeric runs fixed all 13 mixed test inputs in the follow-up probe;
   the pinned LVGL text code recognizes U+200E as a non-rendered marker. Removing the colon from the global neutral
   characters was tried and rejected because it broke other strings, including a parenthesized time before Hebrew.
-  The markers are a candidate for a display-only adapter, not yet used in stored strings or label calls.
-  Reproduce with `python3 tools/probe_hebrew_bidi.py /path/to/lvgl-9.6.0`; the probe reports raw and marked results
-  separately and `--require-unmarked` makes the known raw failures fail the command too. The recorded run had 7 of
-  11 raw cases fail and all 13 marked cases pass.
+- `screen_text_runs.h` now inserts these marks in a display copy, without reordering the original UTF-8. The shared
+  tile, page header, detail, settings and effects labels use it, as does `draw_text::label` for unselected direct text.
+  The adapter is idempotent and leaves non-Hebrew text unchanged. It does not change editable text or roller values.
+  The C++ unit test covers 23 strings, repeated marking and malformed UTF-8. The probe runs the actual adapter and
+  the pinned LVGL algorithm: 7 of 11 raw cases fail, all 17 adapted cases pass.
+  Reproduce with `python3 tools/probe_hebrew_bidi.py /path/to/lvgl-9.6.0`; `--require-unmarked` also fails on raw failures.
 
 ## Ruled out
 
@@ -51,9 +53,9 @@ supply Hebrew glyphs without another font.
 - Check the newly wired Hebrew fallback in real generated glyph tables, including baseline and flash measurements.
   The translation check already reads the script list from the core; measure Hebrew widths with the fallback face
   before adding the language.
-- Resolve the measured number/time/date ordering failures before enabling the Hebrew locale. Evaluate a display-only
-  LTR-run marker adapter in shared label and direct-draw paths, checking text width, ellipsis, cursor, and round trips.
-  Keep strings in logical Unicode order. Mirror navigation and editor controls intentionally after testing direction.
+- Validate the new adapter in real renders, including text width, ellipsis and alignment. Audit remaining specialized
+  labels and controls, cursor behavior and round trips. Keep strings in logical Unicode order. Mirror navigation and
+  editor controls intentionally after testing direction.
 - Add a Hebrew translation file with the Hebrew plural forms, CLDR calendar, and Home Assistant's translated state
   words. The editor, firmware generator, add-on and validation tool must agree. A Hebrew keyboard is a separate
   keyboard layout and needs its own input and cursor tests.

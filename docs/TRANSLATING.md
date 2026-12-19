@@ -117,8 +117,10 @@ For Hebrew, Roboto has no Hebrew letters. `SCRIPT_GLYPHS_HEBREW` holds its chara
 those characters for the Noto Sans Hebrew extra face on a Hebrew build only, including the optional large title.
 The app has the same set in `drawn_text.SCRIPT_GLYPHS`. The host preview will include these glyphs once it has a
 Hebrew translation table. The Hebrew build also enables LVGL BiDi and applies automatic paragraph direction to
-its text; the preview sets this direction at runtime. The pinned BiDi engine still has measured mixed numeric-run
-ordering failures, so Hebrew is not yet an enabled language. See
+its text; the preview sets this direction at runtime. The shared tile, header, detail and direct-draw label paths use `screen_text_runs.h` to protect Latin and numeric
+runs with invisible LTR marks before LVGL orders them. Use `screen_text_direction::label` only for display labels,
+never for editable text or a value sent to Home Assistant. The pinned BiDi probe passes the mixed examples with
+this adapter; it does not measure layout or rendering. Hebrew is not yet an enabled language. See
 [Hebrew text on the screens](open-issues/hebrew-text-rendering.md).
 
 A list holds the letters its languages write and no more, since every letter is drawn in five fonts on every screen
