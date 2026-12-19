@@ -18,6 +18,8 @@ jobs:
           cache-dependency-path: web/package-lock.json
       - run: npm ci
         working-directory: web
+      # Test the draft locale without enabling it in the supported release branch.
+      - run: cp screen_manager/translations/drafts/he.json screen_manager/translations/he.json
       - run: npm test
         working-directory: web
       - run: npm run build
