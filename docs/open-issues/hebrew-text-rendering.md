@@ -42,12 +42,12 @@ and numeric label readable on the glass. The editor and the add-on have separate
   the pinned LVGL algorithm: 7 of 11 raw cases fail, all 17 adapted cases pass.
   Reproduce with `python3 tools/probe_hebrew_bidi.py /path/to/lvgl-9.6.0`; `--require-unmarked` also fails on raw failures.
 
-- A non-selectable Hebrew draft in `screen_manager/translations/drafts/he.json` now covers all 636 screen texts.
+- A non-selectable Hebrew draft in `screen_manager/translations/drafts/he.json` now covers all 636 screen texts and all 801 add-on texts, including the add-on's 92 screen messages.
   The calendar and number defaults come from the project's CLDR script, with distinct two-character weekdays.
   The Hebrew state words are provisional until refreshed against Home Assistant. The three integer plural forms
   (one, two, other) agree across the firmware, add-on and editor rules. The translation width checker now measures
   Hebrew glyph runs with the Noto fallback rather than missing glyphs in Roboto. The draft's automated checks
-  verify coverage, placeholders, glyphs, representative tile widths and native compilation of the generated
+  verify coverage, placeholders, plural forms, backticked identifiers, glyphs, representative tile widths and native compilation of the generated
   translation table, not a full screen build.
 
 ## Ruled out
@@ -64,7 +64,7 @@ supply Hebrew glyphs without another font.
 - Validate the new adapter in real renders, including text width, ellipsis and alignment. Audit remaining specialized
   labels and controls, cursor behavior and round trips. Keep strings in logical Unicode order. Mirror navigation and
   editor controls intentionally after testing direction.
-- Finish the draft's add-on and editor sections, verify state words against Home Assistant and test real UI renders
+- Finish the draft's editor section, review the translated texts, verify state words against Home Assistant and test real UI renders
   before promoting the language. A Hebrew keyboard is a separate keyboard layout and needs its own input and cursor tests.
 
 ## Deciding experiment

@@ -61,6 +61,22 @@ class HebrewDraft(unittest.TestCase):
                     self.assertLessEqual(len(text), 2)
         self.assertEqual(len(set(self.draft['screen']['date']['weekdays_min'])), 7)
 
+    def test_all_addon_strings_have_the_right_placeholders_and_forms(self):
+        source = dict(GEN.flatten(self.english['addon']))
+        hebrew = dict(GEN.flatten(self.draft['addon']))
+        self.assertEqual(source.keys(), hebrew.keys())
+        allowed = TOOL.font_letters() | TOOL.script_letters('hebrew') | {'\n'}
+        for key, original in source.items():
+            with self.subTest(key=key):
+                text = hebrew[key]
+                self.assertTrue(text)
+                self.assertEqual(set(TOOL.PLACEHOLDER.findall(text)), set(TOOL.PLACEHOLDER.findall(original)))
+                self.assertEqual(len(text.split('|')), 3 if ' | ' in original else 1)
+                # Backticked field identifiers in help are instructions, not translated prose.
+                self.assertEqual(set(re.findall(r'`([^`]+)`', text)), set(re.findall(r'`([^`]+)`', original)))
+                if key.startswith('screen.'):
+                    self.assertEqual(set(TOOL.PLACEHOLDER.sub('', text).replace('|', '')) - allowed, set())
+
     def test_tile_widths_use_the_fallback_font(self):
         width = TOOL.text_width()
         if width is None:
@@ -85,6 +101,13 @@ class HebrewDraft(unittest.TestCase):
             for n, expected in [(0, 'לפני 0 שעות'), (1, 'לפני שעה'),
                                 (2, 'לפני שעתיים'), (12, 'לפני 12 שעות')]:
                 self.assertEqual(translations.text('screen.time.hours_ago', 'he', n=n), expected)
+            self.assertEqual(translations.text('addon.errors.settings.invalid_value', 'he', setting='PWM'),
+                             'ערך לא תקין עבור PWM.')
+            self.assertEqual(translations.text('addon.errors.layout.tiles_max', 'he', n=2),
+                             'יש לבחור שני אריחים לכל היותר.')
+            self.assertEqual(translations.text('addon.errors.layout.tiles_max', 'he', n=4),
+                             'יש לבחור 4 אריחים לכל היותר.')
+            self.assertEqual(translations.text('addon.screen.builtin.page', 'he', page=3), 'מעבר לעמוד 3')
             language, keys, texts, rule = GEN.table('he', folder)
             self.assertEqual((language, rule), ('he', 'hebrew'))
             self.assertEqual(dict(zip(keys, texts)), dict(GEN.screen_pairs(self.draft)))
