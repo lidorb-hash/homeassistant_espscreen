@@ -95,6 +95,8 @@ class HebrewDraft(unittest.TestCase):
                     self.assertEqual(len(text.split('|')), 3 if ' | ' in english else 1)
                     self.assertEqual(set(re.findall(r'`([^`]+)`', text)), set(re.findall(r'`([^`]+)`', english)))
                     # Same reserved-character check as tools/i18n.py for Vue I18n.
+                    self.assertEqual(re.findall(r"\{'[^']*'\}", text),
+                                     re.findall(r"\{'[^']*'\}", english))
                     literal = re.sub(r"\{'[^']*'\}", '', TOOL.PLACEHOLDER.sub('', text))
                     self.assertIsNone(re.search(r"[{}@]", literal))
 
@@ -132,6 +134,11 @@ class HebrewDraft(unittest.TestCase):
             self.assertEqual(translations.text('editor.nav.new_screen', 'he'), 'מסך חדש')
             self.assertEqual(translations.text('editor.page.label', 'he', page=4), 'עמוד 4')
             self.assertEqual(translations.text('editor.selection.title', 'he', n=2), 'שני אריחים')
+            self.assertEqual(translations.text('editor.tile.goes_to.label', 'he'), 'מעבר לעמוד')
+            self.assertEqual(translations.text('editor.installer.flow.step_of', 'he', step=2, steps=5),
+                             'שלב 2 מתוך 5')
+            self.assertEqual(translations.text('editor.tile.button.data_placeholder', 'he'),
+                             '"brightness_pct": 30')
             language, keys, texts, rule = GEN.table('he', folder)
             self.assertEqual((language, rule), ('he', 'hebrew'))
             self.assertEqual(dict(zip(keys, texts)), dict(GEN.screen_pairs(self.draft)))
