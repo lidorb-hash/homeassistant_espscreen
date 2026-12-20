@@ -1,0 +1,70 @@
+name: Hebrew corrected firmware and focused checks
+on:
+  push:
+    branches: [hebrew-upstream-review]
+    paths: ['.github/workflows/hebrew-corrected-firmware.yml']
+permissions:
+  contents: read
+env:
+  SOURCE: aaa892006a94eba119f7d44869477fba4eff4a1c
+jobs:
+  firmware:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        board: [guition, jc8012p4a1v3]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.SOURCE }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: ESPHome
+        run: |
+          version=$(sed -n 's|^FROM ghcr.io/esphome/esphome:\([0-9][0-9.]*\).*|\1|p' screen_manager/Dockerfile)
+          python -m pip install "esphome==$version"
+      - name: Recompile confirmed board using corrected Hebrew locale
+        env:
+          ESPHOME: esphome -s LANGUAGE he
+          PYTHON: python
+        run: bash tools/check.sh --firmware --board "${{ matrix.board }}"
+  focus:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.SOURCE }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Original translation validator and font checks
+        run: |
+          version=$(sed -n 's|^FROM ghcr.io/esphome/esphome:\([0-9][0-9.]*\).*|\1|p' screen_manager/Dockerfile)
+          python -m pip install "esphome==$version" PyYAML jinja2 Pillow fonttools
+          python tools/i18n.py check
+          python -m unittest discover -s tests -p test_hebrew_fonts.py
+          python -m unittest discover -s tests -p test_keyboard_glyphs.py
+      - name: Native text, caret, keyboard and run tests
+        run: |
+          for test in screen_text screen_text_caret screen_text_runs keyboard; do
+            clang++ -std=c++17 -Wall -Wextra -Werror -I. "tests/test_${test}.cpp" -o "$RUNNER_TEMP/$test"
+            "$RUNNER_TEMP/$test"
+          done
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Editor direction test and type checks
+        working-directory: web
+        run: |
+          npm ci
+          npx vitest run tests/editor-direction.spec.ts
+          npm run check
