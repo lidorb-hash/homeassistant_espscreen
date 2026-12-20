@@ -84,7 +84,10 @@ jobs:
           assert not bad, f'Source conflict: {bad}'
           PY
           # Old assets are a temporary coherent tree, not a merged or published preview.
-          git restore --source="$EXPECTED" --staged --worktree -- web/src/wasm web/wasm/generated screen_manager/app/static
+          # Remove all unmerged entries in the generated-only paths before restoring the exact candidate tree.
+          git rm -r -f --ignore-unmatch -- web/src/wasm web/wasm/generated screen_manager/app/static
+          git checkout "$EXPECTED" -- web/src/wasm web/wasm/generated screen_manager/app/static
+          git diff --cached --quiet "$EXPECTED" -- web/src/wasm web/wasm/generated screen_manager/app/static
           test -z "$(git diff --name-only --diff-filter=U)"
           git diff --cached --check
           python - <<'PY'
