@@ -140,11 +140,40 @@ jobs:
         with:
           path: .preview-cache
           key: preview-sources-${{ hashFiles('web/wasm/build.py') }}
-      - name: Build preview and run all upstream WASM tests including Hebrew
+      - name: Build preview (capture readable compiler diagnostics)
         run: |
           source ~/emsdk/emsdk_env.sh
-          PYTHON=python PREVIEW_CACHE="$PWD/.preview-cache" sh web/wasm/build.sh
-          PYTHON=python sh web/wasm/test.sh
+          log="$RUNNER_TEMP/hebrew-preview-build.log"
+          if PYTHON=python PREVIEW_CACHE="$PWD/.preview-cache" sh web/wasm/build.sh > "$log" 2>&1; then
+            tail -n 30 "$log" | cut -c1-2000
+          else
+            result=$?
+            grep -Ein 'error:|fatal|FAILED|Traceback|AssertionError|undefined reference|Killed|No such file|No space left|CMake Error' "$log" | tail -n 100 | cut -c1-2000 || true
+            tail -n 120 "$log" | cut -c1-2000
+            exit "$result"
+          fi
+      - name: Run every upstream WASM test including Hebrew
+        run: |
+          source ~/emsdk/emsdk_env.sh
+          log="$RUNNER_TEMP/hebrew-preview-test.log"
+          if PYTHON=python sh web/wasm/test.sh > "$log" 2>&1; then
+            tail -n 60 "$log" | cut -c1-2000
+          else
+            result=$?
+            grep -Ein 'error|fail|Traceback|AssertionError|undefined reference|Killed' "$log" | tail -n 100 | cut -c1-2000 || true
+            tail -n 120 "$log" | cut -c1-2000
+            exit "$result"
+          fi
+      - name: Retain complete preview failure logs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hebrew-preview-failure-logs
+          path: |
+            ${{ runner.temp }}/hebrew-preview-build.log
+            ${{ runner.temp }}/hebrew-preview-test.log
+          if-no-files-found: ignore
+          retention-days: 3
       - name: Land using the original procedure in a local staging remote
         id: land
         run: |
