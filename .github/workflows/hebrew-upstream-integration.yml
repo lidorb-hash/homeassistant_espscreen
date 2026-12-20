@@ -1,0 +1,247 @@
+name: Hebrew upstream integration and validation
+on:
+  push:
+    branches: [hebrew-upstream-review]
+    paths: ['.github/workflows/hebrew-upstream-integration.yml']
+permissions:
+  contents: write
+env:
+  BASE: f4f30b3d0f4e85e82401521c24e67c83370490bd
+  HEBREW: 2b8462d5d12562fc33be5ee2b1c319790ab0366c
+  DEV: e8987186136d508f32169f83c18d484265e6a23a
+  TARGET: hebrew-upstream-integration
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    outputs:
+      source: ${{ steps.land.outputs.source }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Extract general feature changes only
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/review"
+          git diff --binary "$BASE" "$HEBREW" -- \
+            'components/smart_display/detail_bar.h' \
+            'components/smart_display/detail_lvgl.h' \
+            'components/smart_display/draw_text.h' \
+            'components/smart_display/effects_page.h' \
+            'components/smart_display/keyboard.h' \
+            'components/smart_display/keyboard_lvgl.h' \
+            'components/smart_display/module_text_edit.cpp' \
+            'components/smart_display/module_text_edit.h' \
+            'components/smart_display/page_header.h' \
+            'components/smart_display/screen_text.h' \
+            'components/smart_display/screen_text_caret.h' \
+            'components/smart_display/screen_text_direction.h' \
+            'components/smart_display/screen_text_gen.py' \
+            'components/smart_display/screen_text_runs.h' \
+            'components/smart_display/settings_screen.h' \
+            'components/smart_display/tile_widgets_lvgl.h' \
+            'docs/ARCHITECTURE.md' \
+            'docs/KEYBOARD.md' \
+            'docs/TEXT_ENTITY.md' \
+            'docs/TRANSLATING.md' \
+            'fonts/NotoSansHebrew-Bold.ttf' \
+            'fonts/NotoSansHebrew-OFL.txt' \
+            'fonts/NotoSansHebrew-Regular.ttf' \
+            'packages/core.yaml' \
+            'packages/features/large-title.yaml' \
+            'screen_manager/app/drawn_text.py' \
+            'screen_manager/app/i18n.py' \
+            'screen_manager/translations/he.json' \
+            'tests/test_hebrew_fonts.py' \
+            'tests/test_keyboard.cpp' \
+            'tests/test_keyboard_glyphs.py' \
+            'tests/test_screen_text.cpp' \
+            'tests/test_screen_text_caret.cpp' \
+            'tests/test_screen_text_runs.cpp' \
+            'tools/i18n.py' \
+            'tools/probe_hebrew_bidi.py' \
+            'tools/probe_hebrew_caret.py' \
+            'web/src/App.vue' \
+            'web/src/components/Drawer.vue' \
+            'web/src/components/LayoutBot.vue' \
+            'web/src/components/LayoutBotKey.vue' \
+            'web/src/components/LayoutView.vue' \
+            'web/src/components/Sidebar.vue' \
+            'web/src/i18n.ts' \
+            'web/src/main.ts' \
+            'web/src/model/editor-direction.ts' \
+            'web/src/model/topbar.ts' \
+            'web/src/styles/rtl.css' \
+            'web/tests/editor-direction.spec.ts' \
+            'web/wasm/firmware_preview.cpp' \
+            'web/wasm/generate_host_ui.py' \
+            'web/wasm/lv_conf.h' > "$RUNNER_TEMP/review/hebrew-feature.patch"
+
+          cp review/he-dev-candidate.json "$RUNNER_TEMP/review/he.json"
+      - name: Integrate against pinned upstream dev
+        run: |
+          set -euo pipefail
+          git fetch origin "$TARGET"
+          test "$(git rev-parse FETCH_HEAD)" = "$DEV"
+          git switch --detach "$DEV"
+          git apply --3way --index "$RUNNER_TEMP/review/hebrew-feature.patch" || true
+          python - <<'PY'
+          from pathlib import Path
+          import re, subprocess
+          expected = {
+            'packages/core.yaml', 'web/src/components/LayoutBot.vue', 'web/src/components/LayoutBotKey.vue',
+            'web/wasm/firmware_preview.cpp', 'web/wasm/generate_host_ui.py',
+          }
+          actual = set(subprocess.check_output(['git','diff','--name-only','--diff-filter=U'],text=True).splitlines())
+          assert actual == expected, (actual, expected)
+          def edit(path, fn):
+              p = Path(path)
+              s = p.read_text()
+              result = fn(s)
+              assert result != s, path
+              assert not re.search(r'^<<<<<<< |^>>>>>>> |^=======$',result,re.M), path
+              p.write_text(result)
+          def conflict(s, fn):
+              result,n = re.subn(r'^<<<<<<< [^\n]*\n(.*?)^=======\n(.*?)^>>>>>>> [^\n]*\n', lambda m:fn(*m.groups()),s,flags=re.M|re.S)
+              assert n == 1,n
+              return result
+          edit('packages/core.yaml', lambda s: conflict(s,lambda a,b:a+b))
+          def bot(s):
+              s = conflict(s,lambda a,b:a.replace('right: var(--bot-right, 24px)', 'inset-inline-end: var(--bot-end, 24px)'))
+              s = s.replace('--bot-right','--bot-end')
+              s = s.replace('import { t } from "../i18n";','import { t, editorDir } from "../i18n";')
+              s = s.replace('windowSize.width.value - paneBox.right.value','editorDir() === "rtl" ? paneBox.left.value : windowSize.width.value - paneBox.right.value')
+              return s
+          edit('web/src/components/LayoutBot.vue',bot)
+          edit('web/src/components/LayoutBotKey.vue',lambda s: conflict(s,lambda a,b:a.replace('right: var(--bot-right, 24px)','inset-inline-end: var(--bot-end, 24px)')).replace('--bot-right','--bot-end'))
+          edit('web/wasm/firmware_preview.cpp', lambda s: conflict(s,lambda a,b:a+'  screen_text_direction::apply(lv_screen_active());\n  screen_text_direction::apply_layers();\n'))
+          edit('web/wasm/generate_host_ui.py', lambda s: conflict(s,lambda a,b:a))
+          # The current profile generator owns font configuration. The runtime preview can switch languages,
+          # so include Hebrew glyphs there without making every physical firmware carry them.
+          def profile(s):
+              s=s.replace("import profiles  # noqa: E402","import profiles  # noqa: E402\nsys.path.insert(0, str(ROOT / 'components/smart_display'))\nimport screen_text_gen  # noqa: E402")
+              return s.replace("    values.update(CAMERA_PAINT_FILL='', CALIBRATION_PAINT_FILL='')","    values.update(CAMERA_PAINT_FILL='', CALIBRATION_PAINT_FILL='')\n    if 'he' in screen_text_gen.languages():\n        values['HEBREW_GLYPHS'] = values['SCRIPT_GLYPHS_HEBREW']")
+          edit('web/wasm/preview_profiles.py',profile)
+          PY
+          cp "$RUNNER_TEMP/review/he.json" screen_manager/translations/he.json
+          git add -A
+          git diff --cached --check
+          git diff --cached --stat
+          test -z "$(git diff --name-only --diff-filter=U)"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Generate current firmware translation keys
+        run: |
+          python -m pip install PyYAML Pillow fonttools jinja2
+          python tools/i18n.py header
+          git add -A
+          git diff --cached --check
+      - name: Land isolated source candidate (no releases or upstream updates)
+        id: land
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Add Hebrew localization and RTL support on current upstream dev"
+          git push origin "HEAD:refs/heads/$TARGET"
+          echo "source=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+  preview:
+    needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    outputs:
+      built: ${{ steps.land.outputs.built }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.prepare.outputs.source }}
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: ESPHome and translation dependencies
+        run: |
+          version=$(sed -n 's|^FROM ghcr.io/esphome/esphome:\([0-9][0-9.]*\).*|\1|p' screen_manager/Dockerfile)
+          python -m pip install "esphome==$version" PyYAML jinja2 fonttools Pillow
+          python tools/i18n.py check
+      - uses: ./.github/actions/apt-install
+        with: { command: "sdl2-config --version", packages: libsdl2-dev }
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Emscripten 6.0.10
+        run: |
+          git clone --depth 1 https://github.com/emscripten-core/emsdk.git ~/emsdk
+          ~/emsdk/emsdk install 6.0.10
+          ~/emsdk/emsdk activate 6.0.10
+      - name: Rebuild current renderer and run editor checks
+        run: |
+          source ~/emsdk/emsdk_env.sh
+          PYTHON=python PREVIEW_CACHE="$PWD/.preview-cache" sh web/wasm/build.sh
+          cd web
+          npm ci
+          npm run test
+          npm run build
+          cd ..
+          PYTHON=python sh web/wasm/test.sh
+      - name: Land generated outputs only
+        id: land
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add web/src/wasm screen_manager/app/static
+          git diff --cached --check
+          if ! git diff --cached --quiet; then git commit -m "Regenerate device preview and editor for Hebrew"; fi
+          git push origin "HEAD:refs/heads/$TARGET"
+          echo "built=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+  checks:
+    needs: preview
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.preview.outputs.built }}
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Dependencies
+        run: |
+          version=$(sed -n 's|^FROM ghcr.io/esphome/esphome:\([0-9][0-9.]*\).*|\1|p' screen_manager/Dockerfile)
+          python -m pip install 'aiohttp>=3.12,<4' PyYAML Pillow fonttools jinja2 noiseprotocol "esphome==$version"
+      - name: Original project checks
+        run: PYTHON=python bash tools/check.sh
+  firmware:
+    needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        board: [guition, jc8012p4a1v3]
+        language: [en, he]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.prepare.outputs.source }}
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: ESPHome
+        run: |
+          version=$(sed -n 's|^FROM ghcr.io/esphome/esphome:\([0-9][0-9.]*\).*|\1|p' screen_manager/Dockerfile)
+          python -m pip install "esphome==$version"
+      - name: Compile confirmed hardware profile in selected language
+        env:
+          ESPHOME: esphome -s LANGUAGE ${{ matrix.language }}
+          PYTHON: python
+        run: bash tools/check.sh --firmware --board "${{ matrix.board }}"
