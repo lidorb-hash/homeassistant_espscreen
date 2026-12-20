@@ -1,0 +1,32 @@
+name: Hebrew beta two-screen upgrade gate
+on:
+  push:
+    branches: [hebrew-beta-multi-test]
+    paths:
+      - '.github/workflows/hebrew-beta-multi.yml'
+      - 'tessera_hebrew_beta/**'
+      - 'tests/**'
+permissions:
+  contents: read
+jobs:
+  arm64:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build unchanged source pin with multi-profile manager
+        run: |
+          test "$(uname -m)" = aarch64
+          docker build --build-arg BUILD_ARCH=aarch64 --build-arg BUILD_VERSION=0.4.125-hebrew.1 -t hebrew-beta-multi:bench tessera_hebrew_beta
+      - name: Check imports, exact firmware source and camera port
+        run: |
+          docker run --rm --network none --entrypoint python3 hebrew-beta-multi:bench -c '
+          import os,platform,core,server,source_config,hebrew_beta_multi,hebrew_beta_scope
+          assert platform.machine() == "aarch64"
+          assert source_config.BETA["commit"] == core.ref() == "2b8462d5d12562fc33be5ee2b1c319790ab0366c"
+          assert os.environ["ESPHOME_CONFIG"] == "/data/beta-profiles"
+          assert os.environ["SCREEN_CAMERA_PORT"] == "18098"
+          assert hebrew_beta_scope.only_target([{"node":"dummy"}]) == []'
+      - name: Exercise existing single-screen migration and incremental second-screen import
+        run: |
+          docker run --rm --network none --entrypoint python3 -e PYTHONPATH=/app:/tests -v "$PWD/tests:/tests:ro" -w /tests hebrew-beta-multi:bench -m unittest -v test_prepare_hebrew_profile test_hebrew_beta_start test_hebrew_beta_multi
