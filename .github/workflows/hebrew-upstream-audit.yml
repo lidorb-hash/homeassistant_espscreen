@@ -1,0 +1,50 @@
+name: Hebrew upstream compatibility audit
+on:
+  push:
+    branches: [feature/hebrew-editor-bench]
+    paths: ['.github/workflows/hebrew-upstream-audit.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    if: github.repository == 'lidorb-hash/homeassistant_espscreen' && github.ref == 'refs/heads/feature/hebrew-editor-bench'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Compare upstream without merging, changing branches or publishing
+        run: |
+          set -eu
+          git fetch --no-tags https://github.com/MaxGramser/homeassistant_espscreen.git main
+          upstream=$(git rev-parse FETCH_HEAD)
+          base=$(git merge-base HEAD "$upstream")
+          {
+            echo "Bench: $(git rev-parse HEAD)"
+            echo "Upstream: $upstream"
+            echo "Common base: $base"
+            echo "Upstream-only commits: $(git rev-list --count HEAD.."$upstream")"
+            echo "Bench-only commits: $(git rev-list --count "$upstream"..HEAD)"
+            echo
+            echo "Files changed on upstream since common base:"
+            git diff --name-status "$base" "$upstream"
+          } | tee upstream-report.txt
+          if [ "$base" = "$upstream" ]; then
+            echo "PASS: upstream is already an ancestor of the bench" | tee -a upstream-report.txt
+          else
+            if git merge-tree --write-tree HEAD "$upstream" > merge-preview.txt; then
+              echo "Preview merge has no textual conflicts; full review and tests are still required." | tee -a upstream-report.txt
+            else
+              echo "Potential conflicts: manual review required; nothing was merged." | tee -a upstream-report.txt
+            fi
+          fi
+          cat upstream-report.txt >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: upstream-compatibility-report
+          path: |
+            upstream-report.txt
+            merge-preview.txt
+          retention-days: 14
