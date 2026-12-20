@@ -45,3 +45,8 @@ Attach the exact integrated-branch results. Describe the prior P4 physical test 
 - [ ] Current tests and limitations documented.
 
 No automatic firmware upgrades, no merge, and no publication to upstream are authorized by this preparation alone.
+
+
+## Integration candidate automation
+
+A separate branch, [hebrew-upstream-integration](https://github.com/lidorb-hash/homeassistant_espscreen/tree/hebrew-upstream-integration), was created from the exact upstream dev commit above. The [integration and validation run](https://github.com/lidorb-hash/homeassistant_espscreen/actions/runs/50655693486) is designed to apply only the reusable feature patch, resolve the known five conflicts while preserving upstream behavior, use the refreshed locale, regenerate current translation headers and land the isolated source candidate. It excludes obsolete DOM/SVG preview paths and the old architecture-specific Hebrew smoke scripts. The preview stage rebuilds current WASM/font packs and editor output, followed by the upstream check suite. Four separate builds are requested for Guition S3 and JC8012P4A1 V3, EN and HE. None of those jobs constitutes a physical test. The run must be inspected for actual results; a queued or failed job is not a passed test. No changes are made to the published beta or upstream branches.
