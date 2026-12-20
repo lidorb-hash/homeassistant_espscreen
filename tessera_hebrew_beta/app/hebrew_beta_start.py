@@ -90,7 +90,8 @@ def prepare_start(options_path, import_root, target, manifest):
 
 def main():
     try:
-        node = prepare_start('/data/options.json', '/homeassistant/tessera_hebrew_beta_import',
+        from hebrew_beta_multi import prepare_two
+        nodes = prepare_two('/data/options.json', '/homeassistant/tessera_hebrew_beta_import',
                              '/data/beta-profiles', source_config.BETA)
     except MigrationError as error:
         print('Beta startup blocked: ' + str(error), file=sys.stderr)
@@ -107,9 +108,11 @@ def main():
             json.dump({'version': 1, 'language': 'he', 'clock': '24', 'numbers': 'auto'}, f)
     except FileExistsError:
         pass
-    os.environ['TESSERA_BETA_TARGET_NODE'] = node
+    os.environ['TESSERA_BETA_TARGET_NODES'] = ','.join(nodes)
+    os.environ.pop('TESSERA_BETA_TARGET_NODE', None)
     os.execv(sys.executable, [sys.executable, '/app/server.py'])
 
 
 if __name__ == '__main__':
     raise SystemExit(main())
+
