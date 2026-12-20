@@ -1,0 +1,168 @@
+name: Hebrew upstream candidate regression triage
+on:
+  push:
+    branches: [hebrew-upstream-review]
+    paths: ['.github/workflows/hebrew-upstream-recheck.yml']
+permissions:
+  contents: write
+env:
+  TARGET: hebrew-upstream-integration
+  EXPECTED: 20cf2618caf70a5fe4b0282e698532beeb12d971
+  BASELINE: 70bc45c0dfdc21b09e349b645d1d2ede0d2c905e
+jobs:
+  baseline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.BASELINE }}
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Dependencies matching the candidate check
+        run: |
+          version=$(sed -n 's|^FROM ghcr.io/esphome/esphome:\([0-9][0-9.]*\).*|\1|p' screen_manager/Dockerfile)
+          python -m pip install 'aiohttp>=3.12,<4' PyYAML Pillow fonttools jinja2 noiseprotocol "esphome==$version"
+      - name: Original project checks on untouched upstream baseline
+        run: PYTHON=python bash tools/check.sh
+  refine:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      source: ${{ steps.land.outputs.source }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.EXPECTED }}
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Dependencies
+        run: |
+          version=$(sed -n 's|^FROM ghcr.io/esphome/esphome:\([0-9][0-9.]*\).*|\1|p' screen_manager/Dockerfile)
+          python -m pip install 'aiohttp>=3.12,<4' PyYAML Pillow fonttools jinja2 noiseprotocol "esphome==$version"
+      - name: Correct Hebrew-specific documentation and Unicode-only colour guard false positive
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          from pathlib import Path
+          p = Path('components/smart_display/screen_text_caret.h')
+          t = p.read_text()
+          old = '// The text that goes to Home Assistant never contains the inserted display markers. See docs/KEYBOARD.md.'
+          assert t.count(old) == 1
+          p.write_text(t.replace(old, old + '\n// tests/test_screen_text_caret.cpp proves the logical-to-visual caret mapping.'))
+          p = Path('tests/test_theme.py')
+          t = p.read_text()
+          old = "    'tile_icon.h': ('if (cp < 0x10000 || cp > 0x10FFFF) return {};',),"
+          assert t.count(old) == 1
+          # Existing guard explicitly allows exact non-colour codepoint checks; keep the UTF-8 validity rule intact.
+          new = "\n    'screen_text_runs.h': ('(count == 3 && c < 0x10000) || c > 0x10FFFF || (c >= 0xD800 && c <= 0xDFFF))',),  # Unicode scalar validity, not colour"
+          p.write_text(t.replace(old, old + new))
+          PY
+      - name: Regenerate derived manager board reference and alert fixture with upstream generators
+        run: |
+          python tools/generate_board_shapes.py
+          python tests/test_alerts_reference.py --write
+          python tools/generate_board_shapes.py --check
+          python -m unittest discover -s tests -p test_alerts_reference.py
+          PYTHONPATH=tests python -m unittest test_docs_names.DocsNames.test_a_firmware_head_names_its_test test_theme.OnePlace.test_no_source_writes_a_colour_of_its_own test_orientation.BoardShapes.test_boards_json_is_what_the_board_files_say
+      - name: Commit only verified corrections to the isolated branch
+        id: land
+        run: |
+          set -euo pipefail
+          git fetch origin "$TARGET"
+          test "$(git rev-parse FETCH_HEAD)" = "$EXPECTED"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add components/smart_display/screen_text_caret.h tests/test_theme.py screen_manager/app/boards.json tests/fixtures/alert-reference.json
+          git diff --cached --check
+          git diff --cached --stat
+          git commit -m "Document Hebrew caret test and Unicode guard; refresh derived reference data"
+          git push origin "HEAD:refs/heads/$TARGET"
+          echo "source=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+  preview:
+    needs: refine
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    outputs:
+      built: ${{ steps.land.outputs.built }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.refine.outputs.source }}
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: ESPHome and generator dependencies
+        run: |
+          version=$(sed -n 's|^FROM ghcr.io/esphome/esphome:\([0-9][0-9.]*\).*|\1|p' screen_manager/Dockerfile)
+          python -m pip install "esphome==$version" PyYAML jinja2 fonttools Pillow
+      - uses: ./.github/actions/apt-install
+        with: { command: "sdl2-config --version", packages: libsdl2-dev }
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - uses: actions/cache@v4
+        with:
+          path: ~/emsdk
+          key: emsdk-${{ runner.os }}-6.0.10
+      - name: Emscripten 6.0.10
+        run: |
+          [ -d ~/emsdk ] || git clone --depth 1 https://github.com/emscripten-core/emsdk.git ~/emsdk
+          ~/emsdk/emsdk install 6.0.10
+          ~/emsdk/emsdk activate 6.0.10
+      - uses: actions/cache@v4
+        with:
+          path: .preview-cache
+          key: preview-sources-${{ hashFiles('web/wasm/build.py') }}
+      - name: Build preview and run all upstream WASM tests including Hebrew
+        run: |
+          source ~/emsdk/emsdk_env.sh
+          PYTHON=python PREVIEW_CACHE="$PWD/.preview-cache" sh web/wasm/build.sh
+          PYTHON=python sh web/wasm/test.sh
+      - name: Use original project's atomic preview and editor landing procedure
+        id: land
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          python web/wasm/land.py "$TARGET"
+          git fetch origin "$TARGET"
+          git switch --detach FETCH_HEAD
+          python web/wasm/generate_renderer_manifest.py --check
+          echo "built=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+  checks:
+    needs: preview
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.preview.outputs.built }}
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Dependencies
+        run: |
+          version=$(sed -n 's|^FROM ghcr.io/esphome/esphome:\([0-9][0-9.]*\).*|\1|p' screen_manager/Dockerfile)
+          python -m pip install 'aiohttp>=3.12,<4' PyYAML Pillow fonttools jinja2 noiseprotocol "esphome==$version"
+      - name: Original project checks
+        run: PYTHON=python bash tools/check.sh
