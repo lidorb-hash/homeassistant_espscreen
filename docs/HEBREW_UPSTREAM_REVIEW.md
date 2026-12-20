@@ -54,3 +54,11 @@ A separate branch, [hebrew-upstream-integration](https://github.com/lidorb-hash/
 First integration run: all five known conflicts were resolved, and `git diff --check` caught a trailing space in the copied font license. No source commit was landed by that run. The follow-up normalizes only trailing whitespace in the license and starts the same validation again.
 
 The corrected integration preparation succeeded and landed source commit `82fb0917` (52 changed files) on the isolated branch. Firmware and preview jobs are pending. An additional review item is to ensure `web/wasm/generated` is committed alongside `web/src/wasm` and the editor bundle; the current run's landing step must be audited against the upstream `web/wasm/land.py` contract. Re-port the Hebrew-specific WASM ink smoke test to the current profile-aware renderer before submission.
+
+## Validation follow-up
+
+The source candidate at `82fb0917` compiled successfully for JC8012P4A1 V3 in both languages with ESPHome 2026.11.1. English: 4,672,016 / 8,126,464 bytes (57.5%). Hebrew: 4,712,464 / 8,126,464 bytes (58.0%), 3,414,000 bytes free. Each job reported five checks passed, zero warnings/errors. These are build results, not physical tests of the new source. The S3 jobs are still running at this update.
+
+The first preview job stopped at the original translation validator: three new clock-page phrases used U+05BE, a glyph that is not in the current font character set. The staged locale now uses supported punctuation and natural alternatives with identical placeholders. The [follow-up run](https://github.com/lidorb-hash/homeassistant_espscreen/actions/runs/50657388858) will validate the correction, integrate the adapted actual-renderer test for both profiles, and use the upstream `web/wasm/land.py` procedure to land the complete generated preview and editor assets only after the preview tests pass. The broader upstream check suite follows. None of these pending checks is counted as passed. Repeat final firmware checks on the corrected source before submission.
+
+Upstream dev moved to `70bc45c0dfdc21b09e349b645d1d2ede0d2c905e` ("Firmware preview: rebuilt for e898718") while the checks were running. Its inspected 14 changed files were generated preview/editor assets only. Reconcile that generated commit (and any subsequent upstream source changes) before submitting a PR.
