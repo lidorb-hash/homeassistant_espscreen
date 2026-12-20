@@ -124,6 +124,8 @@ jobs:
           edit('web/wasm/preview_profiles.py',profile)
           PY
           cp "$RUNNER_TEMP/review/he.json" screen_manager/translations/he.json
+          # Preserve the OFL text and attribution; remove its lone trailing space for git diff --check.
+          sed -i 's/[[:blank:]]*$//' fonts/NotoSansHebrew-OFL.txt
           git add -A
           git diff --cached --check
           git diff --cached --stat
