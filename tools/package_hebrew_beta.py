@@ -34,8 +34,21 @@ def package(out, commit):
     replace_once(cfg, '  8098/tcp: 8098\n', '  18098/tcp: 18098\n')
     replace_once(cfg, '  8098/tcp: Camera', '  18098/tcp: Camera')
     replace_once(cfg, 'homeassistant_config:rw', 'homeassistant_config:ro')
+    replace_once(cfg, 'options: {}\nschema: {}', 'options:\n  beta_import_archive: ""\n  beta_import_board: jc8012p4a1v3\nschema:\n  beta_import_archive: str\n  beta_import_board: list(jc8012p4a1v3|guition)')
+    for name in ('prepare_hebrew_profile.py', 'hebrew_beta_start.py', 'hebrew_beta_scope.py'):
+        shutil.copy2(ROOT / 'tools' / name, out / 'app' / name)
+    # Confine exactly the packaged beta copy, leaving the upstream app unchanged.
+    server = out / 'app/server.py'
+    replace_once(server, 'import core\n', 'import core\nfrom hebrew_beta_scope import only_target\n')
+    replace_once(server, "self._verified_screens = {item['id']: item for item in discover_screens(items, ha.states, ha.devices, ha.areas)}",
+                 "self._verified_screens = {item['id']: item for item in only_target(discover_screens(items, ha.states, ha.devices, ha.areas))}")
+    replace_once(server, 'self._screens_key, self._screens = key, discover_screens(items, ha.states, ha.devices, ha.areas)',
+                 'self._screens_key, self._screens = key, only_target(discover_screens(items, ha.states, ha.devices, ha.areas))')
+    replace_once(server, "return discover(self.ha.registry, self.ha.states, self.ha.devices, self.ha.areas, list(getattr(self.ha, 'words_by_language', {}).values()))",
+                 "screens, entities = discover(self.ha.registry, self.ha.states, self.ha.devices, self.ha.areas, list(getattr(self.ha, 'words_by_language', {}).values()))\n        return only_target(screens), entities")
     docker = out / 'Dockerfile'
     replace_once(docker, 'ENTRYPOINT []', 'ENV ESPHOME_CONFIG=/data/beta-profiles SCREEN_CAMERA_PORT=18098\nENTRYPOINT []')
+    replace_once(docker, 'CMD ["python3", "/app/server.py"]', 'CMD ["python3", "/app/hebrew_beta_start.py"]')
     manifest = {'repository': REPOSITORY, 'commit': commit}
     (out / 'app/hebrew_beta_source.json').write_text(json.dumps(manifest, indent=2) + '\n', encoding='utf-8')
     (out / 'README.md').write_text(
@@ -45,6 +58,7 @@ def package(out, commit):
         'Do not run alongside the normal manager during a device test. '
         'Back up the original addon and profiles, verify USB recovery and stop the original manager first. '
         'Use only the confirmed board; never upload the CI placeholder profile. '
+        'First start requires a local screen export ZIP and explicit board selection. '
         'Hardware acceptance is pending.\n', encoding='utf-8')
     print(f'Packaged {out.name} at {commit}')
 

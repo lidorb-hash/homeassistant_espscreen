@@ -6,6 +6,14 @@ on:
       - '.github/workflows/hebrew-beta-source.yml'
       - 'tools/package_hebrew_beta.py'
       - 'tools/hebrew_beta_profile.py'
+      - 'tools/prepare_hebrew_profile.py'
+      - 'tools/test_prepare_hebrew_profile.py'
+      - 'tools/hebrew_beta_start.py'
+      - 'tools/hebrew_beta_scope.py'
+      - 'tools/test_hebrew_beta_start.py'
+      - 'screen_manager/app/server.py'
+      - 'screen_manager/Dockerfile'
+      - 'screen_manager/config.yaml'
       - 'tools/generate_entries.py'
       - 'packages/**'
       - 'components/**'
@@ -39,6 +47,7 @@ jobs:
           test -n "$version"
           python -m pip install "esphome==$version" aiohttp Pillow fontTools jinja2 noiseprotocol
       - run: python tools/generate_entries.py --check
+      - run: PYTHONPATH=screen_manager/app:tools python -m unittest discover -s tools -p 'test_*hebrew*.py'
       - run: npm ci
         working-directory: web
       - run: npm test
@@ -59,7 +68,40 @@ jobs:
           done
       - uses: actions/upload-artifact@v4
         with:
-          name: tessera-hebrew-beta-local-addon
+          name: tessera-hebrew-beta-candidate
           path: ${{ runner.temp }}/tessera-hebrew-beta
           if-no-files-found: error
           retention-days: 7
+  arm64:
+    needs: package
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: tessera-hebrew-beta-candidate
+          path: ${{ runner.temp }}/tessera-hebrew-beta
+      - name: Build actual ARM64 addon container (no registry push)
+        run: |
+          test "$(uname -m)" = aarch64
+          docker build --build-arg BUILD_ARCH=aarch64 --build-arg BUILD_VERSION=0.4.124 -t tessera-hebrew-beta:bench "$RUNNER_TEMP/tessera-hebrew-beta"
+      - name: Check native imports and pinned configuration, without connecting to HA
+        run: |
+          docker run --rm --network none --entrypoint python3 tessera-hebrew-beta:bench -c '
+          import os, platform, core, server, source_config, hebrew_beta_start, hebrew_beta_scope
+          assert platform.machine() == "aarch64"
+          assert os.environ["ESPHOME_CONFIG"] == "/data/beta-profiles"
+          assert os.environ["SCREEN_CAMERA_PORT"] == "18098"
+          assert source_config.BETA["commit"] == core.ref()
+          assert hebrew_beta_scope.only_target([{"node": "dummy"}]) == []
+          print("PASS native ARM64 addon imports and isolated source")'
+      - name: Run local migration tests inside the ARM64 image
+        run: |
+          docker run --rm --network none --entrypoint python3 -e PYTHONPATH=/app:/tests -v "$PWD/tools:/tests:ro" -w /tests tessera-hebrew-beta:bench -m unittest -v test_prepare_hebrew_profile test_hebrew_beta_start
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tessera-hebrew-beta-arm64-validated
+          path: ${{ runner.temp }}/tessera-hebrew-beta
+          if-no-files-found: error
+          retention-days: 14
