@@ -1,0 +1,256 @@
+name: Hebrew current upstream reconciliation and verification
+on:
+  push:
+    branches: [hebrew-upstream-review]
+    paths: ['.github/workflows/hebrew-upstream-reconcile.yml']
+permissions:
+  contents: read
+concurrency:
+  group: hebrew-upstream-reconcile
+  cancel-in-progress: false
+env:
+  TARGET: hebrew-upstream-integration
+  EXPECTED: 5f1c737ade5984a87f2249725fb2ecc92f6f6a6c
+  BASELINE: 5b4fa447a7e090a32e554e2db51ff00e597c9232
+  COMMON: e8987186136d508f32169f83c18d484265e6a23a
+jobs:
+  baseline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.BASELINE }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Dependencies matching the candidate check
+        run: |
+          version=$(sed -n 's|^FROM ghcr.io/esphome/esphome:\([0-9][0-9.]*\).*|\1|p' screen_manager/Dockerfile)
+          python -m pip install 'aiohttp>=3.12,<4' PyYAML Pillow fonttools jinja2 noiseprotocol "esphome==$version"
+      - name: Original project checks on untouched upstream baseline
+        run: PYTHON=python bash tools/check.sh
+  reconcile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      contents: write
+    outputs:
+      built: ${{ steps.land.outputs.built }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.EXPECTED }}
+          fetch-depth: 0
+
+      - name: Reconcile pinned upstream without modifying unrelated source
+        run: |
+          set -euo pipefail
+          git fetch origin "$TARGET"
+          test "$(git rev-parse FETCH_HEAD)" = "$EXPECTED"
+          git fetch origin "$BASELINE"
+          test "$(git rev-parse FETCH_HEAD)" = "$BASELINE"
+          test "$(git merge-base "$EXPECTED" "$BASELINE")" = "$COMMON"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # Only the generated preview trees may overlap. Refuse any unexpected source overlap.
+          python - <<'PY'
+          import os, subprocess
+          def paths(*args):
+              return set(filter(None, subprocess.check_output(['git', 'diff', '--no-renames', '--name-only', '-z', *args]).decode().split('\0')))
+          generated = ('web/src/wasm/', 'web/wasm/generated/', 'screen_manager/app/static/')
+          source = lambda ps: {p for p in ps if not p.startswith(generated)}
+          common, expected, baseline = (os.environ[k] for k in ('COMMON','EXPECTED','BASELINE'))
+          overlap = source(paths(common, expected)) & source(paths(common, baseline))
+          assert not overlap, f'Unexpected upstream/candidate source overlap: {sorted(overlap)}'
+          PY
+          if ! git merge --no-commit --no-ff "$BASELINE"; then
+            test -f "$(git rev-parse --git-path MERGE_HEAD)"
+          fi
+          python - <<'PY'
+          import subprocess
+          conflicts = subprocess.check_output(['git','diff','--name-only','--diff-filter=U','-z']).decode().split('\0')
+          generated = ('web/src/wasm/', 'web/wasm/generated/', 'screen_manager/app/static/')
+          bad = [p for p in conflicts if p and not p.startswith(generated)]
+          assert not bad, f'Source conflict: {bad}'
+          PY
+          # Old assets are a temporary coherent tree, not a merged or published preview.
+          git restore --source="$EXPECTED" --staged --worktree -- web/src/wasm web/wasm/generated screen_manager/app/static
+          test -z "$(git diff --name-only --diff-filter=U)"
+          git diff --cached --check
+          python - <<'PY'
+          import os, subprocess
+          def git(*a): return subprocess.check_output(['git', *a])
+          def paths(*a): return set(filter(None, git('diff','--no-renames','--name-only','-z',*a).decode().split('\0')))
+          common, expected, baseline = (os.environ[k] for k in ('COMMON','EXPECTED','BASELINE'))
+          generated = ('web/src/wasm/', 'web/wasm/generated/', 'screen_manager/app/static/')
+          expected_changes = {p for p in paths(common, baseline) if not p.startswith(generated)}
+          actual_changes = paths('--cached', expected)
+          assert actual_changes == expected_changes, (sorted(actual_changes),sorted(expected_changes))
+          for path in sorted(expected_changes):
+              subprocess.run(['git','diff','--cached','--quiet',baseline,'--',path], check=True)
+          print('All upstream source changes match the pinned original; all other candidate source is unchanged.')
+          PY
+          git commit -m "Merge upstream dev 5b4fa44 into Hebrew integration candidate"
+          git merge-base --is-ancestor "$BASELINE" HEAD
+          git merge-base --is-ancestor "$EXPECTED" HEAD
+          git diff --stat "$EXPECTED" HEAD
+          echo "MERGED=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: ESPHome and generator dependencies
+        run: |
+          version=$(sed -n 's|^FROM ghcr.io/esphome/esphome:\([0-9][0-9.]*\).*|\1|p' screen_manager/Dockerfile)
+          python -m pip install "esphome==$version" PyYAML jinja2 fonttools Pillow 'aiohttp>=3.12,<4' noiseprotocol
+      - name: Verify original locale and derived references before rebuilding
+        run: |
+          python tools/i18n.py check
+          python tools/generate_board_shapes.py --check
+          python -m unittest discover -s tests -p test_alerts_reference.py
+      - uses: ./.github/actions/apt-install
+        with: { command: "sdl2-config --version", packages: libsdl2-dev }
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - uses: actions/cache@v4
+        with:
+          path: ~/emsdk
+          key: emsdk-${{ runner.os }}-6.0.10
+      - name: Emscripten 6.0.10
+        run: |
+          [ -d ~/emsdk ] || git clone --depth 1 https://github.com/emscripten-core/emsdk.git ~/emsdk
+          ~/emsdk/emsdk install 6.0.10
+          ~/emsdk/emsdk activate 6.0.10
+      - uses: actions/cache@v4
+        with:
+          path: .preview-cache
+          key: preview-sources-${{ hashFiles('web/wasm/build.py') }}
+      - name: Build preview and run all upstream WASM tests including Hebrew
+        run: |
+          source ~/emsdk/emsdk_env.sh
+          PYTHON=python PREVIEW_CACHE="$PWD/.preview-cache" sh web/wasm/build.sh
+          PYTHON=python sh web/wasm/test.sh
+      - name: Land using the original procedure in a local staging remote
+        id: land
+        run: |
+          set -euo pipefail
+          staging="$RUNNER_TEMP/hebrew-preview-staging.git"
+          git init --bare "$staging"
+          git remote add staging "$staging"
+          git push staging "HEAD:refs/heads/$TARGET"
+          python web/wasm/land.py "$TARGET" --remote staging
+          git fetch staging "$TARGET"
+          git switch --detach FETCH_HEAD
+          python web/wasm/generate_renderer_manifest.py --check
+          git merge-base --is-ancestor "$MERGED" HEAD
+          git diff --quiet "$MERGED" HEAD -- . ':!web/src/wasm' ':!web/wasm/generated' ':!screen_manager/app/static'
+          test -z "$(git status --porcelain --untracked-files=no)"
+          git fetch origin "$TARGET"
+          test "$(git rev-parse FETCH_HEAD)" = "$EXPECTED"
+          git push origin "HEAD:refs/heads/$TARGET"
+          git fetch origin "$TARGET"
+          test "$(git rev-parse FETCH_HEAD)" = "$(git rev-parse HEAD)"
+          echo "built=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+  checks:
+    needs: reconcile
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.reconcile.outputs.built }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Dependencies
+        run: |
+          version=$(sed -n 's|^FROM ghcr.io/esphome/esphome:\([0-9][0-9.]*\).*|\1|p' screen_manager/Dockerfile)
+          python -m pip install 'aiohttp>=3.12,<4' PyYAML Pillow fonttools jinja2 noiseprotocol "esphome==$version"
+      - name: Original project checks
+        run: PYTHON=python bash tools/check.sh
+
+
+  firmware:
+    needs: reconcile
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        board: [guition, jc8012p4a1v3]
+        language: [en, he]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.reconcile.outputs.built }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: ESPHome
+        run: |
+          version=$(sed -n 's|^FROM ghcr.io/esphome/esphome:\([0-9][0-9.]*\).*|\1|p' screen_manager/Dockerfile)
+          python -m pip install "esphome==$version"
+      - name: Compile confirmed hardware profile in selected language
+        env:
+          ESPHOME: esphome -s LANGUAGE ${{ matrix.language }}
+          PYTHON: python
+        run: bash tools/check.sh --firmware --board "${{ matrix.board }}"
+
+  focus:
+    needs: reconcile
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.reconcile.outputs.built }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Original translation validator and font checks
+        run: |
+          version=$(sed -n 's|^FROM ghcr.io/esphome/esphome:\([0-9][0-9.]*\).*|\1|p' screen_manager/Dockerfile)
+          python -m pip install "esphome==$version" PyYAML jinja2 Pillow fonttools
+          python tools/i18n.py check
+          python -m unittest discover -s tests -p test_hebrew_fonts.py
+          python -m unittest discover -s tests -p test_keyboard_glyphs.py
+      - name: Native text, caret, keyboard and run tests
+        run: |
+          for test in screen_text screen_text_caret screen_text_runs keyboard; do
+            clang++ -std=c++17 -Wall -Wextra -Werror -I. "tests/test_${test}.cpp" -o "$RUNNER_TEMP/$test"
+            "$RUNNER_TEMP/$test"
+          done
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Editor direction test and type checks
+        working-directory: web
+        run: |
+          npm ci
+          npx vitest run tests/editor-direction.spec.ts
+          npm run check
+
