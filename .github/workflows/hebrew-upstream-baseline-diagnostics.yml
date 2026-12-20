@@ -1,0 +1,60 @@
+name: Hebrew upstream baseline and storage diagnostics
+on:
+  push:
+    branches: [hebrew-upstream-review]
+    paths: ['.github/workflows/hebrew-upstream-baseline-diagnostics.yml']
+permissions:
+  contents: read
+jobs:
+  clock:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ac52c4288cb942707b9c3a8278457c6f558d2cc8
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Dependencies matching original check
+        run: |
+          version=$(sed -n 's|^FROM ghcr.io/esphome/esphome:\([0-9][0-9.]*\).*|\1|p' screen_manager/Dockerfile)
+          python -m pip install 'aiohttp>=3.12,<4' PyYAML Pillow fonttools jinja2 noiseprotocol "esphome==$version"
+      - name: Unmodified upstream clock guards
+        run: |
+          PYTHONPATH=tests python -m unittest -v test_card_look.CardLook.test_every_draw_callback_opens_the_card_scope_or_says_why_not test_docs_names.DocsNames.test_a_file_a_firmware_head_names_is_a_file_of_this_checkout test_optimistic_rule.CardParts.test_every_module_card_names_its_shape
+  storage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 80
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: candidate
+            sha: 5f1c737ade5984a87f2249725fb2ecc92f6f6a6c
+          - label: upstream
+            sha: ac52c4288cb942707b9c3a8278457c6f558d2cc8
+    name: storage (${{ matrix.label }})
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.sha }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Dependencies matching original check
+        run: |
+          version=$(sed -n 's|^FROM ghcr.io/esphome/esphome:\([0-9][0-9.]*\).*|\1|p' screen_manager/Dockerfile)
+          python -m pip install 'aiohttp>=3.12,<4' PyYAML Pillow fonttools jinja2 noiseprotocol "esphome==$version"
+      - name: Repeat original sanitizer-enabled storage test ten times
+        run: |
+          set -uo pipefail
+          failed=0
+          for i in $(seq 1 10); do
+            echo "Original sanitizer-enabled run $i/10 on $(git rev-parse HEAD)"
+            if ! PYTHONPATH=tests python -m unittest -v test_storage_link.TheFirmware.test_a_page_that_went_away_takes_its_files_along; then
+              failed=$((failed+1))
+            fi
+          done
+          echo "Failed repetitions: $failed/10"
+          test "$failed" = 0
