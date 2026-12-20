@@ -1,0 +1,69 @@
+name: Publish validated Hebrew beta store snapshot
+on:
+  push:
+    branches: [hebrew-beta-publish]
+    paths: ['.github/workflows/hebrew-beta-store-publish.yml']
+permissions:
+  actions: read
+  contents: write
+concurrency: hebrew-beta-store-initial
+jobs:
+  publish:
+    if: github.repository == 'lidorb-hash/homeassistant_espscreen'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SOURCE_SHA: 2b8462d5d12562fc33be5ee2b1c319790ab0366c
+    steps:
+      - name: Retrieve exact successful ARM64 validated artifact
+        run: |
+          set -euo pipefail
+          gh api repos/$GITHUB_REPOSITORY/actions/runs/50621052360 > "$RUNNER_TEMP/run.json"
+          jq -e --arg sha "$SOURCE_SHA" '.conclusion == "success" and .head_sha == $sha' "$RUNNER_TEMP/run.json"
+          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/17364316535 > "$RUNNER_TEMP/artifact.json"
+          jq -e --arg sha "$SOURCE_SHA" '.name == "tessera-hebrew-beta-arm64-validated" and .expired == false and .workflow_run.id == 50621052360 and .workflow_run.head_sha == $sha' "$RUNNER_TEMP/artifact.json"
+          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/17364316535/zip > "$RUNNER_TEMP/beta.zip"
+          echo "e11629f7abe0ddcd754d326b373e067c186a6354e7155d1db498112f574e341f  $RUNNER_TEMP/beta.zip" | sha256sum -c -
+      - name: Validate and construct beta-only app repository
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json, os, pathlib, stat, zipfile
+          root = pathlib.Path(os.environ["RUNNER_TEMP"])
+          dest = root / "store" / "tessera_hebrew_beta"
+          dest.mkdir(parents=True)
+          with zipfile.ZipFile(root / "beta.zip") as archive:
+              for item in archive.infolist():
+                  path = pathlib.PurePosixPath(item.filename)
+                  assert not path.is_absolute() and ".." not in path.parts and ".git" not in path.parts
+                  assert not stat.S_ISLNK(item.external_attr >> 16)
+                  assert path.name not in ("secrets.yaml", "secrets.yml", ".env")
+              archive.extractall(dest)
+          config = (dest / "config.yaml").read_text()
+          for expected in ("name: Tessera Hebrew Beta", "slug: esp_screen_hebrew_beta", "boot: manual", "homeassistant_config:ro", "18098/tcp: 18098", "beta_import_archive", "beta_import_board"):
+              assert expected in config, expected
+          assert "slug: esp_screen_manager" not in config
+          assert (dest / "app/static/index.html").is_file()
+          assert (dest / "app/hebrew_beta_start.py").is_file()
+          assert json.loads((dest / "app/hebrew_beta_source.json").read_text())["commit"] == os.environ["SOURCE_SHA"]
+          docker = (dest / "Dockerfile").read_text()
+          assert 'CMD ["python3", "/app/hebrew_beta_start.py"]' in docker
+          assert "ESPHOME_CONFIG=/data/beta-profiles" in docker
+          store = dest.parent
+          (store / "repository.yaml").write_text("name: Tessera Hebrew Beta (hardware testing only)\nurl: https://github.com/lidorb-hash/homeassistant_espscreen\nmaintainer: lidorb-hash\n")
+          (store / "README.md").write_text("# Tessera Hebrew Beta\n\nHardware testing only. The official manager is not included in this repository branch. Native ARM64 validated source bundle, commit " + os.environ["SOURCE_SHA"] + ". No physical-screen validation yet. Do not start before following the recovery and profile import checklist. Do not run alongside the official manager. See [installation checklist](https://github.com/lidorb-hash/homeassistant_espscreen/blob/" + os.environ["SOURCE_SHA"] + "/docs/HEBREW_BETA_INSTALL.md). No automatic firmware flash. No automatic profile migration to future source pins.\n")
+          PY
+      - name: Publish new isolated branch; never overwrite an existing ref
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/store"
+          git init -b hebrew-beta
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f -- README.md repository.yaml tessera_hebrew_beta
+          git diff --cached --quiet && exit 1
+          git commit -qm "Publish native ARM64 validated Hebrew beta source snapshot"
+          auth=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)
+          echo "::add-mask::$auth"
+          git -c http.https://github.com/.extraheader="AUTHORIZATION: basic $auth" push --force-with-lease=refs/heads/hebrew-beta: "https://github.com/$GITHUB_REPOSITORY.git" HEAD:refs/heads/hebrew-beta
