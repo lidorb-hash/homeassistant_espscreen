@@ -1,0 +1,128 @@
+name: Hebrew upstream candidate preview and checks
+on:
+  push:
+    branches: [hebrew-upstream-review]
+    paths: ['.github/workflows/hebrew-upstream-final-checks.yml']
+permissions:
+  contents: write
+env:
+  TARGET: hebrew-upstream-integration
+  EXPECTED: 82fb09172d967d00a8e3a0d5f08f8aef10ed6c8a
+jobs:
+  refine:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      source: ${{ steps.land.outputs.source }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Stage revised Hebrew and board-specific renderer test
+        run: |
+          set -euo pipefail
+          cp review/he-dev-candidate.json "$RUNNER_TEMP/he.json"
+          cp review/test_hebrew_preview.mjs "$RUNNER_TEMP/test_hebrew_preview.mjs"
+          git fetch origin "$TARGET"
+          test "$(git rev-parse FETCH_HEAD)" = "$EXPECTED"
+          git switch --detach "$EXPECTED"
+          cp "$RUNNER_TEMP/he.json" screen_manager/translations/he.json
+          cp "$RUNNER_TEMP/test_hebrew_preview.mjs" web/wasm/test_hebrew_preview.mjs
+          sed -i '1c\// Verify Hebrew text and glyph rendering with the current profile-aware WASM renderer.' web/wasm/test_hebrew_preview.mjs
+          printf '\n# Hebrew logical labels, mixed-direction runs and font ink on both confirmed profiles.\nnode web/wasm/test_hebrew_preview.mjs\n' >> web/wasm/test.sh
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Dependencies and original translation validator
+        run: |
+          version=$(sed -n 's|^FROM ghcr.io/esphome/esphome:\([0-9][0-9.]*\).*|\1|p' screen_manager/Dockerfile)
+          python -m pip install "esphome==$version" PyYAML jinja2 Pillow fonttools
+          python tools/i18n.py check
+          python tools/i18n.py header
+      - name: Commit only validated source changes to isolated branch
+        id: land
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --cached --check
+          git diff --cached --stat
+          git commit -m "Use drawable Hebrew clock punctuation and test profile-specific glyph rendering"
+          git push origin "HEAD:refs/heads/$TARGET"
+          echo "source=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+  preview:
+    needs: refine
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    outputs:
+      built: ${{ steps.land.outputs.built }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.refine.outputs.source }}
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: ESPHome and generator dependencies
+        run: |
+          version=$(sed -n 's|^FROM ghcr.io/esphome/esphome:\([0-9][0-9.]*\).*|\1|p' screen_manager/Dockerfile)
+          python -m pip install "esphome==$version" PyYAML jinja2 fonttools Pillow
+      - uses: ./.github/actions/apt-install
+        with: { command: "sdl2-config --version", packages: libsdl2-dev }
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - uses: actions/cache@v4
+        with:
+          path: ~/emsdk
+          key: emsdk-${{ runner.os }}-6.0.10
+      - name: Emscripten 6.0.10
+        run: |
+          [ -d ~/emsdk ] || git clone --depth 1 https://github.com/emscripten-core/emsdk.git ~/emsdk
+          ~/emsdk/emsdk install 6.0.10
+          ~/emsdk/emsdk activate 6.0.10
+      - uses: actions/cache@v4
+        with:
+          path: .preview-cache
+          key: preview-sources-${{ hashFiles('web/wasm/build.py') }}
+      - name: Build preview and run all upstream WASM tests including Hebrew
+        run: |
+          source ~/emsdk/emsdk_env.sh
+          PYTHON=python PREVIEW_CACHE="$PWD/.preview-cache" sh web/wasm/build.sh
+          PYTHON=python sh web/wasm/test.sh
+      - name: Use original project's atomic preview and editor landing procedure
+        id: land
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          python web/wasm/land.py "$TARGET"
+          git fetch origin "$TARGET"
+          git switch --detach FETCH_HEAD
+          python web/wasm/generate_renderer_manifest.py --check
+          echo "built=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+  checks:
+    needs: preview
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.preview.outputs.built }}
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Dependencies
+        run: |
+          version=$(sed -n 's|^FROM ghcr.io/esphome/esphome:\([0-9][0-9.]*\).*|\1|p' screen_manager/Dockerfile)
+          python -m pip install 'aiohttp>=3.12,<4' PyYAML Pillow fonttools jinja2 noiseprotocol "esphome==$version"
+      - name: Original project checks
+        run: PYTHON=python bash tools/check.sh
