@@ -1,5 +1,5 @@
 name: Tessera Hebrew Beta
-version: "0.4.124"
+version: "0.4.125-hebrew.1"
 slug: esp_screen_hebrew_beta
 description: "Tessera: touch screens for Home Assistant. Choose tiles for your ESP32 screens, 2.8 to 10.1 inch, without reflashing."
 url: https://tessera-maxgramser.on-forge.com
@@ -28,8 +28,10 @@ panel_admin: true
 options:
   beta_import_archive: ""
   beta_import_board: jc8012p4a1v3
+  beta_import_second_archive: ""
 schema:
   beta_import_archive: str
+  beta_import_second_archive: str
   beta_import_board: list(jc8012p4a1v3|guition)
 
 map:
@@ -42,3 +44,4 @@ backup_exclude:
   - '*/esphome/'
   - '*/idf/'
   - '*/platformio/'
+
