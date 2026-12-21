@@ -181,3 +181,47 @@ Stop at this infrastructure/trigger blocker rather than issue redundant pushes, 
 The repository owner showed the Actions settings with all actions allowed, ordinary read-only default token permissions, and an empty policy-insights result (no rule evaluations displayed). No settings were changed. The owner directly committed [`cee4ec3693be9c19be759450234699d62d5d7b3d`](https://github.com/lidorb-hash/homeassistant_espscreen/commit/cee4ec3693be9c19be759450234699d62d5d7b3d) at 14:11 Israel time to the correct review branch; GitHub commit diff verifies that the sole change was a YAML comment on the workflow path. Neither immediate polling nor the 14:29 check found any push run for that exact SHA, and its combined commit status is pending with zero statuses. The branch run list still shows only historical runs; old read-only control `50696180925` now reports queued on the old `859c302c` SHA, not a new reconciliation. The new user-authenticated push has therefore not solved the missing-run blocker as of this check. The [public service status](https://www.githubstatus.com/) reports no incident for December 21 at inspection; this does not diagnose the repository-specific issue. No more trigger-only commits, permissions changes or old-SHA reruns are warranted. Escalate through normal GitHub support/account troubleshooting with the exact commit and workflow ID if the run does not appear. No CI result has been established.
 
 Upstream `dev` separately advanced to [`36f3908d26c4f3cd5a0e557ad32e6ab1e2abe573`](https://github.com/MaxGramser/homeassistant_espscreen/commit/36f3908d26c4f3cd5a0e557ad32e6ab1e2abe573), three [commits beyond the pinned target](https://github.com/MaxGramser/homeassistant_espscreen/compare/e65578b4333a4ae6e85854d8dc82cd10a6af9c5f...36f3908d26c4f3cd5a0e557ad32e6ab1e2abe573), adding room assignment during screen setup and room-aware auto-layout while removing initial grid selection. Comparison of the English locale shows ten added room-related keys and three removed initial-grid keys; preserve placeholders `{name}` and `{room}`. The two earlier seconds keys are still outstanding in the Hebrew integration. When the trigger issue is resolved, refresh guarded reconciliation against current upstream, re-evaluate source overlap and update translation keys before all required tests; do not treat the previous pinned workflow as current. Integration remains `5f1c737ade5984a87f2249725fb2ecc92f6f6a6c`; #602 remains open with zero comments. No source/test, integration, main, upstream, release, public PR, installed beta or equipment changes made. P4 physical evidence remains old beta only; S3 build only. Monitoring stops pending a safe authorized route to validation.
+
+## Work prepared in parallel while Actions is blocked (2026-12-21)
+
+The user asked to continue work that does not require CI. The current original target remains `36f3908d26c4f3cd5a0e557ad32e6ab1e2abe573` and the previous candidate remains `5f1c737ade5984a87f2249725fb2ecc92f6f6a6c`. The fresh [review-only staged Hebrew locale](../review/he-dev-36f3908-candidate.json), committed at `5ad17cd9e12bd5a0de3414a6050e74f8a9d2bace`, was read back and matched the prepared JSON byte for byte (blob `f5dac44ac9ed29a81ed095502a801d99bbfc7090`). It has exactly 4,876 indexed entries matching the current English keys (including six metadata entries and indexed array members); all 4,864 retained indexed entries of the previous Hebrew file are unchanged. Twelve strings are added, three obsolete initial-grid strings removed, no missing or extra keys. All new placeholder names/counts match English; new characters are basic Hebrew letters or ASCII. Existing metadata, including `checked: false`, is unchanged. These are independent static checks, not the upstream validator, font rendering, linguistic review or runtime tests. The candidate is not installed in integration.
+
+Added values:
+- `editor.tile.clock_seconds`: שניות
+- `editor.screen_settings.screensaver.library_seconds`: שניות
+- `editor.installer.flow.room`: באיזה חדר נמצא המסך?
+- `editor.installer.flow.room_choose`: בחירת חדר
+- `editor.installer.flow.room_none`: ללא חדר
+- `editor.installer.flow.room_search`: חיפוש חדר או הזנת שם חדר חדש
+- `editor.installer.flow.room_add`: הוספת "{name}"
+- `editor.installer.flow.room_new`: חדש
+- `editor.installer.flow.room_empty`: עדיין אין חדרים ב-Home Assistant. יש להזין שם כדי להוסיף חדר.
+- `editor.installer.flow.room_hint`: Home Assistant משייך את המסך לחדר זה, כדי לדעת היכן אתם נמצאים כשאתם מדברים אליו.
+- `editor.auto.own_room`: מתחיל בחדר {room}, שבו נמצא המסך.
+- `editor.auto.offer_room`: Tessera מתחילה בחדר {room}, שבו נמצא המסך, ולאחר מכן מוסיפה את שאר הבית. אפשר לשנות הכל בהמשך.
+
+Removed keys: `editor.installer.grid`, `editor.installer.grid_hint`, `editor.installer.grid_best`. The latest English values of all other keys match the earlier candidate English locale.
+
+Cross-branch source audit against the common base `e8987186136d508f32169f83c18d484265e6a23a` identified exactly three overlapping non-preview paths:
+- `screen_manager/app/boards.json`: same blob `603dd7fe626e1db42a22758c1648ed393563997e`.
+- `tests/fixtures/alert-reference.json`: same blob `9c9e981dd53c805cc307c6c1adcaf8ae7c1c57f9`.
+- `web/src/components/LayoutView.vue`: different blobs. The candidate's entire change against common base is the single RTL CSS property (`right: 0` to `inset-inline-end: 0` on `.zoom-pill`); upstream changed the room-aware layout offer template on a different line. Static reconstruction from the latest upstream source preserves that template and changes only that CSS property. Reverse reconstruction restores the upstream file exactly. Do not restore the candidate wholesale or ignore unexpected paths. Use the following proposed one-hunk patch against the exact current upstream LayoutView blob `97d9c5703479928068e3a934d81dcdd093ade131`, after checking branch heads and original upstream behavior. It has not been applied to integration or built.
+
+```diff
+diff --git a/web/src/components/LayoutView.vue b/web/src/components/LayoutView.vue
+--- a/web/src/components/LayoutView.vue
++++ b/web/src/components/LayoutView.vue
+@@ -314,7 +314,7 @@
+ .page-pills button[aria-pressed="true"] b { color: inherit; opacity: .7; }
+ /* No room of its own in the column: it stands over the corner of the pages, at the foot of what is in view. */
+ .zoom-dock { position: sticky; bottom: 0; align-self: flex-end; margin-top: auto; height: 0; z-index: 2; }
+-.zoom-pill { position: absolute; right: 0; bottom: 0; display: flex; align-items: center; gap: 2px; padding: 3px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); box-shadow: 0 2px 8px rgba(20, 24, 40, 0.08); }
++.zoom-pill { position: absolute; inset-inline-end: 0; bottom: 0; display: flex; align-items: center; gap: 2px; padding: 3px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); box-shadow: 0 2px 8px rgba(20, 24, 40, 0.08); }
+ .zoom-pill .icon-btn { width: 28px; height: 28px; border-radius: 50%; }
+ .zoom-value { min-width: 46px; height: 28px; border: 0; border-radius: 999px; background: transparent; color: var(--ink-2); font-size: 12px; font-variant-numeric: tabular-nums; cursor: pointer; }
+ .zoom-value:hover { background: var(--seg); }
+```
+
+Guard refresh for the next authorized normal run: pin these exact source inputs (or recalculate if dev moves); verify the expected three overlapping paths, equal references and precisely the LayoutView one-line delta on upstream; reject any other divergent overlap; replace only the Hebrew locale with the reviewed staged content and regenerate preview/editor normally. Verify all non-preview combined paths: upstream content must be unchanged except the intentional one-line LayoutView Hebrew behavior and the new locale; existing candidate-only changes must be retained. Do not change original tests, force-push or broaden permissions. The old workflow targeting e65578b does not qualify as validation of this current target.
+
+A separate [provisional PR draft](HEBREW_UPSTREAM_PR_DRAFT.md) is prepared with historical evidence, current CI limitations, the precise four-firmware/build and physical-validation distinctions, and targeted checks for room-picker, mixed names, auto-layout offer, and physical layout/RTL. It is not a submitted PR. No changes to integration, installed beta, equipment, main or upstream; no public PR/comment or release. The full validation / GitHub trigger blocker remains. 
