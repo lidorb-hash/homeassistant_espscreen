@@ -1,3 +1,4 @@
+# Owner-triggered validation of upstream e65578b
 name: Hebrew current upstream reconciliation and verification
 run-name: Verify Hebrew candidate against upstream e65578b
 on:
