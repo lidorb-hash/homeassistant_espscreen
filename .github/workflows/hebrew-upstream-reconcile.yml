@@ -1,6 +1,6 @@
-# Owner-triggered validation of upstream e65578b
+# Owner-triggered validation of upstream 36f3908
 name: Hebrew current upstream reconciliation and verification
-run-name: Verify Hebrew candidate against upstream e65578b
+run-name: Verify Hebrew candidate against upstream 36f3908
 on:
   push:
     branches: [hebrew-upstream-review]
@@ -13,7 +13,7 @@ concurrency:
 env:
   TARGET: hebrew-upstream-integration
   EXPECTED: 5f1c737ade5984a87f2249725fb2ecc92f6f6a6c
-  BASELINE: e65578b4333a4ae6e85854d8dc82cd10a6af9c5f
+  BASELINE: 36f3908d26c4f3cd5a0e557ad32e6ab1e2abe573
   COMMON: e8987186136d508f32169f83c18d484265e6a23a
 jobs:
   baseline:
@@ -64,7 +64,7 @@ jobs:
           test "$(git merge-base "$EXPECTED" "$BASELINE")" = "$COMMON"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          # Refuse divergent source overlaps; allow only the two independently verified identical generated references.
+          # Allow only the two identical references and the exact reviewed LayoutView RTL delta.
           python - <<'PY'
           import os, subprocess
           def paths(*args):
@@ -74,12 +74,22 @@ jobs:
           common, expected, baseline = (os.environ[k] for k in ('COMMON','EXPECTED','BASELINE'))
           overlap = source(paths(common, expected)) & source(paths(common, baseline))
           identical_generated_refs = {'screen_manager/app/boards.json', 'tests/fixtures/alert-reference.json'}
-          assert overlap == identical_generated_refs, f'Unexpected upstream/candidate source overlap: {sorted(overlap)}'
-          for path in sorted(overlap):
+          layout = 'web/src/components/LayoutView.vue'
+          assert overlap == identical_generated_refs | {layout}, f'Unexpected upstream/candidate source overlap: {sorted(overlap)}'
+          for path in sorted(identical_generated_refs):
               a = subprocess.check_output(['git','rev-parse',f'{expected}:{path}'])
               b = subprocess.check_output(['git','rev-parse',f'{baseline}:{path}'])
               assert a == b, f'Overlapping reference differs: {path}'
-          print('The only overlapping non-preview paths are byte-identical generated references.')
+          def blob(ref, path):
+              return subprocess.check_output(['git', 'show', f'{ref}:{path}'])
+          old = b'.zoom-pill { position: absolute; right: 0;'
+          new = b'.zoom-pill { position: absolute; inset-inline-end: 0;'
+          base = blob(common, layout)
+          upstream = blob(baseline, layout)
+          assert base.count(old) == 1 and upstream.count(old) == 1
+          assert blob(expected, layout) == base.replace(old, new), 'Unexpected candidate LayoutView delta'
+          assert subprocess.check_output(['git','rev-parse',f'{baseline}:{layout}']).strip() == b'97d9c5703479928068e3a934d81dcdd093ade131'
+          print('Exact LayoutView RTL delta and identical references verified before merge.')
           PY
           if ! git merge --no-commit --no-ff "$BASELINE"; then
             test -f "$(git rev-parse --git-path MERGE_HEAD)"
@@ -88,9 +98,21 @@ jobs:
           import subprocess
           conflicts = subprocess.check_output(['git','diff','--name-only','--diff-filter=U','-z']).decode().split('\0')
           generated = ('web/src/wasm/', 'web/wasm/generated/', 'screen_manager/app/static/')
-          bad = [p for p in conflicts if p and not p.startswith(generated)]
+          bad = [p for p in conflicts if p and not p.startswith(generated) and p != 'web/src/components/LayoutView.vue']
           assert not bad, f'Source conflict: {bad}'
           PY
+          # Reconstruct only the preverified CSS delta from the exact upstream file.
+          git checkout "$BASELINE" -- web/src/components/LayoutView.vue
+          python - <<'PY'
+          from pathlib import Path
+          p = Path('web/src/components/LayoutView.vue')
+          source = p.read_bytes()
+          old = b'.zoom-pill { position: absolute; right: 0;'
+          new = b'.zoom-pill { position: absolute; inset-inline-end: 0;'
+          assert source.count(old) == 1
+          p.write_bytes(source.replace(old, new))
+          PY
+          git add web/src/components/LayoutView.vue
           # Old assets are a temporary coherent tree, not a merged or published preview.
           # Remove all unmerged entries in the generated-only paths before restoring the exact candidate tree.
           git rm -r -f --ignore-unmatch -- web/src/wasm web/wasm/generated screen_manager/app/static
@@ -108,59 +130,64 @@ jobs:
           actual_changes = paths('--cached', expected)
           identical_generated_refs = {'screen_manager/app/boards.json', 'tests/fixtures/alert-reference.json'}
           assert actual_changes == expected_changes - identical_generated_refs, (sorted(actual_changes),sorted(expected_changes))
-          for path in sorted(expected_changes):
+          layout = 'web/src/components/LayoutView.vue'
+          for path in sorted(expected_changes - {layout}):
               subprocess.run(['git','diff','--cached','--quiet',baseline,'--',path], check=True)
-          print('All upstream source changes match the pinned original; all other candidate source is unchanged.')
+          old = b'.zoom-pill { position: absolute; right: 0;'
+          new = b'.zoom-pill { position: absolute; inset-inline-end: 0;'
+          upstream = git('show', f'{baseline}:{layout}')
+          assert upstream.count(old) == 1
+          assert git('show', f':{layout}') == upstream.replace(old, new)
+          print('All upstream source changes match the pinned original except the reviewed RTL CSS delta; other candidate source is unchanged.')
           PY
-          git commit -m "Merge upstream dev e65578b into Hebrew integration candidate"
+          git commit -m "Merge upstream dev 36f3908 into Hebrew integration candidate"
           git merge-base --is-ancestor "$BASELINE" HEAD
           git merge-base --is-ancestor "$EXPECTED" HEAD
           git diff --stat "$EXPECTED" HEAD
           echo "MERGED=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
-      - name: Verify original upstream cover glyph and add only the two new Hebrew translations
+      - name: Verify upstream cover glyph and apply the reviewed room-aware Hebrew locale
         run: |
           set -euo pipefail
           git diff --quiet "$BASELINE" HEAD -- web/wasm/test_cover_card.mjs components/smart_display/tile_controls.h
+          test "$GITHUB_REF" = refs/heads/hebrew-upstream-review
+          git fetch origin "$GITHUB_SHA"
+          test "$(git rev-parse FETCH_HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse "$GITHUB_SHA:review/he-dev-36f3908-candidate.json")" = f5dac44ac9ed29a81ed095502a801d99bbfc7090
           python - <<'PY'
-          import json
+          import json, os, re, subprocess
+          from collections import Counter
           from pathlib import Path
-          en = json.loads(Path('screen_manager/translations/en.json').read_text())
+          en = json.loads(Path('screen_manager/translations/en.json').read_bytes())
           p = Path('screen_manager/translations/he.json')
-          t = p.read_text()
-          before = json.loads(t)
-          def flat(obj, prefix=''):
-              result = {}
-              for key, value in obj.items():
-                  path = f'{prefix}.{key}' if prefix else key
-                  if isinstance(value, dict):
-                      result.update(flat(value, path))
-                  else:
-                      result[path] = value
-              return result
-          expected = {'editor.tile.clock_seconds', 'editor.screen_settings.screensaver.library_seconds'}
-          assert set(flat(en)) - set(flat(before)) == expected
-          assert not (set(flat(before)) - set(flat(en)))
-          assert all(flat(en)[k] == 'Seconds' for k in expected)
+          before = json.loads(p.read_bytes())
+          staged = subprocess.check_output(['git','show',os.environ['GITHUB_SHA'] + ':review/he-dev-36f3908-candidate.json'])
+          after = json.loads(staged)
+          def flat(value, prefix=()):
+              if isinstance(value, dict):
+                  return {k: v for key, item in value.items() for k, v in flat(item, prefix + (key,)).items()}
+              if isinstance(value, list):
+                  return {k: v for i, item in enumerate(value) for k, v in flat(item, prefix + (i,)).items()}
+              return {prefix: value}
+          e, b, a = map(flat, (en, before, after))
+          added = {tuple(k.split('.')) for k in ('editor.tile.clock_seconds', 'editor.screen_settings.screensaver.library_seconds', 'editor.installer.flow.room', 'editor.installer.flow.room_choose', 'editor.installer.flow.room_none', 'editor.installer.flow.room_search', 'editor.installer.flow.room_add', 'editor.installer.flow.room_new', 'editor.installer.flow.room_empty', 'editor.installer.flow.room_hint', 'editor.auto.own_room', 'editor.auto.offer_room')}
+          removed = {tuple(k.split('.')) for k in ('editor.installer.grid', 'editor.installer.grid_hint', 'editor.installer.grid_best')}
+          assert set(a) == set(e) and len(a) == 4876
+          assert set(a) - set(b) == added and set(b) - set(a) == removed
+          assert all(a[k] == b[k] for k in set(a) & set(b))
+          for k in added:
+              assert isinstance(a[k], str) and isinstance(e[k], str)
+              assert Counter(re.findall(r'\{[A-Za-z_][A-Za-z_0-9]*\}', a[k])) == Counter(re.findall(r'\{[A-Za-z_][A-Za-z_0-9]*\}', e[k]))
           test = Path('web/wasm/test_cover_card.mjs').read_text()
           assert 'OPEN_SLATS = 0xf005c' in test
           assert 'assert.equal(card().key(OPEN_SLATS).opa, FADED' in test
           assert 'assert.notEqual(card().key(OPEN_SLATS).opa, FADED' in test
-          for old, new in (
-              ('      "refresh": {', '      "clock_seconds": "שניות",\n      "refresh": {'),
-              ('        "seconds": "מחוג שניות",', '        "seconds": "מחוג שניות",\n        "library_seconds": "שניות",'),
-          ):
-              assert t.count(old) == 1
-              t = t.replace(old, new)
-          after = flat(json.loads(t))
-          assert set(after) - set(flat(before)) == expected
-          assert all(after[k] == v for k, v in flat(before).items())
-          p.write_text(t)
+          p.write_bytes(staged)
           PY
           git diff --check
           test "$(git diff --name-only)" = screen_manager/translations/he.json
           git diff -- screen_manager/translations/he.json
           git add screen_manager/translations/he.json
-          git commit -m "Translate upstream clock seconds options into Hebrew"
+          git commit -m "Apply reviewed Hebrew locale for upstream room-aware setup"
           echo "MERGED=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
       - uses: actions/setup-python@v5
         with:
@@ -339,4 +366,3 @@ jobs:
           npm ci
           npx vitest run tests/editor-direction.spec.ts
           npm run check
-
