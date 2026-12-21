@@ -11,7 +11,7 @@ concurrency:
 env:
   TARGET: hebrew-upstream-integration
   EXPECTED: 5f1c737ade5984a87f2249725fb2ecc92f6f6a6c
-  BASELINE: 5b4fa447a7e090a32e554e2db51ff00e597c9232
+  BASELINE: e65578b4333a4ae6e85854d8dc82cd10a6af9c5f
   COMMON: e8987186136d508f32169f83c18d484265e6a23a
 jobs:
   baseline:
@@ -62,7 +62,7 @@ jobs:
           test "$(git merge-base "$EXPECTED" "$BASELINE")" = "$COMMON"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          # Only the generated preview trees may overlap. Refuse any unexpected source overlap.
+          # Refuse divergent source overlaps; allow only the two independently verified identical generated references.
           python - <<'PY'
           import os, subprocess
           def paths(*args):
@@ -71,7 +71,13 @@ jobs:
           source = lambda ps: {p for p in ps if not p.startswith(generated)}
           common, expected, baseline = (os.environ[k] for k in ('COMMON','EXPECTED','BASELINE'))
           overlap = source(paths(common, expected)) & source(paths(common, baseline))
-          assert not overlap, f'Unexpected upstream/candidate source overlap: {sorted(overlap)}'
+          identical_generated_refs = {'screen_manager/app/boards.json', 'tests/fixtures/alert-reference.json'}
+          assert overlap == identical_generated_refs, f'Unexpected upstream/candidate source overlap: {sorted(overlap)}'
+          for path in sorted(overlap):
+              a = subprocess.check_output(['git','rev-parse',f'{expected}:{path}'])
+              b = subprocess.check_output(['git','rev-parse',f'{baseline}:{path}'])
+              assert a == b, f'Overlapping reference differs: {path}'
+          print('The only overlapping non-preview paths are byte-identical generated references.')
           PY
           if ! git merge --no-commit --no-ff "$BASELINE"; then
             test -f "$(git rev-parse --git-path MERGE_HEAD)"
@@ -98,15 +104,61 @@ jobs:
           generated = ('web/src/wasm/', 'web/wasm/generated/', 'screen_manager/app/static/')
           expected_changes = {p for p in paths(common, baseline) if not p.startswith(generated)}
           actual_changes = paths('--cached', expected)
-          assert actual_changes == expected_changes, (sorted(actual_changes),sorted(expected_changes))
+          identical_generated_refs = {'screen_manager/app/boards.json', 'tests/fixtures/alert-reference.json'}
+          assert actual_changes == expected_changes - identical_generated_refs, (sorted(actual_changes),sorted(expected_changes))
           for path in sorted(expected_changes):
               subprocess.run(['git','diff','--cached','--quiet',baseline,'--',path], check=True)
           print('All upstream source changes match the pinned original; all other candidate source is unchanged.')
           PY
-          git commit -m "Merge upstream dev 5b4fa44 into Hebrew integration candidate"
+          git commit -m "Merge upstream dev e65578b into Hebrew integration candidate"
           git merge-base --is-ancestor "$BASELINE" HEAD
           git merge-base --is-ancestor "$EXPECTED" HEAD
           git diff --stat "$EXPECTED" HEAD
+          echo "MERGED=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
+      - name: Verify original upstream cover glyph and add only the two new Hebrew translations
+        run: |
+          set -euo pipefail
+          git diff --quiet "$BASELINE" HEAD -- web/wasm/test_cover_card.mjs components/smart_display/tile_controls.h
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          en = json.loads(Path('screen_manager/translations/en.json').read_text())
+          p = Path('screen_manager/translations/he.json')
+          t = p.read_text()
+          before = json.loads(t)
+          def flat(obj, prefix=''):
+              result = {}
+              for key, value in obj.items():
+                  path = f'{prefix}.{key}' if prefix else key
+                  if isinstance(value, dict):
+                      result.update(flat(value, path))
+                  else:
+                      result[path] = value
+              return result
+          expected = {'editor.tile.clock_seconds', 'editor.screen_settings.screensaver.library_seconds'}
+          assert set(flat(en)) - set(flat(before)) == expected
+          assert not (set(flat(before)) - set(flat(en)))
+          assert all(flat(en)[k] == 'Seconds' for k in expected)
+          test = Path('web/wasm/test_cover_card.mjs').read_text()
+          assert 'OPEN_SLATS = 0xf005c' in test
+          assert 'assert.equal(card().key(OPEN_SLATS).opa, FADED' in test
+          assert 'assert.notEqual(card().key(OPEN_SLATS).opa, FADED' in test
+          for old, new in (
+              ('      "refresh": {', '      "clock_seconds": "שניות",\n      "refresh": {'),
+              ('        "seconds": "מחוג שניות",', '        "seconds": "מחוג שניות",\n        "library_seconds": "שניות",'),
+          ):
+              assert t.count(old) == 1
+              t = t.replace(old, new)
+          after = flat(json.loads(t))
+          assert set(after) - set(flat(before)) == expected
+          assert all(after[k] == v for k, v in flat(before).items())
+          p.write_text(t)
+          PY
+          git diff --check
+          test "$(git diff --name-only)" = screen_manager/translations/he.json
+          git diff -- screen_manager/translations/he.json
+          git add screen_manager/translations/he.json
+          git commit -m "Translate upstream clock seconds options into Hebrew"
           echo "MERGED=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
       - uses: actions/setup-python@v5
         with:
