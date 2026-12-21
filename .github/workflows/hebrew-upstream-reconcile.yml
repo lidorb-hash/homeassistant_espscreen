@@ -1,4 +1,5 @@
 name: Hebrew current upstream reconciliation and verification
+run-name: Verify Hebrew candidate against upstream e65578b
 on:
   push:
     branches: [hebrew-upstream-review]
