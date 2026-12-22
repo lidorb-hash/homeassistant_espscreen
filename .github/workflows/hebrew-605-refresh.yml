@@ -8,7 +8,7 @@ permissions:
 env:
   TARGET: hebrew-upstream-integration
   BEFORE: e9c18c617e6727bf9a59e46734185d4c4bd9fcbb
-  BASE: 921d221fba26ea663f2a6b47295b3e0f81c1f935
+  BASE: c6a083dc7d0179d6b3c00eba381c775a5b2646b4
   PYTHON: python
   CXX: clang++
 jobs:
@@ -38,7 +38,7 @@ jobs:
           git rm -rfq -- screen_manager/app/static web/src/wasm web/wasm/generated
           git restore --source="$BASE" --staged --worktree -- screen_manager/app/static web/src/wasm web/wasm/generated
           test -z "$(git ls-files -u)"
-          git commit -m 'Merge dev 921d221 into the Hebrew contribution before rebuilding the preview'
+          git commit -m 'Merge dev c6a083d into the Hebrew contribution before rebuilding the preview'
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13'
@@ -165,9 +165,21 @@ jobs:
           tail -1 "$RUNNER_TEMP/translations.log"
           python tools/i18n.py header --check
           python tools/i18n.py lint
+          python tools/generate_board_shapes.py
+          python - <<'PY'
+          from pathlib import Path
+          p=Path('docs/PAGES.md')
+          s=p.read_text()
+          before='the address of the Alerts page before Events, opens `#/events/alerts`.'
+          if before in s:
+              p.write_text(s.replace(before, 'the address of the Alerts page before Events, opens the Alerts section of Events.'))
+          PY
+          python -m unittest tests.test_editor_addresses tests.test_orientation.BoardShapes.test_boards_json_is_what_the_board_files_say tests.test_screen_icons.ScreenIconsTest.test_every_glyph_a_package_adds_is_known
+          git add docs/PAGES.md screen_manager/app/boards.json
+          git diff --cached --stat
           git add docs/TRANSLATING.md screen_manager/translations/he.json
           git diff --cached --check
-          git commit -m 'Translate Zoom and automation texts and clarify Hebrew setup instructions'
+          git commit -m 'Refresh board metadata, clarify the Alerts redirect and translate the new Zoom and automation UI'
       - uses: ./.github/actions/apt-install
         with: { command: 'sdl2-config --version', packages: libsdl2-dev }
       - name: Rebuild and test both firmware previews
