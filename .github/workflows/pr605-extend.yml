@@ -1,0 +1,286 @@
+name: Tessera PR605 extend fix 0.4.126
+on:
+  push:
+    branches: [hebrew-beta-publish]
+    paths: ['.github/workflows/pr605-extend.yml']
+permissions:
+  contents: read
+concurrency: tessera-pr605-beta
+jobs:
+  verify:
+    if: github.repository == 'lidorb-hash/homeassistant_espscreen'
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: e9c18c617e6727bf9a59e46734185d4c4bd9fcbb
+          path: new
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 2b8462d5d12562fc33be5ee2b1c319790ab0366c
+          path: old
+          persist-credentials: false
+      - name: Assemble the pinned PR snapshot with isolated beta support
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = aarch64
+          test "$(git -C new rev-parse HEAD)" = e9c18c617e6727bf9a59e46734185d4c4bd9fcbb
+          test "$(git -C old rev-parse HEAD)" = 2b8462d5d12562fc33be5ee2b1c319790ab0366c
+          python3 -m venv .venv
+          .venv/bin/python -m pip install PyYAML==6.0.2
+          cat > local.py <<'END_LOCAL'
+          """Compile an ephemeral, private copy against the exact PR checkout in the image."""
+          import os
+          from pathlib import Path
+          import yaml
+          import atomic
+          from source_config import BETA
+          from prepare_hebrew_profile import read_yaml, mapping, scalar
+          from hebrew_beta_start import node_from
+
+          def staged(profile):
+              p = Path(profile)
+              board = os.environ['PR605_BOARD']
+              tree = read_yaml(p.read_text(encoding='utf8'))
+              root = mapping(tree)
+              packages = mapping(root['packages'])
+              pkg = mapping(packages['display'])
+              sub = mapping(root['substitutions'])
+              if (board not in ('guition', 'jc8012p4a1v3')
+                      or node_from(p.read_text()) != os.environ['TESSERA_BETA_TARGET_NODE']
+                      or scalar(pkg['url']) != 'https://github.com/' + BETA['repository']
+                      or scalar(pkg['ref']) != BETA['commit']
+                      or scalar(sub['GITHUB_REF']) != BETA['commit']
+                      or scalar(sub['LANGUAGE']) != 'he'
+                      or 'FONT_DIR' in sub or 'external_components' in root
+                      or set(packages) - {'display', 'local_overrides'}
+                      or [scalar(x) for x in pkg['files'].value] != [f'packages/{board}.yaml']):
+                  raise ValueError('PR605 source, language or board mismatch')
+              display = root['packages']
+              display.value = [(k, yaml.ScalarNode('!include', f'/opt/pr605/{board}.yaml') if k.value == 'display' else v)
+                               for k, v in display.value]
+              dest = p.with_name('.pr605-build.local.yaml')
+              atomic.write_text(dest, yaml.serialize(tree))
+              return dest
+          END_LOCAL
+          cat > verify.py <<'END_TEST'
+          import os,sys,zipfile,json,tempfile
+          from pathlib import Path
+          import pr605, core, firmware, yaml, hebrew_beta_start as start
+          from source_config import BETA
+          from prepare_hebrew_profile import read_yaml,mapping,scalar
+          assert core.ref()==BETA['commit']=='e9c18c617e6727bf9a59e46734185d4c4bd9fcbb'
+          assert core.start_channel('ec8ae0ed_esp_screen_manager') is None
+          for board in ('guition','jc8012p4a1v3'):
+              name='check-'+board
+              folder=Path(sys.argv[1])/board
+              folder.mkdir(parents=True)
+              archive=folder/'screen.zip'
+              original=core.installation_yaml(dict(board=board,name=name,friendly_name='Example',language='he'))
+              original=original.replace('https://github.com/'+BETA['repository'],core.REPO).replace(core.ref(),'main')
+              original='\n'.join(l for l in original.splitlines() if 'TESSERA_SOURCE_REPOSITORY' not in l)+'\n'
+              override='display:\n  - id: !extend my_display\n    update_interval: never\n' if board=='guition' else '{}\n'
+              with zipfile.ZipFile(archive,'w') as z:
+                  z.writestr(f'{name}/{name}.yaml',original)
+                  z.writestr(f'{name}/{name}.local.yaml',override)
+                  z.writestr(f'{name}/secrets.yaml','wifi_ssid: "Example"\nwifi_password: "example-only"\n')
+              opts=folder/'options.json'
+              opts.write_text(json.dumps(dict(beta_import_archive=archive.name,beta_import_board=board)))
+              profiles=folder/'profiles'
+              for _ in range(2):
+                  assert start.prepare_start(opts,folder,profiles,BETA)==name
+              os.environ.update(PR605_BOARD=board,TESSERA_BETA_TARGET_NODE=name)
+              p=profiles/(name+'.yaml')
+              assert firmware.profile_meta(p.read_text())['screen']
+              assert (profiles/(name+'.local.yaml')).read_text()==override
+              out=pr605.staged(p)
+              assert out.stat().st_mode & 0o777==0o600
+              assert scalar(mapping(mapping(read_yaml(out.read_text()))['packages'])['display'],'!include')==f'/opt/pr605/{board}.yaml'
+              os.environ['TESSERA_BETA_TARGET_NODE']='other'
+              try: pr605.staged(p)
+              except ValueError: pass
+              else: raise AssertionError('wrong node accepted')
+              print('PASS: isolated staging', board)
+          from prepare_hebrew_profile import MigrationError
+          for txt, allowed in [('id: !extend example',False),('value: !extend abc',True),('id: !extend ../x',True),('id: !extend [abc]',True),('id: !unknown test',True)]:
+              try: read_yaml(txt,local_override=allowed)
+              except MigrationError: pass
+              else: raise AssertionError('unsafe tag accepted')
+          print('PASS: rejected five invalid tag cases')
+          END_TEST
+          .venv/bin/python - <<'END_PACKAGE'
+          from pathlib import Path
+          import shutil, sys, json, yaml
+          src=Path('new')
+          base=Path('old')
+          sha='e9c18c617e6727bf9a59e46734185d4c4bd9fcbb'
+          out=Path('store/tessera_hebrew_beta')
+          sys.path.insert(0,str(base/'tools'))
+          from package_hebrew_beta import replace_once as edit
+          ignore=shutil.ignore_patterns('*.pyc','__pycache__','secrets.yaml','.env')
+          shutil.copytree(src/'screen_manager',out,ignore=ignore)
+          app=out/'app'
+          for f in ['hebrew_beta_scope.py','prepare_hebrew_profile.py','hebrew_beta_start.py']:
+              shutil.copy2(base/'tools'/f,app/f)
+          shutil.copy2(base/'screen_manager/app/source_config.py',app)
+          local=Path('local.py').read_text()
+          (app/'pr605.py').write_text(local)
+          manifest=dict(repository='lidorb-hash/homeassistant_espscreen',commit=sha)
+          (app/'hebrew_beta_source.json').write_text(json.dumps(manifest)+'\n')
+          cfg=out/'config.yaml'
+          c=yaml.safe_load(cfg.read_text())
+          assert c['slug']=='esp_screen_manager' and c['version']=='0.4.124'
+          c.update(name='Tessera Hebrew Beta',panel_title='Tessera Hebrew Beta',version='0.4.126',slug='esp_screen_hebrew_beta',boot='manual',
+                   ports={'18098/tcp':18098},ports_description={'18098/tcp':'Beta camera images'},map=['homeassistant_config:ro'],
+                   options={'beta_import_archive':'','beta_import_board':'guition'},schema={'beta_import_archive':'str','beta_import_board':'list(guition|jc8012p4a1v3)'})
+          cfg.write_text(yaml.safe_dump(c,sort_keys=False))
+          for f in ('LICENSE','NOTICE'):
+              shutil.copy2(src/f,out)
+          for f in ('packages','components','fonts'):
+              shutil.copytree(src/f,out/'pr605'/f,ignore=ignore)
+          for board in ['guition','jc8012p4a1v3']:
+              s=(src/'checkout'/f'{board}.yaml').read_text().split('\napi:\n')[0]
+              assert 'type: local' in s and '!secret ' not in '\n'.join(l for l in s.splitlines() if not l.startswith('#'))
+              (out/'pr605'/f'{board}.yaml').write_text(s[s.index('substitutions:'):].replace('../','/opt/pr605/'))
+          docker=out/'Dockerfile'
+          edit(docker,'ENTRYPOINT []','COPY pr605 /opt/pr605\nCOPY translations /opt/pr605/screen_manager/translations\nENV SCREEN_CAMERA_PORT=18098\nENTRYPOINT []')
+          edit(docker,'CMD ["python3", "/app/server.py"]','CMD ["python3", "/app/hebrew_beta_start.py"]')
+          start=app/'hebrew_beta_start.py'
+          edit(start,"        node = prepare_start(", """        board = json.loads(Path('/data/options.json').read_text())['beta_import_board']
+                  if board not in ('guition', 'jc8012p4a1v3'):
+                      raise MigrationError('Unknown test board')
+                  data = Path('/data/pr605-e9c18c6') / board
+                  data.mkdir(parents=True, exist_ok=True, mode=0o700)
+                  os.environ.update(SCREEN_DATA=str(data), ESPHOME_CONFIG=str(data/'profiles'), PR605_BOARD=board)
+                  node = prepare_start(""")
+          edit(start,"'/data/beta-profiles'", "data/'profiles'")
+          edit(start,"'/data/language.json'", "data/'language.json'")
+          core=app/'core.py'
+          oc=(base/'screen_manager/app/core.py').read_text()
+          nc=core.read_text()
+          for a,b in [('def channel_of(', 'def channel():'),('def ref():','def our_ref(')]:
+              edit(core,nc[nc.index(a):nc.index(b)],oc[oc.index(a):oc.index(b)])
+          edit(core,'import chip_revision\n','import chip_revision\nimport source_config\n')
+          edit(core,'    # An OTA password,',"""    if source_config.BETA:
+                  branch_line += f"  TESSERA_SOURCE_REPOSITORY: {quote(source_config.BETA['repository'])}\\n"
+              # An OTA password,""")
+          edit(core,'url: {REPO}','url: {source_repository()}')
+          fw=app/'firmware.py'
+          edit(fw,'import atomic\n','import atomic\nimport pr605\nfrom core import is_source_repository\n')
+          assert fw.read_text().count("REPO in str(entry.get('url', ''))")==3
+          fw.write_text(fw.read_text().replace("REPO in str(entry.get('url', ''))","is_source_repository(entry.get('url', ''))"))
+          edit(fw,'        env = self.build_env(profile)\n        try:', '''        env = self.build_env(profile)
+                  staged = None
+                  try:
+                      if self.server and self.server.wanted():
+                          raise RuntimeError("Use the local builder for PR605")
+                      if action == "widen" or profile.name.endswith(self.BRIDGE_SUFFIX):
+                          raise RuntimeError("Unsupported beta operation")''')
+          edit(fw,"                cmd=['esphome']", """                staged = pr605.staged(profile)
+                          self.logs.append('PR605 e9c18c6 local source: ' + os.environ['PR605_BOARD'])
+                          cmd=['esphome']""")
+          edit(fw,'+[str(profile)]','+[str(staged)]')
+          edit(fw,'            if self.process and self.process.returncode is None:', '''            if staged is not None:
+                          staged.unlink(missing_ok=True)
+                      if self.process and self.process.returncode is None:''')
+          server=app/'server.py'
+          edit(server,'import core\n','import core\nfrom hebrew_beta_scope import only_target\n')
+          s='discover_screens(items, ha.states, ha.devices, ha.areas)'
+          assert server.read_text().count(s)==2
+          server.write_text(server.read_text().replace(s,'only_target('+s+')'))
+          s=next(l for l in server.read_text().splitlines() if 'return discover(self.ha.registry' in l)
+          edit(server,s,s.replace('return discover','screens, entities = discover')+'\n        return only_target(screens), entities')
+          doc=f"""# Tessera Hebrew Beta 0.4.126 • PR #605
+          Source: lidorb-hash/homeassistant_espscreen@{sha}
+
+          Hardware testing only. Modified add-on wrapper, PR editor and local firmware sources.
+          Back up both apps and your layouts. Confirm USB recovery. Stop the official manager before starting the beta.
+          Use a fresh, standard screen export without plugins in /config/tessera_hebrew_beta_import/.
+          Set beta_import_archive to its filename and beta_import_board to guition (4 inch) or jc8012p4a1v3 (10.1 V3).
+          Separate new data per board. No import of prior layouts. Do not send an empty layout. Use the local builder only.
+          Check the target and build first. Never upload generated test fixtures. Do not share actual screen exports.
+          """
+          for p in [out/'README.md',out/'DOCS.md',out.parent/'README.md']:p.write_text(doc)
+          (out.parent/'repository.yaml').write_text('name: Tessera Hebrew Beta (hardware testing only)\nurl: https://github.com/lidorb-hash/homeassistant_espscreen\nmaintainer: lidorb-hash\n')
+          (out/'CHANGELOG.md').write_text('# 0.4.126\n\nPR #605 hardware test. Separate profiles per board.\n')
+          edit(app/'updates.py','        if self.busy() or not self.manager.ha.online:', '        return None  # PR605: disable automatic firmware rounds\n        if self.busy() or not self.manager.ha.online:')
+          assert (app/'static/index.html').is_file() and list((app/'static/assets').glob('he-*.js'))
+          assert not any(p.is_symlink() or p.name in ('secrets.yaml','secrets.yml','.env','.git') for p in out.rglob('*'))
+          imp=app/'prepare_hebrew_profile.py'
+          edit(imp,'def read_yaml(text):','def read_yaml(text, *, local_override=False):')
+          edit(imp,'    def check(n):','    def check(n, key=None):')
+          edit(imp,'            for v in mapping(n).values():\n                check(v)','            for k, v in mapping(n).items():\n                check(v, k)')
+          edit(imp,"        if n.tag.startswith('!') and n.tag not in ('!include', '!secret'):", """        if n.tag == '!extend':
+                      if not local_override:
+                          raise MigrationError('!extend outside local override; check main profile or secrets locally')
+                      if key != 'id' or not isinstance(n, yaml.ScalarNode) or not re.fullmatch(r'[a-zA-Z_][a-zA-Z0-9_]*', n.value):
+                          raise MigrationError('Expected id: !extend identifier in local override')
+                      return
+                  if n.tag.startswith('!') and n.tag not in ('!include', '!secret'):""")
+          edit(imp,'    local = read_yaml(local_text)','    local = read_yaml(local_text, local_override=True)')
+          edit(out/'CHANGELOG.md','PR #605 hardware test.', 'PR #605: support scalar !extend component IDs in local overrides only.')
+          END_PACKAGE
+      - name: Build ARM64 container
+        run: docker build --build-arg BUILD_ARCH=aarch64 --build-arg BUILD_VERSION=0.4.126 -t pr605:test store/tessera_hebrew_beta
+      - name: Verify application and import guards offline
+        run: |
+          set -eu
+          docker run --rm --network none --entrypoint python3 pr605:test -c 'import platform,server,core,source_config; assert platform.machine()=="aarch64" and core.ref()==source_config.BETA["commit"]'
+          docker run --rm --network none --entrypoint python3 -e PYTHONPATH=/app:/tests -v "$PWD/old/tools:/tests:ro" pr605:test -m unittest -v test_prepare_hebrew_profile test_hebrew_beta_start
+      - name: Test both local firmware routes with dummy profiles only
+        run: |
+          docker run --rm -v "$PWD/verify.py:/verify.py:ro" -e PYTHONPATH=/app --entrypoint bash pr605:test -ec '
+            python3 /verify.py /tmp/fixtures
+            for b in guition jc8012p4a1v3; do
+              esphome compile --only-generate "/tmp/fixtures/$b/profiles/.pr605-build.local.yaml"
+            done'
+      - name: Archive only the add-on repository
+        run: |
+          tar -czf candidate.tar.gz -C store README.md repository.yaml tessera_hebrew_beta
+          sha256sum candidate.tar.gz
+      - uses: actions/upload-artifact@v4
+        with:
+          name: beta-605-arm64
+          path: candidate.tar.gz
+          retention-days: 7
+          if-no-files-found: error
+  publish:
+    # Upload only when ready to update the public beta after verification.
+    if: github.repository == 'lidorb-hash/homeassistant_espscreen' && github.ref == 'refs/heads/hebrew-beta-publish'
+    needs: verify
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: hebrew-beta
+          path: existing
+      - uses: actions/download-artifact@v4
+        with:
+          name: beta-605-arm64
+      - name: Fast-forward only the existing Hebrew beta store
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir release
+          python3 - <<'PY'
+          import tarfile
+          with tarfile.open('candidate.tar.gz') as a:
+              for m in a:
+                  if not (m.isfile() or m.isdir()) or m.name.split('/')[0] not in ('README.md','repository.yaml','tessera_hebrew_beta') or any(p in ('.git','..','.github') for p in m.name.split('/')):
+                      raise ValueError('unexpected tar member')
+              a.extractall('release', filter='data')
+          PY
+          cd existing
+          grep -Fxq 'version: 0.4.125' tessera_hebrew_beta/config.yaml
+          grep -Fq e9c18c617e6727bf9a59e46734185d4c4bd9fcbb README.md
+          grep -Fq e9c18c617e6727bf9a59e46734185d4c4bd9fcbb ../release/tessera_hebrew_beta/app/hebrew_beta_source.json
+          git rm -rq -- tessera_hebrew_beta
+          cp -R ../release/. .
+          git add -f -- README.md repository.yaml tessera_hebrew_beta
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Tessera Hebrew Beta 0.4.126 for hardware tests at e9c18c6'
+          git push origin HEAD:refs/heads/hebrew-beta
