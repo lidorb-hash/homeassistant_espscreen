@@ -228,7 +228,7 @@ jobs:
           if-no-files-found: error
   publish:
     # Requires a second, deliberate edit of this file after a successful dry run.
-    if: github.repository == 'lidorb-hash/homeassistant_espscreen' && github.ref == 'refs/heads/hebrew-beta-publish' && false
+    if: github.repository == 'lidorb-hash/homeassistant_espscreen' && github.ref == 'refs/heads/hebrew-beta-publish' && true
     needs: verify
     permissions:
       contents: write
