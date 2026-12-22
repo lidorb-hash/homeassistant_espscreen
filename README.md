@@ -1,4 +1,4 @@
-# Tessera Hebrew Beta 0.4.125 • PR #605
+# Tessera Hebrew Beta 0.4.126 • PR #605
 Source: lidorb-hash/homeassistant_espscreen@e9c18c617e6727bf9a59e46734185d4c4bd9fcbb
 
 Hardware testing only. Modified add-on wrapper, PR editor and local firmware sources.

@@ -35,18 +35,24 @@ def mapping(node):
     return result
 
 
-def read_yaml(text):
+def read_yaml(text, *, local_override=False):
     # Reject shared/recursive aliases and duplicate keys; never instantiate tags.
     if any(isinstance(t, (yaml.tokens.AnchorToken, yaml.tokens.AliasToken)) for t in yaml.scan(text)):
         raise MigrationError('YAML aliases need manual review')
     node = yaml.compose(text)
-    def check(n):
+    def check(n, key=None):
         if isinstance(n, yaml.MappingNode):
-            for v in mapping(n).values():
-                check(v)
+            for k, v in mapping(n).items():
+                check(v, k)
         elif isinstance(n, yaml.SequenceNode):
             for v in n.value:
                 check(v)
+        if n.tag == '!extend':
+            if not local_override:
+                raise MigrationError('!extend outside local override; check main profile or secrets locally')
+            if key != 'id' or not isinstance(n, yaml.ScalarNode) or not re.fullmatch(r'[a-zA-Z_][a-zA-Z0-9_]*', n.value):
+                raise MigrationError('Expected id: !extend identifier in local override')
+            return
         if n.tag.startswith('!') and n.tag not in ('!include', '!secret'):
             raise MigrationError('Unsupported custom YAML tag; manual review required')
     if node is None:
@@ -136,7 +142,7 @@ def prepare(archive, board, commit):
         if scalar(packages['local_overrides'], '!include') != local_name or local_name not in files:
             raise MigrationError('Missing or unexpected local override')
     local_text = files.get(local_name, '{}\n')
-    local = read_yaml(local_text)
+    local = read_yaml(local_text, local_override=True)
     local_map = mapping(local)
     if local_name in files and 'local_overrides' not in packages and local_map:
         raise MigrationError('Unattached local override needs manual review')
