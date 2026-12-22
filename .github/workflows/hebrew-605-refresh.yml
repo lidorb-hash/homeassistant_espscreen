@@ -35,6 +35,7 @@ jobs:
           git diff --name-only --diff-filter=U > "$RUNNER_TEMP/conflicts"
           cat "$RUNNER_TEMP/conflicts"
           if grep -Ev '^(screen_manager/app/static/|web/src/wasm/|web/wasm/generated/)' "$RUNNER_TEMP/conflicts"; then exit 1; fi
+          git rm -rfq -- screen_manager/app/static web/src/wasm web/wasm/generated
           git restore --source="$BASE" --staged --worktree -- screen_manager/app/static web/src/wasm web/wasm/generated
           test -z "$(git ls-files -u)"
           git commit -m 'Merge dev 921d221 into the Hebrew contribution before rebuilding the preview'
@@ -83,8 +84,8 @@ jobs:
           p=pathlib.Path('docs/TRANSLATING.md')
           s=p.read_text().replace('Arabic, Hebrew, Persian, Thai, Hindi','Arabic, Persian, Thai, Hindi')
           start=s.index('Hebrew is not yet an enabled language.')
-          end=s.index('[Hebrew text on the screens]',start)
-          p.write_text(s[:start]+'Hebrew is available in \x60screen_manager/translations/he.json\x60. The firmware installation and local YAML settings received a focused wording review. Keep \x60checked\x60 false until a Hebrew speaker has reviewed the entire locale. See\n'+s[end:])
+          end=s.index('\n',s.index('[Hebrew text on the screens]',start))
+          p.write_text(s[:start]+'Hebrew is available in \x60screen_manager/translations/he.json\x60. The firmware installation and local YAML settings received a focused wording review. Keep \x60checked\x60 false until a Hebrew speaker has reviewed the entire locale.'+s[end:])
       - name: Check translations and install build dependencies
         run: |
           version=$(sed -n 's|^FROM ghcr.io/esphome/esphome:\([0-9][0-9.]*\).*|\1|p' screen_manager/Dockerfile)
