@@ -80,6 +80,76 @@ jobs:
               assert a in s, a
               s=s.replace(a,b)
           assert json.loads(s)['_meta']['checked'] is False
+          data=json.loads(s)
+          additions={
+            "screen.zoom.people": "משתתפים בפגישה",
+            "screen.zoom.everyone": "כולם",
+            "screen.zoom.speaker": "דובר",
+            "screen.zoom.mute_all": "השתקת כולם",
+            "screen.zoom.waits": "בקשת הצטרפות",
+            "screen.zoom.hand": "יד מורמת",
+            "screen.zoom.speaks": "מדבר",
+            "screen.zoom.pinned": "מוצמד",
+            "screen.zoom.asked": "בקשה לביטול ההשתקה",
+            "screen.zoom.host": "מארח",
+            "screen.zoom.nobody": "עדיין אין משתתפים נוספים",
+            "screen.zoom.options": "אפשרויות",
+            "screen.zoom.sound": "שמע",
+            "addon.screen.zoom.now": "עכשיו",
+            "addon.screen.zoom.none": "אין פגישה",
+            "addon.signals.zoom.summary": "אוטומציה מצרפת את המסך לפגישת Zoom. המיקרופון, השמע והמצלמה נשארים כבויים עד להפעלתם.",
+            "addon.signals.zoom.planned": "במועד המתוכנן",
+            "addon.signals.zoom.planned_hint": "גם אם איש עדיין לא הצטרף לפגישה",
+            "addon.signals.zoom.started": "כשהפגישה מתחילה בפועל",
+            "addon.signals.zoom.started_hint": "בתוך כחצי דקה מהצטרפות המשתתף הראשון",
+            "addon.signals.zoom.ended": "כשהפגישה מסתיימת",
+            "addon.signals.zoom.ended_hint": "בתוך כחצי דקה מעזיבת המשתתף האחרון",
+            "addon.signals.zoom.title": "כותרת",
+            "addon.signals.zoom.meeting": "פגישה",
+            "addon.signals.zoom.meeting_hint": "מספר הפגישה, או next לבחירת הפגישה הבאה ברשימה",
+            "addon.signals.zoom.start": "המועד המתוכנן",
+            "addon.signals.zoom.join": "הצטרפות לפגישה",
+            "addon.signals.zoom.join_hint": "המסך מתעורר ומצטרף לפגישה.",
+            "addon.signals.zoom.microphone": "מיקרופון",
+            "addon.signals.zoom.speaker": "שמע",
+            "addon.signals.zoom.camera": "מצלמה",
+            "addon.signals.zoom.leave": "יציאה מהפגישה",
+            "addon.signals.zoom.leave_hint": "הפגישה נמשכת עבור שאר המשתתפים",
+            "editor.tile.call.who_hint_zoom": "האריח מציג את שם הפגישה ואת המועד שלה. לחיצה עליו מצרפת אותך לפגישה.",
+            "editor.tile.call.next_zoom": "פגישת Zoom הבאה",
+            "editor.plugins.adds.tells": "יכול להפעיל אוטומציה: {name}",
+            "editor.plugins.adds.does": "פעולה שאוטומציה יכולה לבקש: {name}",
+            "editor.events.wizard.kind.signal": "האוטומציה תופעל בכל פעם שזה יקרה.",
+            "editor.signals.create": "יצירת אוטומציה",
+            "editor.signals.title": "אוטומציה חדשה: {name}",
+            "editor.signals.description": "האוטומציה נוצרה במסך האירועים של Tessera: {name}.",
+            "editor.signals.steps.when.title": "מתי?",
+            "editor.signals.steps.when.help": "מה מפעיל את האוטומציה.",
+            "editor.signals.steps.only.title": "רק כשמשהו פועל?",
+            "editor.signals.steps.only.help": "למשל כשהתאורה בסטודיו דולקת. אפשר לדלג על השלב הזה או להוסיף תנאים בהמשך ב-Home Assistant.",
+            "editor.signals.steps.what.title": "מה יקרה?",
+            "editor.signals.steps.what.help": "מה המסך יעשה כשהאוטומציה תופעל.",
+            "editor.signals.steps.screen.title": "באיזה מסך?",
+            "editor.signals.steps.screen.help": "ברשימה מופיעים רק מסכים שתומכים בפעולה זו.",
+            "editor.signals.steps.with.title": "איך?",
+            "editor.signals.steps.with.help": "מה שלא יופעל כאן יישאר כבוי.",
+            "editor.signals.contains": "רק אם השדה „{field}” מכיל את הטקסט הבא",
+            "editor.signals.contains_hint": "להפעלה בכל פעם יש להשאיר את השדה ריק. אין הבדל בין אותיות גדולות לקטנות.",
+            "editor.signals.pick_only": "בחירת תאורה, מתג או חיישן",
+            "editor.signals.only": "רק כשהרכיב הזה פועל",
+            "editor.signals.nothing": "ללא",
+            "editor.signals.no_screen": "כרגע אין מסך שיכול לבצע את הפעולה. המסך צריך להיות מחובר לרשת ולהריץ את הקושחה העדכנית ביותר.",
+            "editor.signals.tells": "מה נשלח ל-Home Assistant",
+            "editor.signals.tells_hint": "כדי להפעיל אוטומציה משלך, יש להוסיף טריגר ב-Home Assistant, לבחור בתפריט שלו בעריכה ב-YAML ולהדביק את הקוד הזה."
+          }
+          for path,value in additions.items():
+              dest=data
+              *parts,key=path.split('.')
+              for part in parts:
+                  dest=dest.setdefault(part,{})
+              assert key not in dest
+              dest[key]=value
+          s=json.dumps(data,ensure_ascii=False,indent=2)+'\n'
           p.write_text(s)
           p=pathlib.Path('docs/TRANSLATING.md')
           s=p.read_text().replace('Arabic, Hebrew, Persian, Thai, Hindi','Arabic, Persian, Thai, Hindi')
@@ -97,7 +167,7 @@ jobs:
           python tools/i18n.py lint
           git add docs/TRANSLATING.md screen_manager/translations/he.json
           git diff --cached --check
-          git commit -m 'Clarify Hebrew firmware actions and local YAML settings'
+          git commit -m 'Translate Zoom and automation texts and clarify Hebrew setup instructions'
       - uses: ./.github/actions/apt-install
         with: { command: 'sdl2-config --version', packages: libsdl2-dev }
       - name: Rebuild and test both firmware previews
