@@ -1,0 +1,13 @@
+substitutions:
+  FONT_DIR: "/opt/pr605/fonts"
+
+packages:
+  core: !include /opt/pr605/packages/core.yaml
+  board: !include /opt/pr605/packages/boards/guition-jc8012p4a1-v3.yaml
+  hotspot: !include /opt/pr605/packages/features/hotspot.yaml
+
+external_components:
+  - source:
+      type: local
+      path: /opt/pr605/components
+    components: [gsl3680_v3, sd_card, esp_aec, smart_display]

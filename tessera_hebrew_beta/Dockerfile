@@ -35,6 +35,8 @@ HEALTHCHECK --interval=30s --timeout=10s --start-period=60s --retries=3 \
 # dev and main share every layer above.
 ARG CHANNEL=""
 ENV SCREEN_CHANNEL="${CHANNEL}"
-ENV ESPHOME_CONFIG=/data/beta-profiles SCREEN_CAMERA_PORT=18098
+COPY pr605 /opt/pr605
+COPY translations /opt/pr605/screen_manager/translations
+ENV SCREEN_CAMERA_PORT=18098
 ENTRYPOINT []
 CMD ["python3", "/app/hebrew_beta_start.py"]

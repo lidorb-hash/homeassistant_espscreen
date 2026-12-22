@@ -1,0 +1,13 @@
+substitutions:
+  FONT_DIR: "/opt/pr605/fonts"
+
+packages:
+  core: !include /opt/pr605/packages/core.yaml
+  board: !include /opt/pr605/packages/boards/guition-4848s040.yaml
+  hotspot: !include /opt/pr605/packages/features/hotspot.yaml
+
+external_components:
+  - source:
+      type: local
+      path: /opt/pr605/components
+    components: [sd_card, smart_display]

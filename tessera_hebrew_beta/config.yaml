@@ -1,44 +1,42 @@
 name: Tessera Hebrew Beta
-version: "0.4.124"
+version: 0.4.125
 slug: esp_screen_hebrew_beta
-description: "Tessera: touch screens for Home Assistant. Choose tiles for your ESP32 screens, 2.8 to 10.1 inch, without reflashing."
+description: 'Tessera: touch screens for Home Assistant. Choose tiles for your ESP32
+  screens, 2.8 to 10.1 inch, without reflashing.'
 url: https://tessera-maxgramser.on-forge.com
-arch: [aarch64, amd64]
+arch:
+- aarch64
+- amd64
 startup: application
 boot: manual
 homeassistant_api: true
-# A troubleshooting report (docs/REPORTS.md) reads Home Assistant's own log from the Supervisor (/core/logs): the
-# homeassistant role is the lowest that gives it, and takes nothing off the app's security rating.
 hassio_api: true
 hassio_role: homeassistant
 ingress: true
 ingress_port: 8099
-# Camera images for Guition screens (docs/CAMERA.md): the screens load them from this port on the LAN.
 ports:
   18098/tcp: 18098
 ports_description:
-  18098/tcp: Camera images and album covers for the screens
-# With Home Assistant's Watchdog switch on (the app's Info page; off until someone turns it on) the Supervisor starts
-# the app again when it stops unexpectedly, and with this address also when it stops answering: the one address the
-# app answers from anywhere (server.py guard, the same as Docker's health check).
+  18098/tcp: Beta camera images
 watchdog: http://[HOST]:[PORT:8099]/health
 panel_icon: mdi:view-grid
 panel_title: Tessera Hebrew Beta
 panel_admin: true
 options:
-  beta_import_archive: ""
-  beta_import_board: jc8012p4a1v3
+  beta_import_archive: ''
+  beta_import_board: guition
 schema:
   beta_import_archive: str
-  beta_import_board: list(jc8012p4a1v3|guition)
-
+  beta_import_board: list(guition|jc8012p4a1v3)
 map:
-  - homeassistant_config:ro
+- homeassistant_config:ro
 uart: true
 usb: true
-# Reproducible compiler/download caches (firmware.py build_env); retain screens.json and user configuration.
 backup_exclude:
-  - '*/build/'
-  - '*/esphome/'
-  - '*/idf/'
-  - '*/platformio/'
+- '*/build/'
+- '*/esphome/'
+- '*/idf/'
+- '*/platformio/'
+- '*/faces/'
+- '*/drawer/'
+- '*/ahead/'

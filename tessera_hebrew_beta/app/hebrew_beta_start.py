@@ -90,8 +90,14 @@ def prepare_start(options_path, import_root, target, manifest):
 
 def main():
     try:
+        board = json.loads(Path('/data/options.json').read_text())['beta_import_board']
+        if board not in ('guition', 'jc8012p4a1v3'):
+            raise MigrationError('Unknown test board')
+        data = Path('/data/pr605-e9c18c6') / board
+        data.mkdir(parents=True, exist_ok=True, mode=0o700)
+        os.environ.update(SCREEN_DATA=str(data), ESPHOME_CONFIG=str(data/'profiles'), PR605_BOARD=board)
         node = prepare_start('/data/options.json', '/homeassistant/tessera_hebrew_beta_import',
-                             '/data/beta-profiles', source_config.BETA)
+                             data/'profiles', source_config.BETA)
     except MigrationError as error:
         print('Beta startup blocked: ' + str(error), file=sys.stderr)
         return 1
@@ -102,7 +108,7 @@ def main():
     # Default to Hebrew instead of inheriting an English Home Assistant locale.
     # An explicit language change in this isolated app remains the user's choice.
     try:
-        fd = os.open('/data/language.json', os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        fd = os.open(data/'language.json', os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
         with os.fdopen(fd, 'w', encoding='utf-8') as f:
             json.dump({'version': 1, 'language': 'he', 'clock': '24', 'numbers': 'auto'}, f)
     except FileExistsError:

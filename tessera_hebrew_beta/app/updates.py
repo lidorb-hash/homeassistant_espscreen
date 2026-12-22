@@ -693,6 +693,7 @@ class Updater:
         update get it, as one round. Nothing while an update runs or waits. On the dev channel the firmware number stays
         the same from one dev to the next, so the round leaves a screen on that number alone, every night: it updates
         after a release raised the number, or for the language, and builds from dev. The round that started, or None."""
+        return None  # PR605: disable automatic firmware rounds
         if self.busy() or not self.manager.ha.online:
             return None  # an update runs or waits: the next minute looks again
         now = now or datetime.now(getattr(self.manager.ha, 'time_zone', None) or timezone.utc)

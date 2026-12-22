@@ -15,13 +15,15 @@ import time
 import yaml
 import zipfile
 import atomic
+import pr605
+from core import is_source_repository
 import build_cache
 import build_files
 import build_logs
 import build_memory
 import build_server
 import chip_revision
-from core import BOARD_KEYS, REF, REPO, SHAPES, channel, hotspot_name, inks_at_first, installation_yaml, old_hotspot_name, our_ref, ref, source_repository, is_source_repository
+from core import BOARD_KEYS, REF, REPO, SHAPES, channel, hotspot_name, inks_at_first, installation_yaml, old_hotspot_name, our_ref, ref
 from i18n import t
 
 LOG = logging.getLogger('screen_manager')
@@ -137,9 +139,8 @@ def _board_choice(shape):
             # How many tiles and pages a screen of it takes (firmware 0.34.0+, boards.json): New screen says so.
             'max_tiles': shape.get('max_tiles', 64), 'max_pages': shape.get('max_pages', 8),
             # Its fonts and its grid's sizes (boards.json): a preview screen made of it draws its mockup with them, as
-            # the editor draws a real screen of the board (app 0.4.74), and the bits a pixel of its icon fonts, by which
-            # it sizes and places an icon in its circle (docs/ICONS.md, "An icon in its circle").
-            'fonts': shape.get('fonts', {}), 'spacing': shape.get('spacing', {}), 'icon_bpp': shape.get('icon_bpp'),
+            # the editor draws a real screen of the board (app 0.4.74).
+            'fonts': shape.get('fonts', {}), 'spacing': shape.get('spacing', {}),
             # The inks a new screen of it prints with (core.inks_at_first, docs/PAPER.md): 2 or 4 for e-paper, 0 for a
             # glass that is lit. A preview screen made of it shows its Preview as that glass prints it
             # (web/src/stores/screen.ts inksOf).
@@ -270,6 +271,7 @@ class Firmware:
         self.images = {}
         self.downloaded = set()
         self._names = {}  # file -> (stat signature, meta or None); parsed only when the file changes
+        self._listed = None  # (the folder and its time, the profiles in it): profiles()
         self.language = None  # the language builds speak: the manager's Settings -> Language & region (app 0.2.90)
         # What the app knows of a profile's chip without a cable (chip_revision.known): the manager's, from the screen's
         # "Screen chip" sensor or its Override YAML. A callable of the profile's file name; None on its own (a test).
@@ -283,10 +285,17 @@ class Firmware:
         self.fresh = set()   # profiles whose next build starts from an empty build folder, on the server too
 
     def profiles(self):
-        if not self.root.exists(): return []
-        return [{'file': p.name} for p in sorted(self.root.glob('*.yaml'))
-                if p.name != 'secrets.yaml' and not p.name.endswith((self.OVERRIDE_SUFFIX, self.BRIDGE_SUFFIX, self.PLUGINS_SUFFIX))
-                and p.is_file() and not p.is_symlink()]
+        # The folder's own time changes as a file comes or goes, so its listing is read again only then: the list of
+        # screens asks for it once for every screen.
+        try:
+            stamp = (self.root, self.root.stat().st_mtime_ns)
+        except OSError:
+            return []
+        if self._listed is None or self._listed[0] != stamp:
+            self._listed = (stamp, [p.name for p in sorted(self.root.glob('*.yaml'))
+                                    if p.name != 'secrets.yaml' and not p.name.endswith((self.OVERRIDE_SUFFIX, self.BRIDGE_SUFFIX, self.PLUGINS_SUFFIX))
+                                    and p.is_file() and not p.is_symlink()])
+        return [{'file': name} for name in self._listed[1]]
 
     def profile_names(self):
         """{file: {'node': esphome name, 'friendly': friendly name}} for every readable profile.
@@ -794,7 +803,7 @@ class Firmware:
 
 packages:
   bridge:
-    url: {source_repository()}
+    url: {REPO}
     ref: {ref()}
     files: [packages/bridge.yaml]
     refresh: 0s
@@ -1364,7 +1373,12 @@ packages:
 
     async def run(self, profile, action, target):
         env = self.build_env(profile)
+        staged = None
         try:
+            if self.server and self.server.wanted():
+                raise RuntimeError("Use the local builder for PR605")
+            if action == "widen" or profile.name.endswith(self.BRIDGE_SUFFIX):
+                raise RuntimeError("Unsupported beta operation")
             if action == 'install' and target.startswith('/dev/') and not profile.name.endswith(self.BRIDGE_SUFFIX):
                 # The chip on Home Assistant's own USB port, read before the build so the firmware fits its silicon
                 # (docs/CHIP_REVISIONS.md). A chip that does not answer leaves the YAML as it is; the upload says more.
@@ -1383,7 +1397,9 @@ packages:
             stages = ['config'] if action=='validate' else ['upload'] if action in ('widen', 'upload') else ['compile'] + (['upload'] if action=='install' else [])
             memory = None
             for stage in stages:
-                cmd=['esphome']+(['--quiet'] if stage=='config' else [])+[stage]+(['--partition-table'] if action=='widen' else [])+[str(profile)]
+                staged = pr605.staged(profile)
+                self.logs.append('PR605 e9c18c6 local source: ' + os.environ['PR605_BOARD'])
+                cmd=['esphome']+(['--quiet'] if stage=='config' else [])+[stage]+(['--partition-table'] if action=='widen' else [])+[str(staged)]
                 if stage=='upload': cmd += ['--device',target] + self.served_file(profile, action, target)
                 self.job['stage']=stage
                 self._changed()
@@ -1424,6 +1440,8 @@ packages:
         except Exception as error:
             self.job['state']='failed';self.logs.append(self.redact(str(error)))
         finally:
+            if staged is not None:
+                staged.unlink(missing_ok=True)
             if self.process and self.process.returncode is None:
                 os.killpg(self.process.pid,signal.SIGTERM)
                 try: await asyncio.wait_for(self.process.wait(),10)
