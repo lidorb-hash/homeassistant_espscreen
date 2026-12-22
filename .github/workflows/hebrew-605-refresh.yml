@@ -1,0 +1,154 @@
+name: Hebrew PR 605 integration checks
+on:
+  push:
+    branches: [hebrew-upstream-review]
+    paths: [.github/workflows/hebrew-605-refresh.yml]
+permissions:
+  contents: read
+env:
+  TARGET: hebrew-upstream-integration
+  BEFORE: e9c18c617e6727bf9a59e46734185d4c4bd9fcbb
+  BASE: 921d221fba26ea663f2a6b47295b3e0f81c1f935
+  PYTHON: python
+  CXX: clang++
+jobs:
+  verify:
+    if: github.repository == 'lidorb-hash/homeassistant_espscreen'
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: e9c18c617e6727bf9a59e46734185d4c4bd9fcbb
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Merge pinned dev and rebuild only generated conflicts
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git fetch --no-tags https://github.com/MaxGramser/homeassistant_espscreen.git refs/heads/dev
+          test "$(git rev-parse FETCH_HEAD)" = "$BASE"
+          test "$(git rev-parse origin/$TARGET)" = "$BEFORE"
+          git merge --no-commit --no-ff "$BASE" || test -f .git/MERGE_HEAD
+          git diff --name-only --diff-filter=U > "$RUNNER_TEMP/conflicts"
+          cat "$RUNNER_TEMP/conflicts"
+          if grep -Ev '^(screen_manager/app/static/|web/src/wasm/|web/wasm/generated/)' "$RUNNER_TEMP/conflicts"; then exit 1; fi
+          git restore --source="$BASE" --staged --worktree -- screen_manager/app/static web/src/wasm web/wasm/generated
+          test -z "$(git ls-files -u)"
+          git commit -m 'Merge dev 921d221 into the Hebrew contribution before rebuilding the preview'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Review Hebrew firmware and local configuration wording
+        shell: python
+        run: |
+          import json, pathlib, re
+          p = pathlib.Path('screen_manager/translations/he.json')
+          s = p.read_text()
+          changes = {
+              'דריסת YAML נשמרה.': 'הגדרות ה־YAML המקומיות נשמרו.',
+              'דריסת YAML': 'הגדרות YAML מקומיות',
+              'מתקדם · דריסה מקומית': 'מתקדם · הגדרות מקומיות',
+              'YAML דריסה מקומית': 'הגדרות YAML מקומיות',
+              'שמירת דריסה': 'שמירת ההגדרות המקומיות',
+              'נשמר. הדריסה נשמרת במהלך עדכוני קושחה.': 'ההגדרות המקומיות נשמרו ויישמרו גם בעדכוני קושחה.',
+              'לנקות את הדריסה המקומית?': 'לנקות את ההגדרות המקומיות?',
+              'הדריסה תהיה ריקה לאחר השמירה.': 'השמירה תמחק את תוכן ההגדרות המקומיות.',
+              'ניקוי דריסה': 'ניקוי ההגדרות המקומיות',
+              'דריסת הרזולוציה או רשת האריחים': 'התאמה ידנית של הרזולוציה או רשת האריחים',
+              'כבר קיימת דריסה מקומית לשם זה. יש לשחזר או להסיר אותה': 'כבר קיים קובץ הגדרות מקומיות בשם זה. יש לשחזר או להסיר אותו',
+              'הדריסה המקומית היא קישור סימבולי.': 'קובץ ההגדרות המקומיות הוא קישור סימבולי.',
+              'לפני הוספת דריסה.': 'לפני הוספת הגדרות מקומיות.',
+              'נתוני דריסה לא תקינים.': 'ההגדרות המקומיות אינן תקינות.',
+              'הדריסה גדולה מדי. עליה להיות קטנה מ-12 KB.': 'קובץ ההגדרות המקומיות גדול מדי. גודלו חייב להיות קטן מ-12 KB.',
+              'הדריסה חייבת להכיל': 'קובץ ההגדרות המקומיות חייב להכיל',
+              'וההגדרה גוברת על הדריסה.': 'והגדרה זו קודמת להגדרות המקומיות.',
+              'ה-YAML של הדריסה': 'קובץ ההגדרות המקומיות',
+              'ליומן המלא יש לעיין בקושחה ו-USB.': 'היומן המלא זמין במסך קושחה ו-USB.',
+              'התקנה ל-"': 'יעד ההתקנה"',
+              'עדיין אין מסך מחובר לשם': 'עדיין אין מסך מחובר ליציאה זו',
+              'היומן של כל בנייה נשאר כאן, גם אחרי אתחול היישום. 40 היומנים האחרונים נשמרים.': '40 יומני הבנייה האחרונים נשמרים כאן גם אחרי הפעלה מחדש של היישום.',
+              'הפעולה {check} מבצעת אימות בלבד, הפעולה {build} מהדרת, והפעולה {install} מתקינה את הקושחה במסך.': 'האפשרות {check} בודקת את ההגדרות בלבד. בחירה באפשרות {build} יוצרת קובץ קושחה ללא התקנה. האפשרות {install} בונה את הקושחה ומתקינה אותה במסך.',
+          }
+          for a,b in changes.items():
+              assert a in s, a
+              s=s.replace(a,b)
+          assert json.loads(s)['_meta']['checked'] is False
+          p.write_text(s)
+          p=pathlib.Path('docs/TRANSLATING.md')
+          s=p.read_text().replace('Arabic, Hebrew, Persian, Thai, Hindi','Arabic, Persian, Thai, Hindi')
+          start=s.index('Hebrew is not yet an enabled language.')
+          end=s.index('[Hebrew text on the screens]',start)
+          p.write_text(s[:start]+'Hebrew is available in \x60screen_manager/translations/he.json\x60. The firmware installation and local YAML settings received a focused wording review. Keep \x60checked\x60 false until a Hebrew speaker has reviewed the entire locale. See\n'+s[end:])
+      - name: Check translations and install build dependencies
+        run: |
+          version=$(sed -n 's|^FROM ghcr.io/esphome/esphome:\([0-9][0-9.]*\).*|\1|p' screen_manager/Dockerfile)
+          test -n "$version"
+          python -m pip install 'aiohttp>=3.12,<4' PyYAML Pillow fonttools jinja2 noiseprotocol "esphome==$version"
+          python tools/i18n.py check > "$RUNNER_TEMP/translations.log" || { tail -80 "$RUNNER_TEMP/translations.log"; exit 1; }
+          tail -1 "$RUNNER_TEMP/translations.log"
+          python tools/i18n.py header --check
+          python tools/i18n.py lint
+          git add docs/TRANSLATING.md screen_manager/translations/he.json
+          git diff --cached --check
+          git commit -m 'Clarify Hebrew firmware actions and local YAML settings'
+      - uses: ./.github/actions/apt-install
+        with: { command: 'sdl2-config --version', packages: libsdl2-dev }
+      - name: Rebuild and test both firmware previews
+        run: |
+          sdk=$(awk '/^  EMSDK_VERSION:/{gsub(/"/,"",$2);print $2}' .github/workflows/preview.yml)
+          test -n "$sdk"
+          git clone --depth 1 https://github.com/emscripten-core/emsdk.git ~/emsdk
+          ~/emsdk/emsdk install "$sdk"
+          ~/emsdk/emsdk activate "$sdk"
+          source ~/emsdk/emsdk_env.sh
+          export PREVIEW_CACHE="$RUNNER_TEMP/preview-cache"
+          sh web/wasm/build.sh
+          sh web/wasm/test.sh
+          python web/wasm/generate_renderer_manifest.py --check
+          (cd web && npm ci --no-audit --no-fund && npm run build)
+          git add -A -- web/src/wasm web/wasm/generated screen_manager/app/static
+          git commit -m 'Rebuild the firmware previews and editor for the integrated Hebrew source'
+      - name: Run the repository checks
+        run: |
+          CHECK_BASE="$BASE" CHECK_BRANCH=dev bash tools/check.sh
+          git diff --exit-code HEAD
+          git bundle create "$RUNNER_TEMP/checked.bundle" HEAD ^"$BEFORE" ^"$BASE"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: checked-hebrew-605
+          path: ${{ runner.temp }}/checked.bundle
+          retention-days: 7
+  update-pr:
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: e9c18c617e6727bf9a59e46734185d4c4bd9fcbb
+          fetch-depth: 0
+      - uses: actions/download-artifact@v4
+        with:
+          name: checked-hebrew-605
+          path: ${{ runner.temp }}
+      - name: Fast-forward only the tested contribution on the fork
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse origin/$TARGET)" = "$BEFORE"
+          git fetch --no-tags https://github.com/MaxGramser/homeassistant_espscreen.git refs/heads/dev
+          test "$(git rev-parse FETCH_HEAD)" = "$BASE"
+          git bundle verify "$RUNNER_TEMP/checked.bundle"
+          git fetch "$RUNNER_TEMP/checked.bundle" HEAD
+          new=$(git rev-parse FETCH_HEAD)
+          test "$(git rev-parse "$new~3")" = "$BEFORE"
+          test "$(git rev-parse "$new~2^2")" = "$BASE"
+          git diff --exit-code "$BASE" "$new" -- .github/workflows
+          git push origin "$new:refs/heads/$TARGET"
