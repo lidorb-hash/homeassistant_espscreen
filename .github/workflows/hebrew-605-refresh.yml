@@ -96,6 +96,15 @@ jobs:
           python tools/format_cpp.py
           python tools/format_cpp.py --check
           git add -u -- components/smart_display
+          python - <<'PY'
+          from pathlib import Path
+          test=Path('web/tests/webflash.spec.ts')
+          s=test.read_text()
+          marker='stubs: { InstallerView: false, KeepAlive: false,'
+          assert s.count(marker)==1 and '<ConfigProvider' in Path('web/src/App.vue').read_text()
+          test.write_text(s.replace(marker, 'stubs: { ConfigProvider: false, InstallerView: false, KeepAlive: false,'))
+          PY
+          git add web/tests/webflash.spec.ts
           git add docs/TRANSLATING.md screen_manager/translations/he.json
           git commit -m 'Format Hebrew C++ with the project tool and translate installer changes'
       - uses: actions/setup-node@v4
@@ -110,6 +119,7 @@ jobs:
           tail -1 "$RUNNER_TEMP/translations.log"
           python tools/i18n.py header --check
           python tools/i18n.py lint
+          (cd web && npm ci --no-audit --no-fund && npx --no-install vitest run tests/webflash.spec.ts)
       - uses: ./.github/actions/apt-install
         with: { command: 'sdl2-config --version', packages: libsdl2-dev }
       - name: Rebuild and test both firmware previews
