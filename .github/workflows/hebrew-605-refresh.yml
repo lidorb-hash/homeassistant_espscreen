@@ -72,7 +72,7 @@ jobs:
           PY
           git add components/smart_display web/src/components/Sidebar.vue
           test -z "$(git ls-files -u)"
-          git diff --cached --check
+          git diff --cached --check "$BASE" -- components/smart_display web/src/components/Sidebar.vue
           git commit -m 'Integrate dev keyboard and kit changes while retaining Hebrew input and caret mapping'
           python - <<'PY'
           import json
