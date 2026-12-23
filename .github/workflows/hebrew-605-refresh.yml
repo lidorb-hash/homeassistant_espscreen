@@ -22,6 +22,9 @@ jobs:
           ref: 06b1172318cad231c58805939d0e987ae1b2497c
           fetch-depth: 0
           persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
       - name: Reconcile reviewed source conflicts on pinned revisions
         shell: bash
         run: |
@@ -89,11 +92,12 @@ jobs:
           p=Path('docs/TRANSLATING.md')
           p.write_text(p.read_text().rstrip()+'\n\nHebrew uses the shared kit::words label path and keeps a separate Latin layout on the bilingual keyboard. Check mixed-direction caret movement when changing either layout.\n')
           PY
+          python -m pip install 'clang-format==21.1.2'
+          python tools/format_cpp.py
+          python tools/format_cpp.py --check
+          git add -u -- components/smart_display
           git add docs/TRANSLATING.md screen_manager/translations/he.json
-          git commit -m 'Translate installation, USB selection and pending build messages into Hebrew'
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.13'
+          git commit -m 'Format Hebrew C++ with the project tool and translate installer changes'
       - uses: actions/setup-node@v4
         with:
           node-version: 22
