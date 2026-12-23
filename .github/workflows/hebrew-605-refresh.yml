@@ -22,30 +22,142 @@ jobs:
           ref: 06b1172318cad231c58805939d0e987ae1b2497c
           fetch-depth: 0
           persist-credentials: false
-      - name: Merge pinned dev and rebuild only generated conflicts
+      - name: Reconcile reviewed source conflicts on pinned revisions
         shell: bash
         run: |
           set -euo pipefail
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git fetch --no-tags https://github.com/MaxGramser/homeassistant_espscreen.git refs/heads/dev
-          test "$(git rev-parse FETCH_HEAD)" = "$BASE"
+          git merge-base --is-ancestor "$BASE" FETCH_HEAD
           test "$(git rev-parse origin/$TARGET)" = "$BEFORE"
           git merge --no-commit --no-ff "$BASE" || test -f .git/MERGE_HEAD
           git diff --name-only --diff-filter=U > "$RUNNER_TEMP/conflicts"
           cat "$RUNNER_TEMP/conflicts"
-          git diff --name-only --diff-filter=U | grep -Ev '^(screen_manager/app/static/|web/src/wasm/|web/wasm/generated/)' | while read -r file; do
-            echo "FILE=$file"
-            sed -n '/^<<<<<<< /,/^>>>>>>> /p' "$file" | sed -E 's/^>>>>>>> .*/END/;s/^<<<<<<< .*/START/;s/^ +//'
-          done
+          git rm -rfq -- screen_manager/app/static web/src/wasm/firmware_preview{,_lite}.{js,wasm} web/src/wasm/renderer.json web/wasm/generated/firmware_renderer_manifest.h
+          git restore --source="$BASE" --staged --worktree -- screen_manager/app/static web/src/wasm/firmware_preview{,_lite}.{js,wasm} web/src/wasm/renderer.json web/wasm/generated/firmware_renderer_manifest.h
           python - <<'PY'
-          import json,subprocess
-          def flat(x,p=''):
-              if isinstance(x,dict):
-                  for k,v in x.items():yield from flat(v,p+'.'+k)
-              else:yield p,x
-          def read(ref):return dict(flat(json.loads(subprocess.check_output(['git','show',ref+':screen_manager/translations/en.json']))))
-          a,b=map(read,['HEAD','MERGE_HEAD'])
-          for k in a.keys()|b.keys():
-              if a.get(k)!=b.get(k):print('LANG',k,b.get(k))
+          from pathlib import Path
+          import json, subprocess, re, os
+          root=Path('components/smart_display')
+          choices={'detail_bar.h':'BR','detail_lvgl.h':'R','effects_page.h':'RR','keyboard_lvgl.h':'R','module_text_edit.cpp':'L','module_text_edit.h':'LLL','page_header.h':'B','settings_screen.h':'R','Sidebar.vue':'R'}
+          def replace(s,a,b):
+              assert s.count(a)==1,a
+              return s.replace(a,b)
+          for name,sides in choices.items():
+              p=(Path('web/src/components') if name=='Sidebar.vue' else root)/name
+              directions=list(sides)
+              def choose(m):
+                  l,r=m.groups()
+                  return {'L':l,'R':r,'B':l+r}[directions.pop(0)]
+              s=re.sub(r'^<<<<<<< HEAD\n(.*?)^=======\n(.*?)^>>>>>>> [^\n]*\n',choose,p.read_text(),flags=re.M|re.S)
+              assert not directions and '<<<<<<<' not in s,name
+              if name=='effects_page.h':
+                  s,n=re.subn(r'if \(row.value && row_text\(current\) != lv_label_get_text\(row.value\)\)\s*lv_label_set_text\(row.value, row_text\(current\).c_str\(\)\);','if (row.value) screen_text_direction::label(row.value, row_text(current));',s)
+                  assert n==1
+              if name=='keyboard_lvgl.h':
+                  s=replace(s,'keys(layout_of(k->spec_))','keys(active_layout(k->spec_, *k->entry_))')
+              if name=='Sidebar.vue':
+                  s=replace(s,'import { t } from "../i18n";','import { editorDir, t } from "../i18n";\nimport { paneWidth, paneWidthDelta } from "../model/editor-direction";')
+              p.write_text(s)
+          p=root/'keyboard.h'
+          s=subprocess.check_output(['git','show',os.environ['BASE']+':'+str(p)], text=True)
+          for a,b in [["#include <cstring>","#include <cstring>\n#include <functional>"],["const char *to_digits, *to_signs, *to_letters;","const char *to_digits, *to_signs, *to_letters;\n  bool bilingual = false;"],["// The layouts the screens have,","// Hebrew, with all five final forms as their own keys. Compact rows fit the existing keyboard's ten-key grid.\n// There is no case in Hebrew; the same table serves both shift states. The language key returns to QWERTY.\ninline const Layout &hebrew() {\n  static const char *const LETTERS[27] = {\"ק\", \"ר\", \"א\", \"ט\", \"ו\", \"ן\", \"ם\", \"פ\", \"ץ\", \"ף\",\n                                          \"ש\", \"ד\", \"ג\", \"כ\", \"ע\", \"י\", \"ח\", \"ל\", \"ך\", \"ת\",\n                                          \"ז\", \"ס\", \"ב\", \"ה\", \"נ\", \"מ\", \"צ\"};\n  static const char *const DIGITS[27] = {\"1\", \"2\", \"3\", \"4\", \"5\", \"6\", \"7\", \"8\", \"9\", \"0\",\n                                         \"-\", \"/\", \":\", \";\", \"(\", \")\", \"₪\", \"&\", \"@\", \"€\",\n                                         \".\", \",\", \"?\", \"!\", \"'\", \"\\\"\", \"+\"};\n  static const char *const SIGNS[27] = {\"[\", \"]\", \"{\", \"}\", \"#\", \"%\", \"^\", \"*\", \"=\", \"_\",\n                                        \"\\\\\", \"|\", \"~\", \"<\", \">\", \"$\", \"£\", \"¥\", \"·\", \"°\",\n                                        \".\", \",\", \"?\", \"!\", \"׳\", \"״\", \"…\"};\n  static const Layout LAYOUT{\"hebrew\", {10, 10, 7}, LETTERS, LETTERS, DIGITS, SIGNS, nullptr, 0,\n                             \"123\", \"#+=\", \"אבג\", true};\n  return LAYOUT;\n}\n// The layouts the screens have,"],["if (name == qwerty().name)","if (name == hebrew().name) return &hebrew();\n  if (name == qwerty().name)"],["K_SIGNS = -6;","K_SIGNS = -6, K_LANGUAGE = -7;"],["  int accents = -1;","  bool latin = false;\n  int accents = -1;"],["inline const char *const *page_keys","inline const Layout &active_layout(const Spec &k, const Entry &e) {\n  const Layout &base = layout_of(k);\n  return base.bilingual && e.latin ? qwerty() : base;\n}\n\ninline const char *const *page_keys"],["const Layout &l = layout_of(k);","if (key == K_LANGUAGE && layout_of(k).bilingual) {\n    e.latin = !e.latin;\n    e.page = 0;\n    e.shift = e.text.empty();\n    e.accents = -1;\n    return;\n  }\n  const Layout &l = active_layout(k, e);"],["accents_of(layout_of(k),","accents_of(active_layout(k, e),"],["struct Place {","// Coordinates of the insertion boundaries, in logical character order, measured from the same origin as the ink.\n// The painter can supply its BiDi mapping; a plain native plan or a non-BiDi screen keeps the old LTR measurement.\nusing CaretMap = std::function<std::vector<int>(cc::Face, const std::string &)>;\ninline std::vector<int> caret_positions(cc::Face f, const std::string &s, const CaretMap &map = {}) {\n  if (map) {\n    auto positions = map(f, s);\n    if (positions.size() == characters(s) + 1) return positions;\n  }\n  return {};  // non-BiDi: keep the original prefix measurement, without a per-character allocation\n}\ninline int caret_x(const cc::Measure &m, cc::Face f, const std::string &s, size_t index, const std::vector<int> &positions) {\n  if (index < positions.size()) return positions[index];\n  return index ? m.width(f, s.substr(0, after_chars(s, index))) : 0;\n}\n\nstruct Place {"],["const Layout &lay = layout_of(k);","const CaretMap &map;\n  const Layout &lay = active_layout(k, e);"],["const std::string lead = shown.substr(0, after_chars(shown, before > hidden ? before - hidden : 0));","const auto positions = caret_positions(cc::CONTROL, shown, map);\n    const size_t visible = before > hidden ? before - hidden : 0;"],["(lead.empty() ? 0 : m.width(cc::CONTROL, lead))","caret_x(m, cc::CONTROL, shown, visible, positions)"],["if (e.page) key(a.left,","if (!e.page && lay.bilingual) key(a.left, 2, side, lay.to_signs, K_SIGNS, {false, special});\n    else if (e.page) key(a.left,"],["key(a.left + wide + g, 3, a.inner - 2 * wide - 2 * g, \"\", K_SPACE, {});","int space = a.left + wide + g;\n    if (layout_of(k).bilingual) {\n      key(space, 3, wide, e.latin ? \"אבג\" : \"ABC\", K_LANGUAGE, {false, special});\n      space += wide + g;\n    }\n    key(space, 3, a.right() - wide - g - space, \"\", K_SPACE, {});"],["int top, const Entry &e, const Spec &k) {","int top, const Entry &e, const Spec &k,\n                  const CaretMap &map = {}) {"],["Drawer d{s, m, a, e, k};","Drawer d{s, m, a, e, k, map};"]]:
+              s=replace(s,a,b)
+          p.write_text(s)
+          p=root/'kit.cpp'
+          s=replace(p.read_text(),'#include "kit.h"','#include "kit.h"\n#include "screen_text_direction.h"')
+          a='auto *l = letters(parent, text.c_str(), props.font, props.ink);'
+          p.write_text(replace(s,a,a+'\n  screen_text_direction::label(l, text);'))
           PY
+          git add components/smart_display web/src/components/Sidebar.vue
+          test -z "$(git ls-files -u)"
+          git diff --cached --check
+          git commit -m 'Integrate dev keyboard and kit changes while retaining Hebrew input and caret mapping'
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          p=Path('screen_manager/translations/he.json')
+          data=json.loads(p.read_text())
+          for path,value in json.loads(r'''{"editor.webflash.only_usb":"המסך לא ברשימה? הדפדפן מציג כעת רק יציאות USB.","editor.installer.flow.resume_later":"מאוחר יותר","screen.tile.confirmed":null,"editor.installer.flow.keep_open_title":"יש להשאיר את Tessera פתוחה","editor.installer.choice_hint.PANEL":"ברוב המקרים יש לבחור ב־GX. מאז יולי 2025 חברת Seeed משתמשת בו. יש לבחור ב־DX רק אם המסך אינו מגיב למגע עם GX.","editor.sidebar.pending.resume":"המשך התקנה","editor.installer.flow.keep_open":"אפשר להמשיך לעבוד ב־Tessera בזמן ההתקנה. סגירת הלשונית, מעבר ליישום אחר ב־Home Assistant או העברת המחשב למצב שינה יעצרו את ההתקנה. יש להשאיר גם את כבל ה־USB מחובר.","editor.webflash.every_port":"הצגת כל היציאות","editor.sidebar.pending.broken_off":"עדיין לא הותקן על המסך.","editor.sidebar.pending.stopped":"ההתקנה נעצרה.","editor.installer.flow.stopped":"ההתקנה של {name} נעצרה.","editor.installer.flow.back_to":"חזרה להתקנה","editor.installer.flow.resume_lead":"מה שכבר נבנה נשמר. יש לחבר את המסך למחשב הזה בכבל USB ולהמשיך.","editor.installer.flow.goes_on":"ההתקנה של {name} ממשיכה ברקע. יש להשאיר את Tessera פתוחה.","editor.installer.flow.lead.build_browser":"התהליך נמשך בדרך כלל 5 עד 20 דקות. בפעם הראשונה הוא נמשך זמן רב יותר. יש להשאיר את Tessera פתוחה כדי שתתקין את התוכנה על המסך ברגע שתהיה מוכנה.","editor.installer.flow.resume_title":"ההתקנה של {name} עדיין לא הסתיימה","screen.tile.no_answer":null,"screen.tile.no_response":"אין תגובה","editor.installer.flow.resume_go":"חיבור והמשך"}''').items():
+              dest=data
+              *parts,key=path.split('.')
+              for part in parts: dest=dest.setdefault(part,{})
+              if value is None: del dest[key]
+              else: dest[key]=value
+          p.write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n')
+          p=Path('docs/TRANSLATING.md')
+          p.write_text(p.read_text().rstrip()+'\n\nHebrew uses the shared kit::words label path and keeps a separate Latin layout on the bilingual keyboard. Check mixed-direction caret movement when changing either layout.\n')
+          PY
+          git add docs/TRANSLATING.md screen_manager/translations/he.json
+          git commit -m 'Translate installation, USB selection and pending build messages into Hebrew'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check translations and install build dependencies
+        run: |
+          version=$(sed -n 's|^FROM ghcr.io/esphome/esphome:\([0-9][0-9.]*\).*|\1|p' screen_manager/Dockerfile)
+          test -n "$version"
+          python -m pip install 'aiohttp>=3.12,<4' PyYAML Pillow fonttools jinja2 noiseprotocol "esphome==$version"
+          python tools/i18n.py check > "$RUNNER_TEMP/translations.log" || { tail -80 "$RUNNER_TEMP/translations.log"; exit 1; }
+          tail -1 "$RUNNER_TEMP/translations.log"
+          python tools/i18n.py header --check
+          python tools/i18n.py lint
+      - uses: ./.github/actions/apt-install
+        with: { command: 'sdl2-config --version', packages: libsdl2-dev }
+      - name: Rebuild and test both firmware previews
+        run: |
+          sdk=$(awk '/^  EMSDK_VERSION:/{gsub(/"/,"",$2);print $2}' .github/workflows/preview.yml)
+          test -n "$sdk"
+          git clone --depth 1 https://github.com/emscripten-core/emsdk.git ~/emsdk
+          ~/emsdk/emsdk install "$sdk"
+          ~/emsdk/emsdk activate "$sdk"
+          source ~/emsdk/emsdk_env.sh
+          export PREVIEW_CACHE="$RUNNER_TEMP/preview-cache"
+          sh web/wasm/build.sh
+          sh web/wasm/test.sh
+          python web/wasm/generate_renderer_manifest.py --check
+          (cd web && npm ci --no-audit --no-fund && npm run build)
+          git add -A -- web/src/wasm web/wasm/generated screen_manager/app/static
+          git commit -m 'Rebuild the firmware previews and editor for the integrated Hebrew source'
+      - name: Run the repository checks
+        run: |
+          CHECK_BASE="$BASE" CHECK_BRANCH=dev bash tools/check.sh
+          git diff --exit-code HEAD
+          git bundle create "$RUNNER_TEMP/checked.bundle" HEAD ^"$BEFORE" ^"$BASE"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: checked-hebrew-605
+          path: ${{ runner.temp }}/checked.bundle
+          retention-days: 7
+  update-pr:
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 06b1172318cad231c58805939d0e987ae1b2497c
+          fetch-depth: 0
+      - uses: actions/download-artifact@v4
+        with:
+          name: checked-hebrew-605
+          path: ${{ runner.temp }}
+      - name: Fast-forward only the tested contribution on the fork
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse origin/$TARGET)" = "$BEFORE"
+          git fetch --no-tags https://github.com/MaxGramser/homeassistant_espscreen.git refs/heads/dev
+          git merge-base --is-ancestor "$BASE" FETCH_HEAD
+          git bundle verify "$RUNNER_TEMP/checked.bundle"
+          git fetch "$RUNNER_TEMP/checked.bundle" HEAD
+          new=$(git rev-parse FETCH_HEAD)
+          test "$(git rev-parse "$new~3")" = "$BEFORE"
+          test "$(git rev-parse "$new~2^2")" = "$BASE"
+          git diff --exit-code "$BASE" "$new" -- .github/workflows
+          git push origin "$new:refs/heads/$TARGET"
