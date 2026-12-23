@@ -92,21 +92,34 @@ jobs:
           p=Path('docs/TRANSLATING.md')
           p.write_text(p.read_text().rstrip()+'\n\nHebrew uses the shared kit::words label path and keeps a separate Latin layout on the bilingual keyboard. Check mixed-direction caret movement when changing either layout.\n')
           PY
+          python - <<'PY'
+          from pathlib import Path
+          def replace(s,a,b):
+              assert s.count(a)==1,a
+              return s.replace(a,b)
+          # Use a Unicode character literal for the scalar limit, keeping the decoder's range unchanged.
+          p=Path('components/smart_display/screen_text_runs.h')
+          s=replace(p.read_text(), 'c > 0x10FFFF', r"c > U'\U0010FFFF'")
+          p.write_text(s)
+          # Supply direction at the application entry point, so all routes and portalled Reka controls inherit it.
+          p=Path('web/src/App.vue')
+          s=p.read_text()
+          for a,b in [('import { editorDir, t } from "./i18n";', 'import { t } from "./i18n";'), ('import { ConfigProvider } from "reka-ui";\n',''), ('  <ConfigProvider :dir="editorDir()">\n',''), ('  </ConfigProvider>\n','')]:
+              s=replace(s,a,b)
+          p.write_text(s)
+          p=Path('web/src/main.ts')
+          s=p.read_text()
+          for a,b in [('import { createApp } from "vue";', 'import { createApp, h } from "vue";\nimport { ConfigProvider } from "reka-ui";'), ('import { i18n, setEditorLanguage } from "./i18n";', 'import { editorDir, i18n, setEditorLanguage } from "./i18n";'), ('const app = createApp(App)', 'const root = { render: () => h(ConfigProvider, { dir: editorDir() }, { default: () => h(App) }) };\n  const app = createApp(root)')]:
+              s=replace(s,a,b)
+          p.write_text(s)
+          PY
           python -m pip install 'clang-format==21.1.2'
           python tools/format_cpp.py
           python tools/format_cpp.py --check
           git add -u -- components/smart_display
-          python - <<'PY'
-          from pathlib import Path
-          test=Path('web/tests/webflash.spec.ts')
-          s=test.read_text()
-          marker='stubs: { InstallerView: false, KeepAlive: false,'
-          assert s.count(marker)==1 and '<ConfigProvider' in Path('web/src/App.vue').read_text()
-          test.write_text(s.replace(marker, 'stubs: { ConfigProvider: false, InstallerView: false, KeepAlive: false,'))
-          PY
-          git add web/tests/webflash.spec.ts
-          git add docs/TRANSLATING.md screen_manager/translations/he.json
-          git commit -m 'Format Hebrew C++ with the project tool and translate installer changes'
+          git add docs/TRANSLATING.md screen_manager/translations/he.json web/src/App.vue web/src/main.ts
+          git diff --cached --exit-code "$BASE" -- tests/test_theme.py web/tests/webflash.spec.ts
+          git commit -m 'Use Unicode literals and provide editor direction at application bootstrap'
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -139,6 +152,7 @@ jobs:
           git commit -m 'Rebuild the firmware previews and editor for the integrated Hebrew source'
       - name: Run the repository checks
         run: |
+          git diff --exit-code "$BASE" HEAD -- tests/test_theme.py web/tests/webflash.spec.ts
           CHECK_BASE="$BASE" CHECK_BRANCH=dev bash tools/check.sh
           git diff --exit-code HEAD
           git bundle create "$RUNNER_TEMP/checked.bundle" HEAD ^"$BEFORE" ^"$BASE"
