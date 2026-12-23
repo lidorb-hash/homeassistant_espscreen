@@ -101,6 +101,12 @@ jobs:
           p=Path('components/smart_display/screen_text_runs.h')
           s=replace(p.read_text(), 'c > 0x10FFFF', r"c > U'\U0010FFFF'")
           p.write_text(s)
+          # Remove the older proposal's now-obsolete color-audit exception; restore the exact upstream test.
+          import os, subprocess
+          p=Path('tests/test_theme.py')
+          s=replace(p.read_text(), "    'screen_text_runs.h': ('(count == 3 && c < 0x10000) || c > 0x10FFFF || (c >= 0xD800 && c <= 0xDFFF))',),  # Unicode scalar validity, not colour\n", '')
+          assert s.encode()==subprocess.check_output(['git','show',os.environ['BASE']+':'+str(p)])
+          p.write_text(s)
           # Supply direction at the application entry point, so all routes and portalled Reka controls inherit it.
           p=Path('web/src/App.vue')
           s=p.read_text()
@@ -117,7 +123,7 @@ jobs:
           python tools/format_cpp.py
           python tools/format_cpp.py --check
           git add -u -- components/smart_display
-          git add docs/TRANSLATING.md screen_manager/translations/he.json web/src/App.vue web/src/main.ts
+          git add docs/TRANSLATING.md screen_manager/translations/he.json web/src/App.vue web/src/main.ts tests/test_theme.py
           git diff --cached --exit-code "$BASE" -- tests/test_theme.py web/tests/webflash.spec.ts
           git commit -m 'Use Unicode literals and provide editor direction at application bootstrap'
       - uses: actions/setup-node@v4
