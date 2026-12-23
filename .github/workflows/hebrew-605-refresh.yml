@@ -7,8 +7,8 @@ permissions:
   contents: read
 env:
   TARGET: hebrew-upstream-integration
-  BEFORE: e9c18c617e6727bf9a59e46734185d4c4bd9fcbb
-  BASE: c6a083dc7d0179d6b3c00eba381c775a5b2646b4
+  BEFORE: 06b1172318cad231c58805939d0e987ae1b2497c
+  BASE: c76a0d65aa767e0c80639afc09b2b6ea81b0e36e
   PYTHON: python
   CXX: clang++
 jobs:
@@ -19,7 +19,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: e9c18c617e6727bf9a59e46734185d4c4bd9fcbb
+          ref: 06b1172318cad231c58805939d0e987ae1b2497c
           fetch-depth: 0
           persist-credentials: false
       - name: Merge pinned dev and rebuild only generated conflicts
@@ -34,204 +34,18 @@ jobs:
           git merge --no-commit --no-ff "$BASE" || test -f .git/MERGE_HEAD
           git diff --name-only --diff-filter=U > "$RUNNER_TEMP/conflicts"
           cat "$RUNNER_TEMP/conflicts"
-          if grep -Ev '^(screen_manager/app/static/|web/src/wasm/|web/wasm/generated/)' "$RUNNER_TEMP/conflicts"; then exit 1; fi
-          git rm -rfq -- screen_manager/app/static web/src/wasm web/wasm/generated
-          git restore --source="$BASE" --staged --worktree -- screen_manager/app/static web/src/wasm web/wasm/generated
-          test -z "$(git ls-files -u)"
-          git commit -m 'Merge dev c6a083d into the Hebrew contribution before rebuilding the preview'
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.13'
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - name: Review Hebrew firmware and local configuration wording
-        shell: python
-        run: |
-          import json, pathlib, re
-          p = pathlib.Path('screen_manager/translations/he.json')
-          s = p.read_text()
-          changes = {
-              'דריסת YAML נשמרה.': 'הגדרות ה־YAML המקומיות נשמרו.',
-              'דריסת YAML': 'הגדרות YAML מקומיות',
-              'מתקדם · דריסה מקומית': 'מתקדם · הגדרות מקומיות',
-              'YAML דריסה מקומית': 'הגדרות YAML מקומיות',
-              'שמירת דריסה': 'שמירת ההגדרות המקומיות',
-              'נשמר. הדריסה נשמרת במהלך עדכוני קושחה.': 'ההגדרות המקומיות נשמרו ויישמרו גם בעדכוני קושחה.',
-              'לנקות את הדריסה המקומית?': 'לנקות את ההגדרות המקומיות?',
-              'הדריסה תהיה ריקה לאחר השמירה.': 'השמירה תמחק את תוכן ההגדרות המקומיות.',
-              'ניקוי דריסה': 'ניקוי ההגדרות המקומיות',
-              'דריסת הרזולוציה או רשת האריחים': 'התאמה ידנית של הרזולוציה או רשת האריחים',
-              'כבר קיימת דריסה מקומית לשם זה. יש לשחזר או להסיר אותה': 'כבר קיים קובץ הגדרות מקומיות בשם זה. יש לשחזר או להסיר אותו',
-              'הדריסה המקומית היא קישור סימבולי.': 'קובץ ההגדרות המקומיות הוא קישור סימבולי.',
-              'לפני הוספת דריסה.': 'לפני הוספת הגדרות מקומיות.',
-              'נתוני דריסה לא תקינים.': 'ההגדרות המקומיות אינן תקינות.',
-              'הדריסה גדולה מדי. עליה להיות קטנה מ-12 KB.': 'קובץ ההגדרות המקומיות גדול מדי. גודלו חייב להיות קטן מ-12 KB.',
-              'הדריסה חייבת להכיל': 'קובץ ההגדרות המקומיות חייב להכיל',
-              'וההגדרה גוברת על הדריסה.': 'והגדרה זו קודמת להגדרות המקומיות.',
-              'ה-YAML של הדריסה': 'קובץ ההגדרות המקומיות',
-              'ליומן המלא יש לעיין בקושחה ו-USB.': 'היומן המלא זמין במסך קושחה ו-USB.',
-              'התקנה ל-"': 'יעד ההתקנה"',
-              'עדיין אין מסך מחובר לשם': 'עדיין אין מסך מחובר ליציאה זו',
-              'היומן של כל בנייה נשאר כאן, גם אחרי אתחול היישום. 40 היומנים האחרונים נשמרים.': '40 יומני הבנייה האחרונים נשמרים כאן גם אחרי הפעלה מחדש של היישום.',
-              'הפעולה {check} מבצעת אימות בלבד, הפעולה {build} מהדרת, והפעולה {install} מתקינה את הקושחה במסך.': 'האפשרות {check} בודקת את ההגדרות בלבד. בחירה באפשרות {build} יוצרת קובץ קושחה ללא התקנה. האפשרות {install} בונה את הקושחה ומתקינה אותה במסך.',
-          }
-          for a,b in changes.items():
-              assert a in s, a
-              s=s.replace(a,b)
-          assert json.loads(s)['_meta']['checked'] is False
-          data=json.loads(s)
-          additions={
-            "screen.zoom.people": "משתתפים בפגישה",
-            "screen.zoom.everyone": "כולם",
-            "screen.zoom.speaker": "דובר",
-            "screen.zoom.mute_all": "השתקת כולם",
-            "screen.zoom.waits": "בקשת הצטרפות",
-            "screen.zoom.hand": "יד מורמת",
-            "screen.zoom.speaks": "מדבר",
-            "screen.zoom.pinned": "מוצמד",
-            "screen.zoom.asked": "בקשה לביטול ההשתקה",
-            "screen.zoom.host": "מארח",
-            "screen.zoom.nobody": "עדיין אין משתתפים נוספים",
-            "screen.zoom.options": "אפשרויות",
-            "screen.zoom.sound": "שמע",
-            "addon.screen.zoom.now": "עכשיו",
-            "addon.screen.zoom.none": "אין פגישה",
-            "addon.signals.zoom.summary": "אוטומציה מצרפת את המסך לפגישת Zoom. המיקרופון, השמע והמצלמה נשארים כבויים עד להפעלתם.",
-            "addon.signals.zoom.planned": "במועד המתוכנן",
-            "addon.signals.zoom.planned_hint": "גם אם איש עדיין לא הצטרף לפגישה",
-            "addon.signals.zoom.started": "כשהפגישה מתחילה בפועל",
-            "addon.signals.zoom.started_hint": "בתוך כחצי דקה מהצטרפות המשתתף הראשון",
-            "addon.signals.zoom.ended": "כשהפגישה מסתיימת",
-            "addon.signals.zoom.ended_hint": "בתוך כחצי דקה מעזיבת המשתתף האחרון",
-            "addon.signals.zoom.title": "כותרת",
-            "addon.signals.zoom.meeting": "פגישה",
-            "addon.signals.zoom.meeting_hint": "מספר הפגישה, או next לבחירת הפגישה הבאה ברשימה",
-            "addon.signals.zoom.start": "המועד המתוכנן",
-            "addon.signals.zoom.join": "הצטרפות לפגישה",
-            "addon.signals.zoom.join_hint": "המסך מתעורר ומצטרף לפגישה.",
-            "addon.signals.zoom.microphone": "מיקרופון",
-            "addon.signals.zoom.speaker": "שמע",
-            "addon.signals.zoom.camera": "מצלמה",
-            "addon.signals.zoom.leave": "יציאה מהפגישה",
-            "addon.signals.zoom.leave_hint": "הפגישה נמשכת עבור שאר המשתתפים",
-            "editor.tile.call.who_hint_zoom": "האריח מציג את שם הפגישה ואת המועד שלה. לחיצה עליו מצרפת אותך לפגישה.",
-            "editor.tile.call.next_zoom": "פגישת Zoom הבאה",
-            "editor.plugins.adds.tells": "יכול להפעיל אוטומציה: {name}",
-            "editor.plugins.adds.does": "פעולה שאוטומציה יכולה לבקש: {name}",
-            "editor.events.wizard.kind.signal": "האוטומציה תופעל בכל פעם שזה יקרה.",
-            "editor.signals.create": "יצירת אוטומציה",
-            "editor.signals.title": "אוטומציה חדשה: {name}",
-            "editor.signals.description": "האוטומציה נוצרה במסך האירועים של Tessera: {name}.",
-            "editor.signals.steps.when.title": "מתי?",
-            "editor.signals.steps.when.help": "מה מפעיל את האוטומציה.",
-            "editor.signals.steps.only.title": "רק כשמשהו פועל?",
-            "editor.signals.steps.only.help": "למשל כשהתאורה בסטודיו דולקת. אפשר לדלג על השלב הזה או להוסיף תנאים בהמשך ב-Home Assistant.",
-            "editor.signals.steps.what.title": "מה יקרה?",
-            "editor.signals.steps.what.help": "מה המסך יעשה כשהאוטומציה תופעל.",
-            "editor.signals.steps.screen.title": "באיזה מסך?",
-            "editor.signals.steps.screen.help": "ברשימה מופיעים רק מסכים שתומכים בפעולה זו.",
-            "editor.signals.steps.with.title": "איך?",
-            "editor.signals.steps.with.help": "מה שלא יופעל כאן יישאר כבוי.",
-            "editor.signals.contains": "רק אם השדה „{field}” מכיל את הטקסט הבא",
-            "editor.signals.contains_hint": "להפעלה בכל פעם יש להשאיר את השדה ריק. אין הבדל בין אותיות גדולות לקטנות.",
-            "editor.signals.pick_only": "בחירת תאורה, מתג או חיישן",
-            "editor.signals.only": "רק כשהרכיב הזה פועל",
-            "editor.signals.nothing": "ללא",
-            "editor.signals.no_screen": "כרגע אין מסך שיכול לבצע את הפעולה. המסך צריך להיות מחובר לרשת ולהריץ את הקושחה העדכנית ביותר.",
-            "editor.signals.tells": "מה נשלח ל-Home Assistant",
-            "editor.signals.tells_hint": "כדי להפעיל אוטומציה משלך, יש להוסיף טריגר ב-Home Assistant, לבחור בתפריט שלו בעריכה ב-YAML ולהדביק את הקוד הזה."
-          }
-          for path,value in additions.items():
-              dest=data
-              *parts,key=path.split('.')
-              for part in parts:
-                  dest=dest.setdefault(part,{})
-              assert key not in dest
-              dest[key]=value
-          s=json.dumps(data,ensure_ascii=False,indent=2)+'\n'
-          p.write_text(s)
-          p=pathlib.Path('docs/TRANSLATING.md')
-          s=p.read_text().replace('Arabic, Hebrew, Persian, Thai, Hindi','Arabic, Persian, Thai, Hindi')
-          start=s.index('Hebrew is not yet an enabled language.')
-          end=s.index('\n',s.index('[Hebrew text on the screens]',start))
-          p.write_text(s[:start]+'Hebrew is available in \x60screen_manager/translations/he.json\x60. The firmware installation and local YAML settings received a focused wording review. Keep \x60checked\x60 false until a Hebrew speaker has reviewed the entire locale.'+s[end:])
-      - name: Check translations and install build dependencies
-        run: |
-          version=$(sed -n 's|^FROM ghcr.io/esphome/esphome:\([0-9][0-9.]*\).*|\1|p' screen_manager/Dockerfile)
-          test -n "$version"
-          python -m pip install 'aiohttp>=3.12,<4' PyYAML Pillow fonttools jinja2 noiseprotocol "esphome==$version"
-          python tools/i18n.py check > "$RUNNER_TEMP/translations.log" || { tail -80 "$RUNNER_TEMP/translations.log"; exit 1; }
-          tail -1 "$RUNNER_TEMP/translations.log"
-          python tools/i18n.py header --check
-          python tools/i18n.py lint
-          python tools/generate_board_shapes.py
+          git diff --name-only --diff-filter=U | grep -Ev '^(screen_manager/app/static/|web/src/wasm/|web/wasm/generated/)' | while read -r file; do
+            echo "FILE=$file"
+            sed -n '/^<<<<<<< /,/^>>>>>>> /p' "$file" | sed -E 's/^>>>>>>> .*/END/;s/^<<<<<<< .*/START/;s/^ +//'
+          done
           python - <<'PY'
-          from pathlib import Path
-          p=Path('docs/PAGES.md')
-          s=p.read_text()
-          before='the address of the Alerts page before Events, opens `#/events/alerts`.'
-          if before in s:
-              p.write_text(s.replace(before, 'the address of the Alerts page before Events, opens the Alerts section of Events.'))
+          import json,subprocess
+          def flat(x,p=''):
+              if isinstance(x,dict):
+                  for k,v in x.items():yield from flat(v,p+'.'+k)
+              else:yield p,x
+          def read(ref):return dict(flat(json.loads(subprocess.check_output(['git','show',ref+':screen_manager/translations/en.json']))))
+          a,b=map(read,['HEAD','MERGE_HEAD'])
+          for k in a.keys()|b.keys():
+              if a.get(k)!=b.get(k):print('LANG',k,b.get(k))
           PY
-          python -m unittest tests.test_editor_addresses tests.test_orientation.BoardShapes.test_boards_json_is_what_the_board_files_say tests.test_screen_icons.ScreenIconsTest.test_every_glyph_a_package_adds_is_known
-          git add docs/PAGES.md screen_manager/app/boards.json
-          git diff --cached --stat
-          git add docs/TRANSLATING.md screen_manager/translations/he.json
-          git diff --cached --check
-          git commit -m 'Refresh board metadata, clarify the Alerts redirect and translate the new Zoom and automation UI'
-      - uses: ./.github/actions/apt-install
-        with: { command: 'sdl2-config --version', packages: libsdl2-dev }
-      - name: Rebuild and test both firmware previews
-        run: |
-          sdk=$(awk '/^  EMSDK_VERSION:/{gsub(/"/,"",$2);print $2}' .github/workflows/preview.yml)
-          test -n "$sdk"
-          git clone --depth 1 https://github.com/emscripten-core/emsdk.git ~/emsdk
-          ~/emsdk/emsdk install "$sdk"
-          ~/emsdk/emsdk activate "$sdk"
-          source ~/emsdk/emsdk_env.sh
-          export PREVIEW_CACHE="$RUNNER_TEMP/preview-cache"
-          sh web/wasm/build.sh
-          sh web/wasm/test.sh
-          python web/wasm/generate_renderer_manifest.py --check
-          (cd web && npm ci --no-audit --no-fund && npm run build)
-          git add -A -- web/src/wasm web/wasm/generated screen_manager/app/static
-          git commit -m 'Rebuild the firmware previews and editor for the integrated Hebrew source'
-      - name: Run the repository checks
-        run: |
-          CHECK_BASE="$BASE" CHECK_BRANCH=dev bash tools/check.sh
-          git diff --exit-code HEAD
-          git bundle create "$RUNNER_TEMP/checked.bundle" HEAD ^"$BEFORE" ^"$BASE"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: checked-hebrew-605
-          path: ${{ runner.temp }}/checked.bundle
-          retention-days: 7
-  update-pr:
-    needs: verify
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: e9c18c617e6727bf9a59e46734185d4c4bd9fcbb
-          fetch-depth: 0
-      - uses: actions/download-artifact@v4
-        with:
-          name: checked-hebrew-605
-          path: ${{ runner.temp }}
-      - name: Fast-forward only the tested contribution on the fork
-        shell: bash
-        run: |
-          set -euo pipefail
-          test "$(git rev-parse origin/$TARGET)" = "$BEFORE"
-          git fetch --no-tags https://github.com/MaxGramser/homeassistant_espscreen.git refs/heads/dev
-          test "$(git rev-parse FETCH_HEAD)" = "$BASE"
-          git bundle verify "$RUNNER_TEMP/checked.bundle"
-          git fetch "$RUNNER_TEMP/checked.bundle" HEAD
-          new=$(git rev-parse FETCH_HEAD)
-          test "$(git rev-parse "$new~3")" = "$BEFORE"
-          test "$(git rev-parse "$new~2^2")" = "$BASE"
-          git diff --exit-code "$BASE" "$new" -- .github/workflows
-          git push origin "$new:refs/heads/$TARGET"
