@@ -1,0 +1,162 @@
+name: Hebrew PR 605 guarded sync
+on:
+  schedule:
+    - cron: '17 */6 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [.github/workflows/hebrew-605-sync.yml]
+permissions:
+  contents: read
+concurrency:
+  group: hebrew-605-sync
+  cancel-in-progress: false
+env:
+  TARGET: hebrew-upstream-integration
+  PYTHON: python
+  CXX: clang++
+jobs:
+  inspect:
+    if: github.repository == 'lidorb-hash/homeassistant_espscreen' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    outputs:
+      before: ${{ steps.pr.outputs.before }}
+      base: ${{ steps.pr.outputs.base }}
+    steps:
+      - id: pr
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api repos/MaxGramser/homeassistant_espscreen/pulls/605 > "$RUNNER_TEMP/pr.json"
+          review="$RUNNER_TEMP/pr.json"
+          jq -e '.base.ref=="dev" and .head.repo.full_name=="lidorb-hash/homeassistant_espscreen" and .head.ref=="hebrew-upstream-integration"' "$review"
+          if ! jq -e '.state=="open"' "$review"; then exit 0; fi
+          before=$(jq -r .head.sha "$review")
+          base=$(jq -r .base.sha "$review")
+          [[ $before =~ ^[0-9a-f]{40}$ && $base =~ ^[0-9a-f]{40}$ ]]
+          if [[ $before == 06b1172318cad231c58805939d0e987ae1b2497c ]]; then echo 'Pending pinned conflict review' >> "$GITHUB_STEP_SUMMARY"; exit 0; fi
+          count=$(gh api "repos/MaxGramser/homeassistant_espscreen/compare/$before...$base?per_page=1" --jq .ahead_by)
+          echo "Upstream commits pending: $count" >> "$GITHUB_STEP_SUMMARY"
+          if [[ $count == 0 ]]; then exit 0; fi
+          echo "before=$before" >> "$GITHUB_OUTPUT"
+          echo "base=$base" >> "$GITHUB_OUTPUT"
+  verify:
+    needs: inspect
+    if: needs.inspect.outputs.before != ''
+    env:
+      BEFORE: ${{ needs.inspect.outputs.before }}
+      BASE: ${{ needs.inspect.outputs.base }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.inspect.outputs.before }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Merge pinned dev and rebuild only generated conflicts
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git fetch --no-tags https://github.com/MaxGramser/homeassistant_espscreen.git refs/heads/dev
+          test "$(git rev-parse FETCH_HEAD)" = "$BASE"
+          test "$(git rev-parse origin/$TARGET)" = "$BEFORE"
+          git merge --no-commit --no-ff "$BASE" || test -f .git/MERGE_HEAD
+          git diff --name-only --diff-filter=U > "$RUNNER_TEMP/conflicts"
+          cat "$RUNNER_TEMP/conflicts"
+          if grep -Ev '^(screen_manager/app/static/(assets/[^/]+|drawer\.json|index\.html)|web/src/wasm/(firmware_preview(_lite)?\.(js|wasm)|renderer\.json)|web/wasm/generated/firmware_renderer_manifest\.h)$' "$RUNNER_TEMP/conflicts"; then
+            echo '::error::Source conflict requires review. PR branch unchanged.'
+            cat "$RUNNER_TEMP/conflicts" >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          ancestor=$(git merge-base "$BEFORE" "$BASE")
+          if ! git diff --quiet "$ancestor" "$BASE" -- screen_manager/translations/en.json .github/workflows; then
+            echo '::error::English text or workflows changed. Review before syncing.'
+            exit 1
+          fi
+          git rm -rfq -- screen_manager/app/static web/src/wasm/firmware_preview{,_lite}.{js,wasm} web/src/wasm/renderer.json web/wasm/generated/firmware_renderer_manifest.h
+          git restore --source="$BASE" --staged --worktree -- screen_manager/app/static web/src/wasm/firmware_preview{,_lite}.{js,wasm} web/src/wasm/renderer.json web/wasm/generated/firmware_renderer_manifest.h
+          test -z "$(git ls-files -u)"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check translations and install build dependencies
+        run: |
+          version=$(sed -n 's|^FROM ghcr.io/esphome/esphome:\([0-9][0-9.]*\).*|\1|p' screen_manager/Dockerfile)
+          test -n "$version"
+          python -m pip install 'aiohttp>=3.12,<4' PyYAML Pillow fonttools jinja2 noiseprotocol "esphome==$version"
+          python tools/i18n.py check > "$RUNNER_TEMP/translations.log" || { tail -80 "$RUNNER_TEMP/translations.log"; exit 1; }
+          tail -1 "$RUNNER_TEMP/translations.log"
+          python tools/i18n.py header --check
+          python tools/i18n.py lint
+      - uses: ./.github/actions/apt-install
+        with: { command: 'sdl2-config --version', packages: libsdl2-dev }
+      - name: Rebuild and test both firmware previews
+        run: |
+          sdk=$(awk '/^  EMSDK_VERSION:/{gsub(/"/,"",$2);print $2}' .github/workflows/preview.yml)
+          test -n "$sdk"
+          git clone --depth 1 https://github.com/emscripten-core/emsdk.git ~/emsdk
+          ~/emsdk/emsdk install "$sdk"
+          ~/emsdk/emsdk activate "$sdk"
+          source ~/emsdk/emsdk_env.sh
+          export PREVIEW_CACHE="$RUNNER_TEMP/preview-cache"
+          sh web/wasm/build.sh
+          sh web/wasm/test.sh
+          python web/wasm/generate_renderer_manifest.py --check
+          (cd web && npm ci --no-audit --no-fund && npm run build)
+          git add -A -- web/src/wasm web/wasm/generated screen_manager/app/static
+          git diff --cached --check "$BASE"
+          git commit -m "Merge dev $BASE and regenerate Hebrew previews"
+      - name: Run the repository checks
+        run: |
+          CHECK_BASE="$BASE" CHECK_BRANCH=dev bash tools/check.sh
+          git diff --exit-code HEAD
+          git bundle create "$RUNNER_TEMP/checked.bundle" HEAD ^"$BEFORE" ^"$BASE"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: checked-hebrew-605
+          path: ${{ runner.temp }}/checked.bundle
+          retention-days: 7
+  update-pr:
+    needs: [inspect, verify]
+    env:
+      BEFORE: ${{ needs.inspect.outputs.before }}
+      BASE: ${{ needs.inspect.outputs.base }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.inspect.outputs.before }}
+          fetch-depth: 0
+      - uses: actions/download-artifact@v4
+        with:
+          name: checked-hebrew-605
+          path: ${{ runner.temp }}
+      - name: Fast-forward only the tested contribution on the fork
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse origin/$TARGET)" = "$BEFORE"
+          git fetch --no-tags https://github.com/MaxGramser/homeassistant_espscreen.git refs/heads/dev
+          test "$(git rev-parse FETCH_HEAD)" = "$BASE"
+          git bundle verify "$RUNNER_TEMP/checked.bundle"
+          git fetch "$RUNNER_TEMP/checked.bundle" HEAD
+          new=$(git rev-parse FETCH_HEAD)
+          test "$(git rev-parse "$new^1")" = "$BEFORE"
+          test "$(git rev-parse "$new^2")" = "$BASE"
+          git diff --exit-code "$BASE" "$new" -- .github/workflows
+          gh api repos/MaxGramser/homeassistant_espscreen/pulls/605 > "$RUNNER_TEMP/pr.json"
+          review="$RUNNER_TEMP/pr.json"
+          jq -e '.base.ref=="dev" and .head.repo.full_name=="lidorb-hash/homeassistant_espscreen" and .head.ref=="hebrew-upstream-integration"' "$review"
+          jq -e --arg old "$BEFORE" --arg base "$BASE" '.state=="open" and .head.sha==$old and .base.sha==$base' "$review"
+          git push origin "$new:refs/heads/$TARGET"
