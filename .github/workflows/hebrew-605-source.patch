@@ -1689,17 +1689,16 @@ index 5a940f4d7ad029b3cf58394333d51ee002aa651c..588206dd17e0ffa9b5e329eb6666b9eb
    - file: "${FONT_DIR}/Roboto-400.ttf"
      id: large_setpoint
 diff --git a/screen_manager/CHANGELOG.md b/screen_manager/CHANGELOG.md
-index 52542499973d22e2fead7c586a004d79829d2427..9cc5d13a4f531b91f62c41c6a9d3146f1c3440ca 100644
+index c9f475d27d5247017943eef8c0c41c926370007b..01ee328d312c3b0001594e8b3f646deb4c256eb1 100644
 --- a/screen_manager/CHANGELOG.md
 +++ b/screen_manager/CHANGELOG.md
-@@ -6,6 +6,7 @@
- - **Every page has an icon by itself.** Tessera chooses it from the page's name, such as Kitchen or Bedroom, or from the tiles on it. Another one is one tap away in the editor, where you now see the Dock as your screen shows it, and change a page's name, its icon and whether the Dock shows it in one place.
- - **One choice for what stands at the bottom of your screen.** Page buttons, the Dock or nothing: you find the same choice under Navigation in Screen settings and when you click the bottom of a page in the editor, on small screens too. With Nothing your tiles take all the room, and on a screen with a Dock a swipe up still brings it. Navigation now also says **Back to Home automatically**, with the time under it.
- - **The settings beside your screen are calmer to read.** Everything you can set for a tile, a page, the top bar or the Dock now stands in cards with a clear title, with the name on the left and the value on the right. Explanations all have the same sign, and long values are no longer cut off. Updating the app is enough.
+@@ -1,3 +1,6 @@
++## Unreleased
 +- **Hebrew for the editor, the app and your screens.** Build the screen in Hebrew to show right-to-left names alongside numbers and English words. If you added Hebrew letters in a local font override, remove the duplicate letters before building.
- - **The console answers your finger at once.** A tap on a media player there showed nothing until the player had answered; the play key now turns into pause the moment you touch it, as it does everywhere else, also for a player that reports no volume. A lamp you switch on lights up straight away, and a robot vacuum says at once that it starts or goes back to its dock. When a device does not respond, or a lock asks you to tap again, the console now says so under the ring, also under a long name. Update your screens to get this.
- - **A quick click in the Preview always counts.** A very short click, as a tap on a trackpad can be, did nothing there.
- - **From a part of a screen's settings straight to another screen.** With Navigation or another part open, a click on another screen on the left brought you to the layout of the same screen. It now opens the screen you chose, also from a part of Storage.
++
+ ## 0.4.139 (firmware 0.87.0)
+ - **The quick start can bring the voice assistant and the tap sound along.** For the Guition 10.1 and the reTerminal D1001 there is now a second ready-made version with both in it, beside the Screen camera they already came with. In **New screen**, turn on the switch under **Quick start**: nothing is built at home, and you find both under Plugins afterwards, where you can take them off again. It is off until you turn it on.
+ - **Boards from other people, on the Plugins page.** Beside Plugins there is now a tab Boards, with screens Tessera does not support itself but someone else got working. You see a photo, what works and what doesn't, and who looks after it, and you set up a screen with one from there. In New screen they stand folded away under Tessera's own boards. The maker publishes the updates, and your screen says what changed. Tessera has not tested these boards. Do you have a screen that is not in the list? The board helper now also tells an AI how to share yours with everyone.
 diff --git a/screen_manager/app/board_kit/packages/core.yaml b/screen_manager/app/board_kit/packages/core.yaml
 index 686432d567ecb7600d139b7465aa494b5759dd21..04af732c912bdfb7deb8485035d5feffa44d552d 100644
 --- a/screen_manager/app/board_kit/packages/core.yaml
@@ -8802,6 +8801,28 @@ index 0000000000000000000000000000000000000000..c3c4e5b3bf85e1ab41b662a39f561cf0
 +  const std::string invalid("\xD7", 1);
 +  assert(mark_ltr_runs(invalid) == invalid);
 +}
+diff --git a/tests/test_settings_screen.cpp b/tests/test_settings_screen.cpp
+index 39dfcca774aab4b97bb9d15b7c1e206cc17af71e..ebfaea19500b7519edf6c6d2a4fb754c84615b84 100644
+--- a/tests/test_settings_screen.cpp
++++ b/tests/test_settings_screen.cpp
+@@ -111,7 +111,7 @@ int main() {
+     assert(!visible_row(night_page) && !visible_row(night_mode) && !visible_row(night_brightness) && !visible_row(also_on_standby));
+     assert(visible(pages[2]).rows.empty() && !offered(2));
+     // What it can still do stays: the brightness, the dark look, and every row of Navigation but that one.
+-    assert(visible_row(brightness) && visible_row(row_named(light, "Dark mode")) && visible_row(row_named(pages[3], "Back to Home")));
++    assert(visible_row(brightness) && visible_row(row_named(light, "Dark mode")) && visible_row(row_named(pages[3], "Back to Home automatically")));
+     // A board that can neither dim nor go dark shows neither the percentage nor the switch.
+     dimmable = false;
+     assert(!visible_row(standby) && !visible_row(standby_switch));
+@@ -179,7 +179,7 @@ int main() {
+   for (uint8_t i = 0; i < screen.count; ++i) assert(std::string(label_text(screen.rows[i])) != "Clock");
+   set("clock_24h", 0);
+   assert(screen_settings::current.clock_24h == 0);
+-  const Row &home = row_named(screen, "Back to Home");
++  const Row &home = row_named(screen, "Back to Home automatically");
+   home.write(0);
+   assert(auto_home == 0 && value_text(home) == "Off");
+   // Two rows say Rotation: the half turn of every board, and the quarter turns a square screen adds; one shows.
 diff --git a/tools/i18n.py b/tools/i18n.py
 index d956cea27cbdce5b3d77e173472d43062b270da1..f0461fac696d25da320bf9aed8ce66539d018885 100644
 --- a/tools/i18n.py

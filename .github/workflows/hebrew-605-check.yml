@@ -1,4 +1,4 @@
-name: Hebrew 605 on dev 34b644f
+name: Hebrew 605 on dev 28a2534
 on:
   push:
     branches: [hebrew-605-check-34b644f]
@@ -9,10 +9,10 @@ concurrency:
   group: hebrew-605-check-34b644f
   cancel-in-progress: false
 env:
-  BASE: 34b644fb61905a31cf53453fd4b43395c44c7f2b
+  BASE: 28a2534f255243cff2f945ee3901a41fdebae22f
   BEFORE: 06b1172318cad231c58805939d0e987ae1b2497c
-  SOURCE_TREE: dce61dc9158790e86f0316a199bdde06acfe6a93
-  SOURCE_SHA256: eccc107032992341c8ab62587e16fde11f69b3ca8c939745980c0eaac91c1ef1
+  SOURCE_TREE: cb1e028ea935a2f0f3b6d5ea1d6a510e9cf83a5a
+  SOURCE_SHA256: 99cf6c1e34ae0a464c6d10472c38f5ac994e01a50593983a06d75a2a94fc81ce
   TARGET: hebrew-upstream-integration
   PYTHON: python
   CXX: clang++
@@ -38,11 +38,14 @@ jobs:
           file=.github/workflows/hebrew-605-source.patch
           echo "$SOURCE_SHA256  $file" | sha256sum --check
           cp "$file" "$RUNNER_TEMP/source.patch"
+          git fetch --no-tags --depth=1 https://github.com/MaxGramser/homeassistant_espscreen.git "$BASE"
+          test "$(git rev-parse FETCH_HEAD)" = "$BASE"
           git switch --detach "$BASE"
           git apply --index "$RUNNER_TEMP/source.patch"
           test "$(git write-tree)" = "$SOURCE_TREE"
           git diff --cached --check "$BASE"
           git diff --cached --exit-code "$BASE" -- .github
+          git diff --exit-code "$GITHUB_SHA" "$BASE" -- .github/workflows/ci.yml .github/workflows/prebuilt.yml
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13'
@@ -73,11 +76,14 @@ jobs:
           file=.github/workflows/hebrew-605-source.patch
           echo "$SOURCE_SHA256  $file" | sha256sum --check
           cp "$file" "$RUNNER_TEMP/source.patch"
+          git fetch --no-tags --depth=1 https://github.com/MaxGramser/homeassistant_espscreen.git "$BASE"
+          test "$(git rev-parse FETCH_HEAD)" = "$BASE"
           git switch --detach "$BASE"
           git apply --index "$RUNNER_TEMP/source.patch"
           test "$(git write-tree)" = "$SOURCE_TREE"
           git diff --cached --check "$BASE"
           git diff --cached --exit-code "$BASE" -- .github
+          git diff --exit-code "$GITHUB_SHA" "$BASE" -- .github/workflows/ci.yml .github/workflows/prebuilt.yml
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13'
@@ -87,6 +93,8 @@ jobs:
       - name: Install the build tools and check the source
         run: |
           python -m pip install 'aiohttp>=3.12,<4' PyYAML Pillow fonttools jinja2 noiseprotocol esphome==2026.11.1 clang-format==21.1.2
+          clang++ -std=c++17 -Wall -Wextra -Werror -I. tests/test_settings_screen.cpp -o "$RUNNER_TEMP/setting"
+          "$RUNNER_TEMP/setting"
           python tools/format_cpp.py --check
           python tools/check_packages.py
           python tools/generate_board_shapes.py --check
@@ -143,7 +151,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ env.BASE }}
           persist-credentials: false
           fetch-depth: 0
       - uses: actions/download-artifact@v4
@@ -155,7 +162,11 @@ jobs:
           CHECKED_DIGEST: ${{ needs.verify.outputs.digest }}
           CHECKED_TREE: ${{ needs.verify.outputs.tree }}
         run: |
+          set -euo pipefail
           cd "$GITHUB_WORKSPACE"
+          git fetch --no-tags https://github.com/MaxGramser/homeassistant_espscreen.git refs/heads/dev
+          git merge-base --is-ancestor "$BASE" FETCH_HEAD
+          git switch --detach "$BASE"
           echo "$CHECKED_DIGEST  $RUNNER_TEMP/checked.patch" | sha256sum --check
           git apply --index "$RUNNER_TEMP/checked.patch"
           test "$(git write-tree)" = "$CHECKED_TREE"
@@ -186,7 +197,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ env.BASE }}
           fetch-depth: 0
       - uses: actions/download-artifact@v4
         with:
@@ -197,7 +207,11 @@ jobs:
           CHECKED_DIGEST: ${{ needs.verify.outputs.digest }}
           CHECKED_TREE: ${{ needs.verify.outputs.tree }}
         run: |
+          set -euo pipefail
           cd "$GITHUB_WORKSPACE"
+          git fetch --no-tags https://github.com/MaxGramser/homeassistant_espscreen.git refs/heads/dev
+          git merge-base --is-ancestor "$BASE" FETCH_HEAD
+          git switch --detach "$BASE"
           echo "$CHECKED_DIGEST  $RUNNER_TEMP/checked.patch" | sha256sum --check
           git apply --index "$RUNNER_TEMP/checked.patch"
           test "$(git write-tree)" = "$CHECKED_TREE"
@@ -212,8 +226,9 @@ jobs:
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           tree=$(git write-tree)
-          new=$(git commit-tree "$tree" -p "$BEFORE" -p "$BASE" -m "Sync Hebrew support with dev 34b644f, translate the Dock and community boards, and rebuild previews")
+          new=$(git commit-tree "$tree" -p "$BEFORE" -p "$BASE" -m "Sync Hebrew with dev 28a2534, update the automatic home test and rebuild previews")
           git diff --exit-code "$BASE" "$new" -- .github
+          git diff --exit-code "$BASE" "$new" -- screen_manager/config.yaml
           test "$(git rev-parse "$new^1")" = "$BEFORE"
           test "$(git rev-parse "$new^2")" = "$BASE"
           gh api repos/MaxGramser/homeassistant_espscreen/pulls/605 > "$RUNNER_TEMP/pr.json"
