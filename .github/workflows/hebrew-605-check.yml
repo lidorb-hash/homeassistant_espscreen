@@ -1,0 +1,247 @@
+name: Hebrew 605 on dev 34b644f
+on:
+  push:
+    branches: [hebrew-605-check-34b644f]
+    paths: [.github/workflows/hebrew-605-check.yml, .github/workflows/hebrew-605-source.patch]
+permissions:
+  contents: read
+concurrency:
+  group: hebrew-605-check-34b644f
+  cancel-in-progress: false
+env:
+  BASE: 34b644fb61905a31cf53453fd4b43395c44c7f2b
+  BEFORE: 06b1172318cad231c58805939d0e987ae1b2497c
+  SOURCE_TREE: dce61dc9158790e86f0316a199bdde06acfe6a93
+  SOURCE_SHA256: eccc107032992341c8ab62587e16fde11f69b3ca8c939745980c0eaac91c1ef1
+  TARGET: hebrew-upstream-integration
+  PYTHON: python
+  CXX: clang++
+jobs:
+  firmware:
+    if: github.repository == 'lidorb-hash/homeassistant_espscreen'
+    runs-on: ubuntu-latest
+    timeout-minutes: 105
+    strategy:
+      fail-fast: false
+      matrix:
+        board: [guition, jc8012p4a1v3]
+        language: [he, en]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 8
+      - name: Reproduce the reviewed source on the pinned upstream revision
+        shell: bash
+        run: |
+          set -euo pipefail
+          file=.github/workflows/hebrew-605-source.patch
+          echo "$SOURCE_SHA256  $file" | sha256sum --check
+          cp "$file" "$RUNNER_TEMP/source.patch"
+          git switch --detach "$BASE"
+          git apply --index "$RUNNER_TEMP/source.patch"
+          test "$(git write-tree)" = "$SOURCE_TREE"
+          git diff --cached --check "$BASE"
+          git diff --cached --exit-code "$BASE" -- .github
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Install the add-on version of ESPHome
+        run: |
+          grep -q '^FROM ghcr.io/esphome/esphome:2026.11.1@' screen_manager/Dockerfile
+          python -m pip install esphome==2026.11.1
+      - name: Check the firmware image, flash budget and literal margin
+        env:
+          ESPHOME: esphome -s LANGUAGE ${{ matrix.language }}
+        run: bash tools/check.sh --firmware --board "${{ matrix.board }}"
+  verify:
+    if: github.repository == 'lidorb-hash/homeassistant_espscreen'
+    runs-on: ubuntu-latest
+    timeout-minutes: 95
+    outputs:
+      tree: ${{ steps.result.outputs.tree }}
+      digest: ${{ steps.result.outputs.digest }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 8
+      - name: Reproduce the reviewed source on the pinned upstream revision
+        shell: bash
+        run: |
+          set -euo pipefail
+          file=.github/workflows/hebrew-605-source.patch
+          echo "$SOURCE_SHA256  $file" | sha256sum --check
+          cp "$file" "$RUNNER_TEMP/source.patch"
+          git switch --detach "$BASE"
+          git apply --index "$RUNNER_TEMP/source.patch"
+          test "$(git write-tree)" = "$SOURCE_TREE"
+          git diff --cached --check "$BASE"
+          git diff --cached --exit-code "$BASE" -- .github
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install the build tools and check the source
+        run: |
+          python -m pip install 'aiohttp>=3.12,<4' PyYAML Pillow fonttools jinja2 noiseprotocol esphome==2026.11.1 clang-format==21.1.2
+          python tools/format_cpp.py --check
+          python tools/check_packages.py
+          python tools/generate_board_shapes.py --check
+          python tools/generate_board_kit.py --check
+          python tools/i18n.py check > "$RUNNER_TEMP/translations.log" || { tail -80 "$RUNNER_TEMP/translations.log"; exit 1; }
+          tail -1 "$RUNNER_TEMP/translations.log"
+          python tools/i18n.py header --check
+          python tools/i18n.py lint
+          (cd web && npm ci --no-audit --no-fund)
+      - uses: ./.github/actions/apt-install
+        with: { command: 'sdl2-config --version', packages: libsdl2-dev }
+      - name: Build both preview tiers and all fonts
+        run: |
+          git clone --depth 1 https://github.com/emscripten-core/emsdk.git ~/emsdk
+          ~/emsdk/emsdk install 6.0.10
+          ~/emsdk/emsdk activate 6.0.10
+          source ~/emsdk/emsdk_env.sh
+          export PREVIEW_CACHE="$RUNNER_TEMP/preview-cache"
+          sh web/wasm/build.sh > "$RUNNER_TEMP/build.log" 2>&1 || { tail -c 4500 "$RUNNER_TEMP/build.log"; exit 1; }
+          python web/wasm/generate_renderer_manifest.py --check
+          sh web/wasm/test.sh
+      - name: Check fonts, direction, the keyboard, the editor and all native tests
+        env:
+          EDITOR_PARITY: '1'
+        run: |
+          PYTHONPATH=tests python -m unittest test_editor_addresses test_hebrew_fonts test_preview_profiles test_keyboard_glyphs test_language_region test_script_glyphs test_font_set test_font_flash test_drawn_text test_draw_text test_editor_parity
+          for f in tests/*.cpp; do
+            clang++ -std=c++17 -Wall -Wextra -Werror -I. "$f" -o "$RUNNER_TEMP/native"
+            "$RUNNER_TEMP/native"
+            echo "PASS $f"
+          done
+          cd web
+          npm test
+          npm run build
+      - name: Keep only the reviewed changes and generated files
+        id: result
+        run: |
+          git add -A -- web/src/wasm web/wasm/generated screen_manager/app/static
+          git diff --exit-code
+          git diff --cached --exit-code "$BASE" -- .github
+          git diff --cached --check "$BASE"
+          git diff --cached --binary --full-index "$BASE" > "$RUNNER_TEMP/checked.patch"
+          echo "tree=$(git write-tree)" >> "$GITHUB_OUTPUT"
+          echo "digest=$(sha256sum "$RUNNER_TEMP/checked.patch" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verified-605
+          path: ${{ runner.temp }}/checked.patch
+          retention-days: 3
+  suite:
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 110
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.BASE }}
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/download-artifact@v4
+        with:
+          name: verified-605
+          path: ${{ runner.temp }}
+      - name: Match the tested tree before proceeding
+        env:
+          CHECKED_DIGEST: ${{ needs.verify.outputs.digest }}
+          CHECKED_TREE: ${{ needs.verify.outputs.tree }}
+        run: |
+          cd "$GITHUB_WORKSPACE"
+          echo "$CHECKED_DIGEST  $RUNNER_TEMP/checked.patch" | sha256sum --check
+          git apply --index "$RUNNER_TEMP/checked.patch"
+          test "$(git write-tree)" = "$CHECKED_TREE"
+          git diff --cached --exit-code "$BASE" -- .github
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run the unmodified repository suite with WebRTC
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Check the rebuilt Hebrew contribution'
+          git fetch --no-tags https://github.com/MaxGramser/homeassistant_espscreen.git refs/heads/main
+          git update-ref refs/remotes/origin/main FETCH_HEAD
+          python -m pip install 'aiohttp>=3.12,<4' PyYAML Pillow fonttools jinja2 noiseprotocol esphome==2026.11.1 clang-format==21.1.2 aiortc==1.15.0 aioice==0.10.2
+          CHECK_BASE="$BASE" CHECK_BRANCH=dev bash tools/check.sh
+          git diff --exit-code HEAD
+  update-pr:
+    needs: [verify, firmware, suite]
+    if: github.repository == 'lidorb-hash/homeassistant_espscreen' && github.ref == 'refs/heads/hebrew-605-check-34b644f'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.BASE }}
+          fetch-depth: 0
+      - uses: actions/download-artifact@v4
+        with:
+          name: verified-605
+          path: ${{ runner.temp }}
+      - name: Match the tested tree before proceeding
+        env:
+          CHECKED_DIGEST: ${{ needs.verify.outputs.digest }}
+          CHECKED_TREE: ${{ needs.verify.outputs.tree }}
+        run: |
+          cd "$GITHUB_WORKSPACE"
+          echo "$CHECKED_DIGEST  $RUNNER_TEMP/checked.patch" | sha256sum --check
+          git apply --index "$RUNNER_TEMP/checked.patch"
+          test "$(git write-tree)" = "$CHECKED_TREE"
+          git diff --cached --exit-code "$BASE" -- .github
+      - name: Fast-forward only the original open PR on this fork
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$BASE"
+          test "$(git rev-parse origin/$TARGET)" = "$BEFORE"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          tree=$(git write-tree)
+          new=$(git commit-tree "$tree" -p "$BEFORE" -p "$BASE" -m "Sync Hebrew support with dev 34b644f, translate the Dock and community boards, and rebuild previews")
+          git diff --exit-code "$BASE" "$new" -- .github
+          test "$(git rev-parse "$new^1")" = "$BEFORE"
+          test "$(git rev-parse "$new^2")" = "$BASE"
+          gh api repos/MaxGramser/homeassistant_espscreen/pulls/605 > "$RUNNER_TEMP/pr.json"
+          jq -e --arg h "$BEFORE" '.state=="open" and .base.ref=="dev" and .head.repo.full_name=="lidorb-hash/homeassistant_espscreen" and .head.ref=="hebrew-upstream-integration" and .head.sha==$h' "$RUNNER_TEMP/pr.json"
+          git fetch --no-tags https://github.com/MaxGramser/homeassistant_espscreen.git refs/heads/dev
+          git merge-base --is-ancestor "$BASE" FETCH_HEAD || { echo "::error::The tested base is no longer on dev."; exit 1; }
+          # This updates our own reviewed branch to a tested ancestor of dev. Never merge a later, untested revision here.
+          live=$(git rev-parse FETCH_HEAD)
+          if [[ "$live" != "$BASE" ]]; then
+            echo "Upstream advanced to $live while the reviewed tree was being checked." >> "$GITHUB_STEP_SUMMARY"
+            if git merge-tree --write-tree "$new" "$live" > "$RUNNER_TEMP/merge-result"; then
+              echo "No merge conflicts against $live." >> "$GITHUB_STEP_SUMMARY"
+            else
+              rc=$?
+              test "$rc" = 1
+              echo "The newer upstream revision will require a follow-up sync. No upstream changes have been overwritten." >> "$GITHUB_STEP_SUMMARY"
+              echo "::warning::The verified revision is older than the latest dev. See the merge report."
+              grep 'CONFLICT' "$RUNNER_TEMP/merge-result" | head -40 || true
+            fi
+            if ! git diff --quiet "$BASE" "$live" -- .github/workflows screen_manager/translations/en.json; then
+              echo "::warning::New translations or workflow changes require separate review."
+            fi
+          fi
+          test "$(git rev-parse "$new^{tree}")" = "$tree"
+          git merge-base --is-ancestor "$BEFORE" "$new"
+          git merge-base --is-ancestor "$BASE" "$new"
+          echo "Updating $TARGET from $BEFORE to $new (tested on $BASE)."
+          test "$(git ls-remote origin "refs/heads/$TARGET" | cut -f1)" = "$BEFORE"
+          git push origin "$new:refs/heads/$TARGET"
+          test "$(git ls-remote origin "refs/heads/$TARGET" | cut -f1)" = "$new"
+          echo "Published $new to $TARGET" >> "$GITHUB_STEP_SUMMARY"
