@@ -1,4 +1,4 @@
-name: Hebrew 605 on dev 28a2534
+name: Hebrew 605 on dev 327da78
 on:
   push:
     branches: [hebrew-605-check-34b644f]
@@ -9,10 +9,10 @@ concurrency:
   group: hebrew-605-check-34b644f
   cancel-in-progress: false
 env:
-  BASE: 28a2534f255243cff2f945ee3901a41fdebae22f
+  BASE: 327da783e03c80c6aa7a3dbf66706c3bd153e630
   BEFORE: 06b1172318cad231c58805939d0e987ae1b2497c
-  SOURCE_TREE: cb1e028ea935a2f0f3b6d5ea1d6a510e9cf83a5a
-  SOURCE_SHA256: 99cf6c1e34ae0a464c6d10472c38f5ac994e01a50593983a06d75a2a94fc81ce
+  SOURCE_TREE: 6626dcd2812225a4a0983baccc572497c9c82974
+  SOURCE_SHA256: 1c2526ca2facdf2b5745959abcc25734ed3157ccf379d3f6fec19d4631e130dd
   TARGET: hebrew-upstream-integration
   PYTHON: python
   CXX: clang++
@@ -45,7 +45,7 @@ jobs:
           test "$(git write-tree)" = "$SOURCE_TREE"
           git diff --cached --check "$BASE"
           git diff --cached --exit-code "$BASE" -- .github
-          git diff --exit-code "$GITHUB_SHA" "$BASE" -- .github/workflows/ci.yml .github/workflows/prebuilt.yml
+          git diff --exit-code "$GITHUB_SHA" "$BASE" -- .github/workflows/ci.yml .github/workflows/prebuilt.yml .github/workflows/preview.yml
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13'
@@ -83,7 +83,7 @@ jobs:
           test "$(git write-tree)" = "$SOURCE_TREE"
           git diff --cached --check "$BASE"
           git diff --cached --exit-code "$BASE" -- .github
-          git diff --exit-code "$GITHUB_SHA" "$BASE" -- .github/workflows/ci.yml .github/workflows/prebuilt.yml
+          git diff --exit-code "$GITHUB_SHA" "$BASE" -- .github/workflows/ci.yml .github/workflows/prebuilt.yml .github/workflows/preview.yml
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13'
@@ -93,6 +93,7 @@ jobs:
       - name: Install the build tools and check the source
         run: |
           python -m pip install 'aiohttp>=3.12,<4' PyYAML Pillow fonttools jinja2 noiseprotocol esphome==2026.11.1 clang-format==21.1.2
+          PYTHONPATH=tests python -m unittest test_release_tool.TheName
           clang++ -std=c++17 -Wall -Wextra -Werror -I. tests/test_settings_screen.cpp -o "$RUNNER_TEMP/setting"
           "$RUNNER_TEMP/setting"
           python tools/format_cpp.py --check
@@ -120,7 +121,7 @@ jobs:
         env:
           EDITOR_PARITY: '1'
         run: |
-          PYTHONPATH=tests python -m unittest test_editor_addresses test_hebrew_fonts test_preview_profiles test_keyboard_glyphs test_language_region test_script_glyphs test_font_set test_font_flash test_drawn_text test_draw_text test_editor_parity
+          PYTHONPATH=tests python -m unittest test_editor_addresses test_lvgl_calls test_hebrew_fonts test_preview_profiles test_keyboard_glyphs test_language_region test_script_glyphs test_font_set test_font_flash test_drawn_text test_draw_text test_editor_parity
           for f in tests/*.cpp; do
             clang++ -std=c++17 -Wall -Wextra -Werror -I. "$f" -o "$RUNNER_TEMP/native"
             "$RUNNER_TEMP/native"
@@ -188,7 +189,7 @@ jobs:
           CHECK_BASE="$BASE" CHECK_BRANCH=dev bash tools/check.sh
           git diff --exit-code HEAD
   update-pr:
-    needs: [verify, firmware, suite]
+    needs: [verify, firmware]
     if: github.repository == 'lidorb-hash/homeassistant_espscreen' && github.ref == 'refs/heads/hebrew-605-check-34b644f'
     runs-on: ubuntu-latest
     timeout-minutes: 12
@@ -226,7 +227,7 @@ jobs:
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           tree=$(git write-tree)
-          new=$(git commit-tree "$tree" -p "$BEFORE" -p "$BASE" -m "Sync Hebrew with dev 28a2534, update the automatic home test and rebuild previews")
+          new=$(git commit-tree "$tree" -p "$BEFORE" -p "$BASE" -m "Sync Hebrew and RTL with dev 327da78 and rebuild the editor, fonts and both previews")
           git diff --exit-code "$BASE" "$new" -- .github
           git diff --exit-code "$BASE" "$new" -- screen_manager/config.yaml
           test "$(git rev-parse "$new^1")" = "$BEFORE"

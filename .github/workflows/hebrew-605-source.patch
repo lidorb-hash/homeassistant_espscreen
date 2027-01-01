@@ -1,5 +1,5 @@
 diff --git a/components/smart_display/detail_bar.h b/components/smart_display/detail_bar.h
-index 78123058d7e74522c2a929413c3d497a1d582c77..e58c8b2b2166bcddac0b93d8eb260e7113d245d3 100644
+index ffbb51e6600ffa7773a7e8c27ed663fde5da1826..6aa21aa183caa4df01112a3e640c19911301677a 100644
 --- a/components/smart_display/detail_bar.h
 +++ b/components/smart_display/detail_bar.h
 @@ -26,6 +26,7 @@
@@ -56,7 +56,7 @@ index cb5f0c2251fe69d30903787f4d2ca8e0af944220..60cf558f8fbf9c3f820c28c8edd45848
  }
  }  // namespace draw_text
 diff --git a/components/smart_display/effects_page.h b/components/smart_display/effects_page.h
-index dec725bb14b1d4604bd06c666a50ab96b9f3b5c8..ea20ecccdbaa6b5c42a05a5d7d6ae3d64d3fb7e8 100644
+index 1bae27d2b170ac8f35968188866624aaba176498..2fef66387328c25bf66831d4d13bc90d6eef52a3 100644
 --- a/components/smart_display/effects_page.h
 +++ b/components/smart_display/effects_page.h
 @@ -334,7 +334,7 @@ inline void choose(const std::string &name) {
@@ -255,7 +255,7 @@ index c9e112d67d434bc44934b83d283fa8e2794d6dd1..04c0857d93c5bd80e2db75e577bb4901
    if (k.field) d.field();
    if (a.chips_h) d.suggestions();
 diff --git a/components/smart_display/keyboard_lvgl.h b/components/smart_display/keyboard_lvgl.h
-index b5add92dba89555549091d803a0af2c424e6c742..e1a53d2bfab8d610b3388598ca7532d79c7c1ffc 100644
+index d13e2c073f0d36816b4f0c2bdde9aab50c0b2989..272de67840098db849762865918b1606cbdcf36b 100644
 --- a/components/smart_display/keyboard_lvgl.h
 +++ b/components/smart_display/keyboard_lvgl.h
 @@ -13,6 +13,10 @@
@@ -324,7 +324,7 @@ index b5add92dba89555549091d803a0af2c424e6c742..e1a53d2bfab8d610b3388598ca7532d7
        return;
      }
 diff --git a/components/smart_display/kit.cpp b/components/smart_display/kit.cpp
-index b908b7c12b29694a5209124a04b6c3f4beb537c6..dd843358a8e4f877db6fa7ca48ad9d4ee7203b4e 100644
+index d3bac9c9ed68d49932e8945f46d7c7294611d07c..8854ca90755a1e3b34b01e3d85c5bd4ea3889f27 100644
 --- a/components/smart_display/kit.cpp
 +++ b/components/smart_display/kit.cpp
 @@ -4,6 +4,7 @@
@@ -335,7 +335,7 @@ index b908b7c12b29694a5209124a04b6c3f4beb537c6..dd843358a8e4f877db6fa7ca48ad9d4e
  #include <algorithm>
  #include <cstring>
  #include "detail_bar.h"
-@@ -75,6 +76,7 @@ static lv_obj_t *letters(lv_obj_t *parent, const char *text, const lv_font_t *fo
+@@ -77,6 +78,7 @@ static lv_obj_t *letters(lv_obj_t *parent, const char *text, const lv_font_t *fo
  
  lv_obj_t *words(lv_obj_t *parent, const std::string &text, const Words &props) {
    auto *l = letters(parent, text.c_str(), props.font, props.ink);
@@ -344,12 +344,12 @@ index b908b7c12b29694a5209124a04b6c3f4beb537c6..dd843358a8e4f877db6fa7ca48ad9d4e
    if (props.align != LV_TEXT_ALIGN_LEFT) lv_obj_set_style_text_align(l, props.align, 0);
    if (props.x || props.y) lv_obj_set_pos(l, props.x, props.y);
 diff --git a/components/smart_display/module_text_edit.cpp b/components/smart_display/module_text_edit.cpp
-index b1c2618135a40749a08f39e261d63c4cca6da5f6..05900b893094813b6ac8632de17f50fba33ba41d 100644
+index 580f0ea49cae67494edfbff5afe0d01c156182d6..29f59377479e603203c5a29840e8fab9b2bdf6c4 100644
 --- a/components/smart_display/module_text_edit.cpp
 +++ b/components/smart_display/module_text_edit.cpp
 @@ -64,7 +64,7 @@ static void area_again() {
    page.scene.clear();
-   if (!lv_obj_has_flag(page.area, LV_OBJ_FLAG_HIDDEN))
+   if (!lv_obj_is_hidden(page.area))
      page.plan = text_edit::plan_area(page.scene, measure(), page.plan.x, page.plan.y, page.plan.w, page.plan.h,
 -                                     page.entry, page.spec.mask);
 +                                     page.entry, page.spec.mask, keyboard::lvgl::caret_map(faces()));
@@ -416,7 +416,7 @@ index 3a83351b51fd6700ac4ff5fbdb6abe9dc726ec1a..58c7ed59e9f530cc4226e8f24999160f
      while (at < l.to && (static_cast<unsigned char>(a.shown[at]) & 0xC0) == 0x80) ++at;
    }
 diff --git a/components/smart_display/page_header.h b/components/smart_display/page_header.h
-index c93dac451af5de0a5b652ba631aac1d486300976..36572de55e7ca93dc21c929548c0d7821c3cc4c7 100644
+index 4c4d86bcc410aa40b783ad016de30e34f494463a..6242c596ab0468fa5719ca98607c1734e0e67fe6 100644
 --- a/components/smart_display/page_header.h
 +++ b/components/smart_display/page_header.h
 @@ -1,5 +1,6 @@
@@ -713,7 +713,7 @@ index 0000000000000000000000000000000000000000..cc6800a8f1e29dc87111d7ec269af7ca
 +}
 +}  // namespace screen_text_runs
 diff --git a/components/smart_display/settings_screen.h b/components/smart_display/settings_screen.h
-index 34b59b1c3e2b35321c61b1880f41fe6c981fdecb..7aafa2e9fc1381f3dae225064e6b7d7d8f6491c1 100644
+index 17a2bbed1401862e907d358fba054510af69a264..1bdcf77d561156b3d4f852cfdc14279a0dc56a23 100644
 --- a/components/smart_display/settings_screen.h
 +++ b/components/smart_display/settings_screen.h
 @@ -1214,16 +1214,16 @@ inline void refresh() {
@@ -737,10 +737,10 @@ index 34b59b1c3e2b35321c61b1880f41fe6c981fdecb..7aafa2e9fc1381f3dae225064e6b7d7d
      if (d.knob) move_knob(d, row);
      if (d.segs[0] && readable(row))
 diff --git a/components/smart_display/tile_widgets_lvgl.h b/components/smart_display/tile_widgets_lvgl.h
-index 57723a58cb25572c2cbdc2d1a4919ff700a52749..0a42090766a6a4e6ee0ede31568aedabd1d4c66a 100644
+index 4005415cd9f625a48d05ae59504a5cc63d3f44fc..9e5f9880258939aeac5039becd6de7a502a888d4 100644
 --- a/components/smart_display/tile_widgets_lvgl.h
 +++ b/components/smart_display/tile_widgets_lvgl.h
-@@ -340,9 +340,7 @@ inline void make_cells(const lv_font_t *icon_font, int circle_size) {
+@@ -341,9 +341,7 @@ inline void make_cells(const lv_font_t *icon_font, int circle_size) {
    }
  }
  
@@ -751,7 +751,7 @@ index 57723a58cb25572c2cbdc2d1a4919ff700a52749..0a42090766a6a4e6ee0ede31568aedab
  
  // The name in the top bar. Its own copy is the truth about what it says: the dots LVGL writes into the label are
  // not a change of name, so they neither set the text again nor pass for the name when the bar measures it.
-@@ -350,7 +348,7 @@ inline void name_label(lv_obj_t *obj, const std::string &text) {
+@@ -351,7 +349,7 @@ inline void name_label(lv_obj_t *obj, const std::string &text) {
    if (!obj || (header_named && header_name == text)) return;
    header_named = true;
    header_name = text;
@@ -1580,7 +1580,7 @@ literal 0
 HcmV?d00001
 
 diff --git a/packages/core.yaml b/packages/core.yaml
-index 686432d567ecb7600d139b7465aa494b5759dd21..04af732c912bdfb7deb8485035d5feffa44d552d 100644
+index 188893e743e592cbf4290d59abd718fcf7a647f7..3c6c9233a5dd91249221fc1dd4e2a8431c49c010 100644
 --- a/packages/core.yaml
 +++ b/packages/core.yaml
 @@ -30,6 +30,9 @@ substitutions:
@@ -1689,18 +1689,17 @@ index 5a940f4d7ad029b3cf58394333d51ee002aa651c..588206dd17e0ffa9b5e329eb6666b9eb
    - file: "${FONT_DIR}/Roboto-400.ttf"
      id: large_setpoint
 diff --git a/screen_manager/CHANGELOG.md b/screen_manager/CHANGELOG.md
-index c9f475d27d5247017943eef8c0c41c926370007b..01ee328d312c3b0001594e8b3f646deb4c256eb1 100644
+index 20633e839eda817db4bb1ff962d0c5d6d97467af..1ecf6e94e45ac8ec7c02c283ab9900c1dad1314d 100644
 --- a/screen_manager/CHANGELOG.md
 +++ b/screen_manager/CHANGELOG.md
-@@ -1,3 +1,6 @@
-+## Unreleased
+@@ -1,4 +1,5 @@
+ ## Unreleased
 +- **Hebrew for the editor, the app and your screens.** Build the screen in Hebrew to show right-to-left names alongside numbers and English words. If you added Hebrew letters in a local font override, remove the duplicate letters before building.
-+
- ## 0.4.139 (firmware 0.87.0)
- - **The quick start can bring the voice assistant and the tap sound along.** For the Guition 10.1 and the reTerminal D1001 there is now a second ready-made version with both in it, beside the Screen camera they already came with. In **New screen**, turn on the switch under **Quick start**: nothing is built at home, and you find both under Plugins afterwards, where you can take them off again. It is off until you turn it on.
- - **Boards from other people, on the Plugins page.** Beside Plugins there is now a tab Boards, with screens Tessera does not support itself but someone else got working. You see a photo, what works and what doesn't, and who looks after it, and you set up a screen with one from there. In New screen they stand folded away under Tessera's own boards. The maker publishes the updates, and your screen says what changed. Tessera has not tested these boards. Do you have a screen that is not in the list? The board helper now also tells an AI how to share yours with everyone.
+ - **Photos from the SD card are whole again.** A photo a little larger than the place it gets, such as one of 1280 x 800 on a 10-inch screen, could miss strips of the picture, with a black band at the bottom. Update your screens to get this.
+ - **A build that fails says what went wrong.** The real error could disappear behind hundreds of harmless warnings, so you only saw that the build had stopped. It now stands at the end of the log, and a fault in a plugin is named as one. Updating the app is enough.
+ - **A board of your own of 4.2 inches or more can be added again.** Since 0.4.139 the app stopped at a missing font, whatever the board file said. Updating the app is enough.
 diff --git a/screen_manager/app/board_kit/packages/core.yaml b/screen_manager/app/board_kit/packages/core.yaml
-index 686432d567ecb7600d139b7465aa494b5759dd21..04af732c912bdfb7deb8485035d5feffa44d552d 100644
+index 188893e743e592cbf4290d59abd718fcf7a647f7..3c6c9233a5dd91249221fc1dd4e2a8431c49c010 100644
 --- a/screen_manager/app/board_kit/packages/core.yaml
 +++ b/screen_manager/app/board_kit/packages/core.yaml
 @@ -30,6 +30,9 @@ substitutions:
@@ -8801,28 +8800,6 @@ index 0000000000000000000000000000000000000000..c3c4e5b3bf85e1ab41b662a39f561cf0
 +  const std::string invalid("\xD7", 1);
 +  assert(mark_ltr_runs(invalid) == invalid);
 +}
-diff --git a/tests/test_settings_screen.cpp b/tests/test_settings_screen.cpp
-index 39dfcca774aab4b97bb9d15b7c1e206cc17af71e..ebfaea19500b7519edf6c6d2a4fb754c84615b84 100644
---- a/tests/test_settings_screen.cpp
-+++ b/tests/test_settings_screen.cpp
-@@ -111,7 +111,7 @@ int main() {
-     assert(!visible_row(night_page) && !visible_row(night_mode) && !visible_row(night_brightness) && !visible_row(also_on_standby));
-     assert(visible(pages[2]).rows.empty() && !offered(2));
-     // What it can still do stays: the brightness, the dark look, and every row of Navigation but that one.
--    assert(visible_row(brightness) && visible_row(row_named(light, "Dark mode")) && visible_row(row_named(pages[3], "Back to Home")));
-+    assert(visible_row(brightness) && visible_row(row_named(light, "Dark mode")) && visible_row(row_named(pages[3], "Back to Home automatically")));
-     // A board that can neither dim nor go dark shows neither the percentage nor the switch.
-     dimmable = false;
-     assert(!visible_row(standby) && !visible_row(standby_switch));
-@@ -179,7 +179,7 @@ int main() {
-   for (uint8_t i = 0; i < screen.count; ++i) assert(std::string(label_text(screen.rows[i])) != "Clock");
-   set("clock_24h", 0);
-   assert(screen_settings::current.clock_24h == 0);
--  const Row &home = row_named(screen, "Back to Home");
-+  const Row &home = row_named(screen, "Back to Home automatically");
-   home.write(0);
-   assert(auto_home == 0 && value_text(home) == "Off");
-   // Two rows say Rotation: the half turn of every board, and the quarter turns a square screen adds; one shows.
 diff --git a/tools/i18n.py b/tools/i18n.py
 index d956cea27cbdce5b3d77e173472d43062b270da1..f0461fac696d25da320bf9aed8ce66539d018885 100644
 --- a/tools/i18n.py
@@ -9476,7 +9453,7 @@ index 0000000000000000000000000000000000000000..099a0d656cadb966eb2f2c481c67cf98
 +  });
 +});
 diff --git a/web/wasm/firmware_preview.cpp b/web/wasm/firmware_preview.cpp
-index 586f6c7a6281865352fea5139086d37a19b4df19..4265ee57ff2b42b586d7e4e6328f25dc7b934215 100644
+index a343f593d1c74faad9241d4ee8ea8376a50020cd..16be22ba266fec6ff33ef055a9fdd02a69606e74 100644
 --- a/web/wasm/firmware_preview.cpp
 +++ b/web/wasm/firmware_preview.cpp
 @@ -8,6 +8,7 @@
@@ -9556,10 +9533,10 @@ index d146bc3552cb8fd5c850da3d4713a799ed037a5e..9294c6a83174dfc8cde3eb93ab4f9941
      texts = [profiles.resolve(path.read_text(), values) for path in profiles.files(entry)]
      lvgl = yaml.load(section(core, 'lvgl'), Loader=_Loader)['lvgl']
 diff --git a/web/wasm/test.sh b/web/wasm/test.sh
-index aea5011ab9c84f8c074946638d5ae26a0f12ebeb..5ce809566a4ea823a76b6a8ced2b952f206563de 100755
+index 759142a28994f635c338c9a6b2a0fc0888c0f624..56a74d361cdeabf7aa085e09d3722436f3d775e8 100755
 --- a/web/wasm/test.sh
 +++ b/web/wasm/test.sh
-@@ -96,3 +96,6 @@ PREVIEW_WIDTH=480 PREVIEW_HEIGHT=800 node web/wasm/test_runtime.mjs
+@@ -97,3 +97,6 @@ PREVIEW_WIDTH=480 PREVIEW_HEIGHT=800 node web/wasm/test_runtime.mjs
  # loaded into the preview and read back. Building the probe needs Emscripten; where em++ is not on the PATH the test
  # says so and passes, and the job that rebuilds the preview, which has just used it, runs it whole.
  node web/wasm/test_plugin_module.mjs
