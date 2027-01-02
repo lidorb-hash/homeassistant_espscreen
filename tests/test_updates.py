@@ -404,6 +404,38 @@ class UpdaterTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(m.screen('text.screen1')['language'], 'nl')
             self.assertEqual(m.updates.pending(), [])
 
+    async def test_what_the_night_could_not_build_waits_for_the_next_night(self):
+        """Only a laptop builds, and it sleeps: opened by day, it must not restart the screens. One that is busy is waited
+        for, and an update a person asked for stays in the line."""
+        from build_server.server import BuildServer, row_of
+        with tempfile.TemporaryDirectory() as tmp:
+            m = self.setup_manager(tmp)
+            laptop = BuildServer(m.build_servers, row_of({'host': '10.0.0.9', 'port': 6055, 'pin': 'a' * 64, 'name': 'Laptop',
+                                                          'state': 'paired', 'enabled': True}))
+            m.build_servers.servers, m.build_servers.here = [laptop], False
+            laptop.connection = 'offline'
+            m.updates.set_auto(True)
+            night, late = (datetime(2026, 9, 14, hour, 30, tzinfo=timezone.utc) for hour in (3, 5))
+            build, = m.updates.look(night).builds
+            await asyncio.sleep(0)
+            for now in (night, late):
+                m.updates.look(now)
+                self.assertEqual(build.state, 'queued', 'it is still night')
+            morning = datetime(2026, 9, 14, 6, 0, tzinfo=timezone.utc)
+            with mock.patch.object(m.build_queue, 'waits', return_value={'id': laptop.id, 'name': 'Laptop', 'why': 'busy'}):
+                m.updates.look(morning)
+            self.assertEqual(build.state, 'queued', 'it is there, and builds something else')
+            m.updates.look(morning)
+            self.assertEqual((build.state, m.firmware.calls), ('cancelled', []))
+            m.updates.start('text.screen1')
+            m.updates.look(morning)
+            asked = m.build_queue.line[0]
+            self.assertEqual(asked.state, 'queued', 'a person asked for this one')
+            m.build_queue.cancel(asked.id)
+            again = m.updates.look(datetime(2026, 9, 15, 3, 0, tzinfo=timezone.utc))
+            self.assertEqual([b.screen for b in again.builds], ['text.screen1'])
+            m.build_queue.cancel(again.builds[0].id)
+
     async def test_nightly_window_and_persistence(self):
         with tempfile.TemporaryDirectory() as tmp:
             m = self.setup_manager(tmp)

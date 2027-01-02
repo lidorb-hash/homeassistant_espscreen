@@ -312,7 +312,8 @@ middle of a build, and it is used again about half a minute after it is back, fo
 **Every row has a switch**, Home Assistant's own row too. Off is a pause: the server stays connected and keeps its place,
 finishes what it builds, and gets nothing new. With Home Assistant switched off a screen is never compiled there: when no
 server that is on is online, the builds wait as long as it takes and start by themselves once one is. Each says what it waits
-for, and you can cancel it. One row always stays on. What is light stays on Home Assistant's machine whatever its switch
+for, and you can cancel it. The nightly round does not wait into the day: what it could not build by the end of its hours
+leaves the line, and comes back the next night (`Updater.put_off`). One row always stays on. What is light stays on Home Assistant's machine whatever its switch
 says: packing, checking and installing, and the drawing of a plugin for the preview.
 
 Builds that wait are in the app's memory, as all of the line is: after a restart of the app you ask for them again. A plugin

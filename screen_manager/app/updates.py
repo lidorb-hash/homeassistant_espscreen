@@ -64,6 +64,7 @@ class Updater:
         self.manager, self.path = manager, Path(path)
         self.auto, self.hosts, self.results, self.last_round = False, {}, {}, None
         self.hour = DEFAULT_HOUR
+        self.nightly = None   # the round of the last night, for put_off
         # Screens this app left on their bridge (app 0.4.56): {inbox: {'profile', 'host', 'since'}}, finished by the
         # next round however it ended, also after a restart of the app.
         self.bridging, self.bridge_tried = {}, 0.0
@@ -578,8 +579,23 @@ class Updater:
         round, not two."""
         return (now - timedelta(hours=(now.hour - self.hour) % 24)).date().isoformat()
 
+    def at_night(self, now):
+        return (now.hour - self.hour) % 24 < WINDOW_HOURS
+
     def due(self, now):
-        return self.auto and (now.hour - self.hour) % 24 < WINDOW_HOURS and self.last_round != self.round_day(now)
+        return self.auto and self.at_night(now) and self.last_round != self.round_day(now)
+
+    def put_off(self, now):
+        """What the nightly round could not build leaves the line once the night is over: its build server is off, and this
+        machine does not build. Else the screen would restart by day, when that computer is opened. The next night has it
+        again. One that waits for a server that is only busy goes on."""
+        if self.nightly is None or self.at_night(now):
+            return
+        for build in self.nightly.builds:
+            waits = self.line.waits(build)
+            if waits and waits['why'] != 'busy':
+                LOG.info('Nightly round: %s waits for the next night, as %s is not there', build.file, waits['name'])
+                self.line.cancel(build.id)
 
     async def run(self):
         # Up to 0.4.140 the app left a notification in Home Assistant of the updates that wait: taken away once.
@@ -599,9 +615,10 @@ class Updater:
         update get it, as one round. Nothing while an update runs or waits. On the dev channel the firmware number stays
         the same from one dev to the next, so the round leaves a screen on that number alone, every night: it updates
         after a release raised the number, or for the language, and builds from dev. The round that started, or None."""
+        now = now or datetime.now(getattr(self.manager.ha, 'time_zone', None) or timezone.utc)
+        self.put_off(now)
         if self.busy() or not self.manager.ha.online:
             return None  # an update runs or waits: the next minute looks again
-        now = now or datetime.now(getattr(self.manager.ha, 'time_zone', None) or timezone.utc)
         # A screen left on its bridge is finished first, whatever the hour and with or without the nightly round.
         waiting = [inbox for inbox in self.bridging if self.screen(inbox)]
         if waiting and time.monotonic() - self.bridge_tried >= self.bridge_retry:
@@ -616,4 +633,5 @@ class Updater:
         if not pending:
             return None
         LOG.info('Nightly firmware round: %d screen(s)', len(pending))
-        return self.launch(pending, automatic=True)
+        self.nightly = self.launch(pending, automatic=True)
+        return self.nightly
