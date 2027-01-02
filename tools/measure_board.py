@@ -241,7 +241,8 @@ def main():
     if args.do == 'flash':
         if not (args.port or args.address):
             raise SystemExit('Say which port the board is on (--port), or its address for an update over Wi-Fi')
-        return subprocess.run([ESPHOME, 'upload', profile(args.board), '--device', args.port or args.address], check=True)
+        speed = ['--upload_speed', str(args.baud)] if args.port else []
+        return subprocess.run([ESPHOME, 'upload', profile(args.board), '--device', args.port or args.address, *speed], check=True)
     if args.do == 'pages':
         if not args.address:
             raise SystemExit('Pages go to a screen over Wi-Fi: say its --address')
