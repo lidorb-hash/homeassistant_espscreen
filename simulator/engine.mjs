@@ -10,12 +10,21 @@ import { messages } from './pages.mjs';
 const hex = (number) => number.toString(16).padStart(16, '0');
 const EPOCH = 1789401840;  // a fixed moment, so a run gives the same picture every day
 
+/** Where a finger goes to turn the page: from the edge of the glass to past its middle. Also for a real board (cli.mjs pages). */
+export function swipe(way, width, height) {
+  const y = Math.round(height / 2), far = Math.round(width * 0.6);
+  return way === 'left' ? [[width - 3, y], [width - 3 - far, y]] : [[2, y], [2 + far, y]];
+}
+
 export function startScreen(module, { board, glass = {}, condition = {}, slower = 1, touch = {}, seed = 1 }) {
   const { width, height, dpi, columns, rows } = { ...board, ...glass };
   const call = (name, type, types = [], values = []) => module.ccall(`preview_${name}`, type, types, values);
   if (!call('pace', 'number', ['string'], [JSON.stringify(message(board, { slower }))])) throw new Error('The firmware did not take the prices');
   call('time', null, ['number', 'number', 'number'], [0, EPOCH, 0]);
   if (!module._preview_init(width, height, dpi, columns, rows)) throw new Error(`No picture for ${board.key} at ${width}x${height}, ${dpi} dpi, ${columns}x${rows}`);
+
+  // A board without PSRAM builds a page as it is shown; one with it has them ready (docs/KEPT_PAGES.md).
+  module._preview_keep_pages(board.keeps_pages ? 64 : 0);
 
   const finger = { every_ms: 16, ...board.touch, ...touch };
   const down = line(condition, seed), up = line(condition, seed + 1);
@@ -90,8 +99,8 @@ export function startScreen(module, { board, glass = {}, condition = {}, slower 
       }
       return screen;
     },
-    /** A finger along `points`, `ms` in all, seen as often as the touch chip is read. */
-    touch(points, ms = 60) {
+    /** A finger along `points`, `ms` in all, seen as often as the touch chip is read. It moves as the screen runs on. */
+    finger(points, ms = 60) {
       const from = now(), steps = Math.max(1, Math.round(ms / finger.every_ms));
       note('finger down', { x: points[0][0], y: points[0][1] });
       for (let i = 0; i <= steps; ++i) {
@@ -100,13 +109,14 @@ export function startScreen(module, { board, glass = {}, condition = {}, slower 
         const x = Math.round(x0 + (x1 - x0) * (along - k)), y = Math.round(y0 + (y1 - y0) * (along - k)), last = i === steps;
         at(from + i * finger.every_ms, () => { module._preview_touch(x, y, last ? 0 : 1); if (last) note('finger up'); });
       }
-      return screen.run(steps * finger.every_ms + 1);
+      return steps * finger.every_ms + 1;
     },
+    /** The same, and the screen runs until it is up. */
+    touch: (points, ms) => screen.run(screen.finger(points, ms)),
     tap: (x, y) => screen.touch([[x, y]], 60),
-    swipe: (way = 'left', ms = 180) => {
-      const y = Math.round(height / 2), [a, b] = way === 'left' ? [0.85, 0.2] : [0.15, 0.8];
-      return screen.touch([[Math.round(width * a), y], [Math.round(width * b), y]], ms);
-    },
+    /** To the page after (`left`) or before: in from the very edge, where the firmware listens for it. */
+    swipe: (way = 'left', ms = 180) => screen.touch(swipe(way, width, height), ms),
+    page: () => module._preview_page(),
     layout: () => JSON.parse(call('layout', 'string')),
     /** The glass as it stands, RGBA. */
     glass: () => new Uint8ClampedArray(module.HEAPU8.slice(module._preview_frame(), module._preview_frame() + width * height * 4)),
@@ -115,10 +125,11 @@ export function startScreen(module, { board, glass = {}, condition = {}, slower 
 }
 
 const part = (sorted, share) => sorted.length ? sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * share))] : 0;
-/** What a stretch of frames comes to. `work`: a frame's own time in ms; `gap`: how long the one before it stood. */
+/** What a stretch of frames comes to. `work`: what a frame had to wait for and took itself, in ms;
+ * `gap`: how long the one before it stood. */
 export function summary(frames, { from = 0, until = Infinity, fast = 20 } = {}) {
   const seen = frames.filter((f) => f.at / 1000 >= from && f.at / 1000 < until);
-  const work = seen.map((f) => (f.step + f.layout + f.render) / 1000).sort((a, b) => a - b);
+  const work = seen.map((f) => (f.own + f.layout + f.render) / 1000).sort((a, b) => a - b);
   const gaps = seen.slice(1).map((f, i) => (f.at - seen[i].at) / 1000).sort((a, b) => a - b);
   const kinds = {};
   for (const f of seen) for (const [kind, , , , , us] of f.kinds) kinds[KINDS[kind]] = (kinds[KINDS[kind]] ?? 0) + us / 1000;

@@ -149,10 +149,6 @@ async def ask(client, name, data):
     await client.execute_service(service, data)
 
 
-def board_shape(key):
-    return json.loads((ROOT / 'screen_manager/app/boards.json').read_text())[key]
-
-
 class Talk:
     """The app's side of the page protocol, as far as a layout needs it (docs/PAGES.md, "The protocol")."""
 
@@ -185,8 +181,6 @@ async def record_pages(address, key, board):
     """The simulator's own pages on the real screen, swiped there and back: what the prices are judged by."""
     from aioesphomeapi import APIClient, LogLevel
 
-    shape = board_shape(board)
-    wide, high = shape['width'], shape['height']
     client = APIClient(address, 6053, None, noise_psk=key)
     await client.connect(login=True)
     found, done = [], asyncio.Event()
@@ -203,15 +197,15 @@ async def record_pages(address, key, board):
         by_name = {service.name: service for service in services}
         client.subscribe_logs(on_log, log_level=LogLevel.LOG_LEVEL_INFO)
         for pages in ('calm', 'home', 'heavy'):
-            made = subprocess.run(['node', ROOT / 'simulator/cli.mjs', 'pages', '--pages', pages, '--grid', f"{shape['columns']}x{shape['rows']}"],
+            made = subprocess.run(['node', ROOT / 'simulator/cli.mjs', 'pages', '--pages', pages, '--board', board],
                                   check=True, capture_output=True, text=True)
-            await Talk(client, by_name['screen_message']).show(json.loads(made.stdout))
-            await asyncio.sleep(4)  # the pages are prepared in the background
+            await Talk(client, by_name['screen_message']).show((plan := json.loads(made.stdout))['messages'])
+            await asyncio.sleep(8)  # the pages are built ahead, under a cover
             done.clear()
             await client.execute_service(by_name['speed_record'], {'name': f'swipe_{pages}', 'ms': 2500})
-            for begin, end in ((0.85, 0.2), (0.15, 0.8)):
+            for (x, y), (to_x, to_y) in plan['swipes']:
                 await asyncio.sleep(0.2)
-                finger = {'x': int(wide * begin), 'y': high // 2, 'to_x': int(wide * end), 'to_y': high // 2, 'ms': 180}
+                finger = {'x': x, 'y': y, 'to_x': to_x, 'to_y': to_y, 'ms': 180}
                 await client.execute_service(by_name['speed_finger'], finger)
                 await asyncio.sleep(0.9)
             await asyncio.wait_for(done.wait(), 120)

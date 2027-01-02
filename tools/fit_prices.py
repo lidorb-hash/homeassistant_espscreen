@@ -10,6 +10,7 @@ measured. Pages that were recorded on the board take no part in that: they are w
 off they are is written beside them. Proven by tests/test_simulator.py.
 """
 import json
+import re
 import statistics
 import sys
 from pathlib import Path
@@ -135,6 +136,11 @@ def strips(size):
     return 1 if share >= 0.75 else 2 if share >= 0.375 else 4 if share > 0.19 else 8
 
 
+def title(name, model):
+    """A maker and a model, once each: some models begin with their maker's name."""
+    return model if model.lower().startswith(name.lower()) else name if name.lower().endswith(model.lower()) else f'{name} {model}'
+
+
 def boards():
     shapes = json.loads((ROOT / 'screen_manager/app/boards.json').read_text())
     made = {}
@@ -144,8 +150,10 @@ def boards():
             continue  # paper is printed, not animated
         raw = profiles.raw_substitutions(entry)
         board = {k: shape[k] for k in ('chip', 'width', 'height', 'dpi', 'columns', 'rows')}
-        board |= {'name': f"{shape['catalog']['name']} {shape['catalog']['model']}", 'inch': shape['catalog']['inch'],
+        board |= {'name': title(shape['catalog']['name'], shape['catalog']['model']), 'inch': shape['catalog']['inch'],
                   'touch_chip': shape['catalog'].get('touch'), 'strip': strips(raw['LVGL_BUFFER_SIZE'])}
+        # A board with PSRAM builds its pages ahead and keeps them (docs/KEPT_PAGES.md): a swipe there is another thing.
+        board['keeps_pages'] = any(re.search(r'^psram:', path.read_text(), re.M) for path in profiles.chain(entry))
         path = MEASURED / f'{key}.jsonl'
         if path.exists():
             rows = [json.loads(line) for line in path.read_text().splitlines()]

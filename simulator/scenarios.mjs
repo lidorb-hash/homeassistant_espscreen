@@ -17,10 +17,14 @@ export const SCENARIOS = {
     return { ...summary(screen.frames), ready_ms: all ? round(all.at) : null };
   } },
   swipe: { name: 'Swipe to the next page and back', run(screen) {
-    const from = screen.now();
-    screen.swipe('left').run(700);
-    screen.swipe('right').run(700);
-    return summary(screen.frames, { from });
+    const from = screen.now(), home = screen.page();
+    const turned = (way) => { const before = screen.page(); screen.swipe(way).run(1200); if (screen.page() === before) throw new Error(`The page did not turn under a swipe to the ${way}`); };
+    turned('left');
+    turned('right');
+    if (screen.page() !== home) throw new Error('The swipe back ended on another page');
+    // The other page is the first frame that fills much of the glass: when it stood there, from the finger on.
+    const first = screen.frames.find((f) => f.at / 1000 > from && f.pixels > screen.width * screen.height / 3);
+    return { ...summary(screen.frames, { from }), first_ms: first ? round((first.at + first.layout + first.render) / 1000 - from) : null };
   } },
   tap: { name: 'Tap a lamp and wait for it', run(screen) {
     const [x, y] = firstTile(screen), from = screen.now();
@@ -44,6 +48,7 @@ export function play(module, { scenario = 'swipe', pages = 'home', settle = 2000
   screen.run(200).show(pagesFor(pages, { ...setup.board, ...setup.glass }));
   const until = screen.now() + settle;
   while (!screen.log.some((line) => line.op === 'commit') && screen.now() < until) screen.run(100);
-  screen.run(1500);
+  // The pages built ahead, and the cover over them that stays until the data after a layout had its time (SETTLE_MAX_MS).
+  screen.run(setup.board.keeps_pages ? 6000 : 1500);
   return { screen, result: plan.run(screen) };
 }

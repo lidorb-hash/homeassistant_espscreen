@@ -12,6 +12,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 import { CONDITIONS } from './conditions.mjs';
 import { PAGES, messages, pagesFor } from './pages.mjs';
+import { swipe } from './engine.mjs';
 import { SCENARIOS, play } from './scenarios.mjs';
 
 const boards = JSON.parse(readFileSync(new URL('./boards.json', import.meta.url), 'utf8'));
@@ -26,8 +27,8 @@ if (what === 'boards') {
   for (const [key, b] of Object.entries(boards)) console.log(`${key.padEnd(18)} ${b.chip.padEnd(9)} ${`${b.width}x${b.height}`.padEnd(9)} ${String(b.dpi).padEnd(4)} ${b.prices ? `measured ${b.measured}` : 'not measured'}`);
 } else if (what === 'pages') {
   // For tools/measure_board.py, which puts the same pages on a real screen.
-  const [columns, rows] = pair(o.grid ?? '', 'grid');
-  console.log(JSON.stringify(messages(pagesFor(o.pages ?? 'home', { columns, rows }), { columns, rows })));
+  const { columns, rows, width, height } = boards[o.board] ?? stop(`--board: one of ${Object.keys(boards).join(', ')}`);
+  console.log(JSON.stringify({ messages: messages(pagesFor(o.pages ?? 'home', { columns, rows }), { columns, rows }), swipes: ['left', 'right'].map((way) => swipe(way, width, height)) }));
 } else if (what === 'ui') {
   const { serve } = await import('./serve.mjs');
   const server = await serve(o.port ? amount(o.port, 'port') : 8123).catch((error) => stop(`${error.message}; choose another with --port`));

@@ -36,7 +36,8 @@ void (*to_glass)(const lv_area_t &, const uint16_t *) = nullptr;
 
 struct Frame {
   uint64_t from = 0;
-  uint64_t step = 0, layout = 0, render = 0, flush = 0;
+  // `step`: the work since the frame before, over `rounds` of the loop; `own`: what of it this frame had to wait for.
+  uint64_t step = 0, own = 0, layout = 0, render = 0, flush = 0;
   uint32_t rounds = 0, flushes = 0, pixels = 0, counts[COUNTS] = {};
   draw_meter::Sum kinds[KINDS];
 };
@@ -45,7 +46,7 @@ std::vector<Frame> kept;
 std::string said;
 uint32_t counted[COUNTS] = {};
 uint32_t rounds = 0;
-uint64_t worked = 0, refresh_from = 0, render_from = 0;
+uint64_t worked = 0, round_from = 0, refresh_from = 0, render_from = 0;
 constexpr size_t MOST_KEPT = 4096;  // a minute of the fastest glass; a caller that never asks keeps no more
 
 void spend(uint64_t ns) {
@@ -94,6 +95,7 @@ void on_display(lv_event_t *e) {
     case LV_EVENT_REFR_READY:
       if (!frame.flushes) break;
       frame.step = worked;
+      frame.own = refresh_from - round_from;
       frame.rounds = rounds + 1;
       if (kept.size() < MOST_KEPT) kept.push_back(frame);
       frame = Frame{};
@@ -176,7 +178,7 @@ int run(uint32_t ms, void (*work)()) {
   const uint64_t until = uint64_t(ms) * 1000000;
   drawn_frames = 0;
   while (time_ns < until) {
-    const uint64_t from = time_ns;
+    const uint64_t from = round_from = time_ns;
     spend(price.round);
     work();
     const uint64_t before = time_ns;
@@ -200,6 +202,7 @@ const char *frames() {
     auto o = list.add<JsonObject>();
     o["at"] = us(f.from);
     o["step"] = us(f.step);
+    o["own"] = us(f.own);
     o["rounds"] = f.rounds;
     o["layout"] = us(f.layout);
     o["render"] = us(f.render);

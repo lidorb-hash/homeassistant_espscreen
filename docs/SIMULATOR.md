@@ -50,7 +50,11 @@ long Home Assistant takes. Messages stay in order, so one that is late holds up 
 
 `open`, `swipe`, `tap` and `rest`. Each says how many frames came, how long the middle, the slowest twentieth and the
 worst of them took, and which kinds of drawing cost most. `tap` also says when the glass first changed, when Home
-Assistant was asked and when its answer was in.
+Assistant was asked and when its answer was in. `swipe` goes in from the edge of the glass, as the firmware wants it, says
+when the other page stood there, and stops with an error when no page turned.
+
+A board with PSRAM has its pages ready and one without builds them as they are shown (docs/KEPT_PAGES.md). The simulator
+does the same, by `keeps_pages` in `boards.json`.
 
 ## Where the prices come from
 

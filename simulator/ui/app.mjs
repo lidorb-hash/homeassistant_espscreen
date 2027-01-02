@@ -1,6 +1,6 @@
 // The simulator's page: the same engine as the terminal's, run at the pace of the wall clock, with the mouse for a finger.
 import { CONDITIONS } from '../conditions.mjs';
-import { startScreen, summary } from '../engine.mjs';
+import { startScreen, summary, swipe } from '../engine.mjs';
 import { PAGES, pagesFor } from '../pages.mjs';
 
 const $ = (query) => document.querySelector(query), form = $('#setup'), fields = form.elements, glass = $('#glass'), strip = $('#strip'), note = $('#note');
@@ -24,6 +24,7 @@ function preset() {
 }
 fields.board.addEventListener('change', preset);
 fields.board.value = measured[0] ?? 'sensecapd1';
+fields.pages.value = 'home';
 preset();
 
 async function firmware(key, dpi) {
@@ -77,10 +78,12 @@ function numbers() {
   const from = Math.max(0, screen.now() - 5000), s = summary(screen.frames, { from }), last = screen.log.at(-1);
   const rows = [['Frames in 5 s', s.frames], ['Middle frame', `${s.work_ms.middle} ms`], ['Worst frame', `${s.work_ms.worst} ms`], ['Dearest', s.dearest[0]?.kind ?? 'nothing'], ['Last', last ? `${last.what}${last.op ? ` ${last.op}` : ''}` : 'nothing']];
   $('#numbers').replaceChildren(...rows.map(([name, value]) => { const box = document.createElement('div'), dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = name; dd.textContent = value; box.append(dt, dd); return box; }));
-  const w = strip.width = strip.clientWidth, h = strip.height = strip.clientHeight, draw = strip.getContext('2d'), style = getComputedStyle(document.body);
+  const w = strip.width = strip.clientWidth, h = strip.height = strip.clientHeight, draw = strip.getContext('2d');
+  // The page's own two colours, worked out for light or dark: a canvas does not know light-dark().
+  const [mark, late] = ['.mark', '.late'].map((name) => getComputedStyle($(name)).color);
   for (const f of screen.frames.filter((frame) => frame.at / 1000 >= from)) {
-    const ms = (f.step + f.layout + f.render) / 1000;
-    draw.fillStyle = style.getPropertyValue(ms > 33 ? '--late' : '--mark');
+    const ms = (f.own + f.layout + f.render) / 1000;
+    draw.fillStyle = ms > 33 ? late : mark;
     const tall = Math.min(h, ms / 100 * h);
     draw.fillRect((f.at / 1000 - from) / 5000 * w, h - tall, 2, tall);
   }
@@ -93,4 +96,4 @@ const finger = (event, down) => { if (screen) screen.module._preview_touch(...pl
 glass.addEventListener('pointerdown', (event) => { held = true; glass.setPointerCapture(event.pointerId); finger(event, 1); });
 glass.addEventListener('pointermove', (event) => { if (held) finger(event, 1); });
 for (const end of ['pointerup', 'pointercancel']) glass.addEventListener(end, (event) => { if (held) finger(event, 0); held = false; });
-for (const button of document.querySelectorAll('[data-do]')) button.addEventListener('click', () => screen?.swipe(button.dataset.do));
+for (const button of document.querySelectorAll('[data-do]')) button.addEventListener('click', () => screen?.finger(swipe(button.dataset.do, screen.width, screen.height), 180));
