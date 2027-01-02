@@ -121,7 +121,7 @@ measured with LVGL alone at `-O2`, and with only five of its files at `-O2`: `lv
 | Picture at half opacity, 474 x 474 | 102 ms | 77 ms | 75 ms |
 | Picture with its own transparency, 474 x 474 | 111 ms | 94 ms | 92 ms |
 | Opaque picture, 474 x 474 | 70 ms | 70 ms | 56 ms |
-| Picture turned 30 degrees, 474 x 474 | 180 ms | 170 ms | 169 ms |
+| Picture of 474 x 474 drawn 17 % larger | 180 ms | 170 ms | 169 ms |
 | Layer, 237 x 237 | 42 ms | 36 ms | 35 ms |
 
 Internal memory stays the same. With the five files four of the six page frames took as long as before, and on the other
