@@ -77,6 +77,13 @@ The prices are judged by pages that had no part in making them. `off` in `boards
 `middle` is the middle frame, `p95` one in twenty, and `sum` all of them together (0.1 is ten percent). Without recorded
 pages `off` is empty, and nobody knows yet how good the prices are.
 
+On an ESP32-S3 with an RGB panel (a SenseCAP Indicator D1, 2027-01-02) the large frames come out 8 % too fast: 45 ms where
+the board takes 49. Compare one version with another there, and keep that in mind for a time by itself. Most of it is not
+the pages: a single drawing over the whole glass is 6 % too fast as well, while small and middle ones are within 4 %. What
+it is not: the panel's interrupt falling into some measurements and not into others (the fit weighs for that), a layer's
+slower memory, the layout, and the chip's caches, whose cold scenes cost the same. Measured over Wi-Fi, sending a strip
+took 1.5 % longer than over USB, so the connection does not explain it either.
+
 ## Measuring a board
 
 This replaces the firmware on the board. Put a screen that is in use back afterwards, by installing its own YAML again.
