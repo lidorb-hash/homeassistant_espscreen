@@ -134,6 +134,11 @@ class Flashing(unittest.TestCase):
 
     MINE = 'Chip type: ESP32\nMAC:                02:00:00:00:00:0A\n'
 
+    def test_only_the_probe_is_heard(self):
+        said = measure_board.LINE.search('\x1b[0;33m[W][probe:139]: probe m psram_copy 1048576 52520\x1b[0m\n')
+        self.assertEqual(said[1], 'm psram_copy 1048576 52520')
+        self.assertIsNone(measure_board.LINE.search('[W][component:446]: speed_probe took a long time for an operation (1347 ms)'))
+
     def test_only_the_board_that_was_named(self):
         with mock.patch.object(measure_board.subprocess, 'run', return_value=mock.Mock(stdout=self.MINE)):
             measure_board.is_the_board('/dev/x', '02:00:00:00:00:0a')

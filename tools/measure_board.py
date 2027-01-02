@@ -29,7 +29,8 @@ import profiles  # noqa: E402
 
 ROOT = profiles.ROOT
 OUT = ROOT / 'simulator/measured'
-LINE = re.compile(r'probe (.*?)(?:\x1b\[0m)?\s*$')
+# The probe's own word, as its log line begins; "speed_probe took a long time" is ESPHome's.
+LINE = re.compile(r'\]:\s*probe (.*?)(?:\x1b\[0m)?\s*$')
 ESPHOME = os.environ.get('ESPHOME', 'esphome')
 
 PROFILE = '''# Written by tools/measure_board.py: the firmware of this board with the speed probe beside it.
