@@ -34,7 +34,7 @@ class HowFar(unittest.IsolatedAsyncioTestCase):
         with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, fake_cli(tmp)):
             f = firmware(tmp)
             f.install({**ATTIC, 'target': 'download'})
-            await f.task
+            await f.jobs[FILE].task
             self.assertEqual(firmware(tmp).reached.of(FILE), 'made', 'built, and still only in the app')
             f.image(FILE)
             self.assertEqual(firmware(tmp).downloaded, {FILE})
@@ -46,8 +46,8 @@ class HowFar(unittest.IsolatedAsyncioTestCase):
         with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, {**fake_cli(tmp), 'ESPHOME_FAKE_EXIT': '1'}):
             f = firmware(tmp)
             f.install({**ATTIC, 'target': 'download'})
-            await f.task
-            self.assertEqual((f.job['state'], firmware(tmp).reached.of(FILE)), ('failed', 'made'))
+            await f.jobs[FILE].task
+            self.assertEqual((f.jobs[FILE].state, firmware(tmp).reached.of(FILE)), ('failed', 'made'))
 
     async def test_a_usb_write_that_broke_off_may_have_left_it_there(self):
         with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, fake_cli(tmp)):
@@ -56,17 +56,17 @@ class HowFar(unittest.IsolatedAsyncioTestCase):
             with patch.object(Firmware, 'ports', return_value=['/dev/ttyUSB0']):
                 run = Firmware.command
 
-                async def command(self, profile, stage, *rest):
+                async def command(self, job, profile, stage, *rest):
                     if stage == 'upload':
                         raise RuntimeError('the cable was pulled')
-                    await run(self, profile, stage, *rest)
+                    await run(self, job, profile, stage, *rest)
                 with patch.object(Firmware, 'command', command):
-                    f.start({'file': FILE, 'action': 'install', 'target': '/dev/ttyUSB0'})
-                    await f.task
-                self.assertEqual((f.job['state'], firmware(tmp).reached.of(FILE)), ('failed', 'tried'))
-                f.start({'file': FILE, 'action': 'install', 'target': '/dev/ttyUSB0'})
-                await f.task
-            self.assertEqual((f.job['state'], firmware(tmp).reached.of(FILE)), ('success', 'installed'), list(f.logs))
+                    job = f.start({'file': FILE, 'action': 'install', 'target': '/dev/ttyUSB0'})
+                    await job.task
+                self.assertEqual((job.state, firmware(tmp).reached.of(FILE)), ('failed', 'tried'))
+                job = f.start({'file': FILE, 'action': 'install', 'target': '/dev/ttyUSB0'})
+                await job.task
+            self.assertEqual((job.state, firmware(tmp).reached.of(FILE)), ('success', 'installed'), list(job.logs))
 
     async def test_it_never_goes_back_and_a_new_profile_of_the_name_starts_anew(self):
         with tempfile.TemporaryDirectory() as tmp:
