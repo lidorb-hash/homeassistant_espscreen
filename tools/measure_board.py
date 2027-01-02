@@ -34,7 +34,7 @@ ESPHOME = os.environ.get('ESPHOME', 'esphome')
 
 PROFILE = '''# Written by tools/measure_board.py: the firmware of this board with the speed probe beside it.
 substitutions:
-  DEVICE_NAME: "{name}"
+  DEVICE_NAME: "measure-{key}"
   DEVICE_FRIENDLY_NAME: "Measure {key}"
 
 packages:
@@ -102,7 +102,7 @@ api:
 
 def profile(key):
     path = ROOT / f'checkout/measure-{key}.yaml'
-    path.write_text(PROFILE.format(key=key, name=f'measure-{key}'))
+    path.write_text(PROFILE.replace('{key}', key))
     return path
 
 

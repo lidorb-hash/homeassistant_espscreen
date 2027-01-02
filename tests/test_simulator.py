@@ -90,6 +90,14 @@ class Prices(unittest.TestCase):
 
 
 class Flashing(unittest.TestCase):
+    def test_a_profile_names_its_board_and_keeps_its_code(self):
+        with mock.patch.object(measure_board.Path, 'write_text') as write:
+            measure_board.profile('cyd')
+        text = write.call_args[0][0]
+        self.assertIn('!include cyd.yaml', text)
+        self.assertNotIn('{key}', text)
+        self.assertEqual(text.count('{'), text.count('}'))
+
     MINE = 'Chip type: ESP32\nMAC:                02:00:00:00:00:0A\n'
 
     def test_only_the_board_that_was_named(self):
