@@ -38,5 +38,8 @@ The GT911's interrupt is left out on purpose: with one, ESPHome stops polling th
 On one board, 2027-01-02, with an ESP32 of revision 3.1:
 
 - The backlight, the colours and the whole picture, lying down: good to the eye, steady and without stripes.
+- Touch: taps on tiles all over the glass reach the tile under the finger, with nothing to calibrate.
 - The firmware takes 93 % of a slot, as on the 2.8-inch CYD.
+
+Not tried yet: standing up, a long run, the speaker, the microSD slot and the battery.
 
