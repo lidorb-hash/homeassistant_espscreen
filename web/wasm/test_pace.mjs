@@ -5,7 +5,7 @@ import createFirmware from './firmware.mjs';
 import { connection, configure } from './test_protocol.mjs';
 import { KINDS, COUNTS, message } from '../../simulator/prices.mjs';
 
-const board = (each) => ({ key: 'x', strip: 8, prices: { kinds: Object.fromEntries(KINDS.map((k) => [k, [each, 0, 0, 0]])), flush: [0, 0], frame: [0, 0, 0], counts: Object.fromEntries(COUNTS.map((c) => [c, 0])), round: 0 } });
+const board = (each) => ({ key: 'x', strip: 8, prices: { kinds: Object.fromEntries(KINDS.map((k) => [k, [each, 0, 0, 0]])), flush: [0, 0], frame: [0, 0, 0, 0], counts: Object.fromEntries(COUNTS.map((c) => [c, 0])), round: 0 } });
 const pace = (m, prices) => m.ccall('preview_pace', 'number', ['string'], [prices]);
 const tiles = [{ entity: 'light.desk', name: 'Desk', state: 'on', slot: 0, a: { supported_color_modes: ['brightness'], brightness: 90 } }];
 

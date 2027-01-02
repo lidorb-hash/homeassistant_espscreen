@@ -7,7 +7,7 @@ export const KINDS = ['fill', 'fill_round', 'fill_mix', 'fill_grad', 'border', '
 export const COUNTS = ['styles', 'marks', 'texts', 'objects', 'layouts', 'events'];
 
 /** Everything for nothing: for where things are, never for how fast. */
-export const FREE = { kinds: Object.fromEntries(KINDS.map((kind) => [kind, [0, 0, 0, 0]])), flush: [0, 0], frame: [0, 0, 0],
+export const FREE = { kinds: Object.fromEntries(KINDS.map((kind) => [kind, [0, 0, 0, 0]])), flush: [0, 0], frame: [0, 0, 0, 0],
   counts: Object.fromEntries(COUNTS.map((count) => [count, 0])), round: 1 };
 
 const row = (values, length, what) => {
@@ -28,7 +28,7 @@ export function message(board, { slower = 1 } = {}) {
       return [ns(each), ps(px), ns(line), ps(part)];
     }),
     flush: (([each, px]) => [ns(each), ps(px)])(row(p.flush, 2, `${board.key} flush`)),
-    frame: row(p.frame, 3, `${board.key} frame`).map(ns),
+    frame: row(p.frame, 4, `${board.key} frame`).map(ns),
     counts: COUNTS.map((count) => ns(row([p.counts?.[count]], 1, `${board.key} ${count}`)[0])),
     round: Math.round(ns(p.round ?? 0)),
     strip: board.strip, rounding: board.rounding ?? 2, loop_ms: board.loop_ms ?? 16,

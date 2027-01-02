@@ -19,7 +19,7 @@ assert.equal(becomes('light.turn_on', { brightness: '90' }, { state: 'off', a: {
 assert.equal(becomes('cover.set_cover_position', { position: 0 }, { state: 'open' }).state, 'closed');
 assert.equal(becomes('script.turn_on', {}, { state: 'off' }), null);
 
-const prices = { kinds: Object.fromEntries(KINDS.map((k) => [k, [1, 0.01, 0.1, 0]])), flush: [5, 0.02], frame: [100, 10, 1], counts: Object.fromEntries(COUNTS.map((c) => [c, 0.5])), round: 50 };
+const prices = { kinds: Object.fromEntries(KINDS.map((k) => [k, [1, 0.01, 0.1, 0]])), flush: [5, 0.02], frame: [100, 10, 1, 0.5], counts: Object.fromEntries(COUNTS.map((c) => [c, 0.5])), round: 50 };
 const said = message({ key: 'x', strip: 8, prices });
 assert.deepEqual(said.kinds[0], [1000, 10000, 100, 0]); assert.equal(said.counts.length, COUNTS.length);
 assert.equal(message({ key: 'x', strip: 8, prices }, { slower: 2 }).flush[0], 10000);

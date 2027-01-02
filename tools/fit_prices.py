@@ -58,7 +58,8 @@ def cost(prices, amounts):
 
 def frame(words):
     numbers = list(map(int, words))
-    return {**dict(zip(FRAME, numbers)), 'counts': numbers[len(FRAME):], 'kinds': {}}
+    counts = numbers[len(FRAME):]
+    return {**dict(zip(FRAME, numbers)), 'counts': counts[:len(COUNTS)], 'walked': sum(counts[len(COUNTS):]), 'kinds': {}}
 
 
 def parse(lines):
@@ -91,11 +92,12 @@ def parse(lines):
 def rest_of(f):
     """LVGL's own way to the drawings of a frame, and what it grows with."""
     drawn = sum(k[4] for k in f['kinds'].values())
-    return [1, f['flushes'], sum(k[0] for k in f['kinds'].values())], max(0, f['layout'] + f['render'] - f['flush'] - drawn)
+    return [1, f['flushes'], sum(k[0] for k in f['kinds'].values()), f['walked']], max(0, f['layout'] + f['render'] - f['flush'] - drawn)
 
 
 def prices_of(measured):
-    frames = list(measured['scenes'].values())
+    # Drawn with the chip's caches empty, as a page is: the same thing again at once is up to a fifth cheaper on a CYD.
+    frames = [f for name, f in measured['scenes'].items() if name.endswith('~cold')] or list(measured['scenes'].values())
     kinds, borrowed = {}, []
     for i, kind in enumerate(KINDS):
         rows = [(f['kinds'][i][:4], f['kinds'][i][4]) for f in frames if i in f['kinds']]
@@ -138,6 +140,10 @@ def strips(size):
     return 1 if share >= 0.75 else 2 if share >= 0.375 else 4 if share > 0.19 else 8
 
 
+# How often a profile has its touch chip read.
+TOUCH_EVERY = re.compile(r'^touchscreen:\n(?:[ #].*\n|\n)*?    update_interval: (\d+)ms', re.M)
+
+
 def title(name, model):
     """A maker and a model, once each: some models begin with their maker's name."""
     return model if model.lower().startswith(name.lower()) else name if name.lower().endswith(model.lower()) else f'{name} {model}'
@@ -156,6 +162,9 @@ def boards():
                   'touch_chip': shape['catalog'].get('touch'), 'strip': strips(raw['LVGL_BUFFER_SIZE'])}
         # A board with PSRAM builds its pages ahead and keeps them (docs/KEPT_PAGES.md): a swipe there is another thing.
         board['keeps_pages'] = any(re.search(r'^psram:', path.read_text(), re.M) for path in profiles.chain(entry))
+        found = [m for path in profiles.chain(entry) if (m := TOUCH_EVERY.search(path.read_text()))]
+        if found:
+            board['touch'] = {'every_ms': int(found[0][1])}
         path = MEASURED / f'{key}.jsonl'
         if path.exists():
             rows = [json.loads(line) for line in path.read_text().splitlines()]

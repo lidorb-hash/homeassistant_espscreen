@@ -21,6 +21,7 @@ function preset() {
   for (const name of ['width', 'height', 'columns', 'rows', 'dpi']) fields[name].value = b[name];
   const like = b.prices ? key : measured.find((other) => boards[other].chip === b.chip);
   if (like) fields.speed.value = like;
+  fields.touch.value = b.touch?.every_ms ?? 20;
 }
 fields.board.addEventListener('change', preset);
 fields.board.value = measured[0] ?? 'sensecapd1';

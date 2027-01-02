@@ -31,7 +31,7 @@ class Prices(unittest.TestCase):
         """Lines as the probe writes them, from a board whose prices we chose."""
         chance = random.Random(4)
         known = {0: [12, 0.02, 0.3, 0], 1: [30, 0.02, 0.9, 0.15], 2: [15, 0.11, 0.4, 0], 6: [40, 0.05, 3.5, 0]}
-        flush, own, counts, idle = [20, 0.03], [180, 25, 6], [0.8, 2.5, 30, 45, 60, 1.2], 700
+        flush, own, counts, idle = [20, 0.03], [180, 25, 6, 1.5], [0.8, 2.5, 30, 45, 60, 1.2], 700
         lines = ['begin', 'i esp32s3 240 2 480 480 100000 8000000', 'v 2026.11.1 9.6.0 v5.5.6 120', 'm psram_copy 1048576 20000']
         for page in ('s', 'w'):
             if page == 'w':
@@ -48,9 +48,10 @@ class Prices(unittest.TestCase):
                     kinds.append(' '.join(map(str, [kind, *amounts, us])))
                 flushes, pixels, draws = chance.randint(1, 8), chance.choice([2000, 60000, 230400]), sum(int(k.split()[1]) for k in kinds)
                 flushed, work = round(fit_prices.cost(flush, [flushes, pixels])), [chance.randint(0, 20) for _ in counts]
-                render = drawn + flushed + round(fit_prices.cost(own, [1, flushes, draws]))
+                walked = chance.randint(5, 900)
+                render = drawn + flushed + round(fit_prices.cost(own, [1, flushes, draws, walked]))
                 head = f'{page} {i}'
-                lines.append(f'{head} f {i * 30} {round(idle + fit_prices.cost(counts, work))} 1 0 {render} {flushed} {flushes} {pixels} ' + ' '.join(map(str, work)))
+                lines.append(f'{head} f {i * 30} {round(idle + fit_prices.cost(counts, work))} 1 0 {render} {flushed} {flushes} {pixels} ' + ' '.join(map(str, [*work, walked])))
                 lines += [f'{head} k {k}' for k in kinds]
         for i, name in enumerate(('colour', 'width', 'place', 'make', 'words') * 4):
             work = [chance.randint(0, 200) for _ in counts]
@@ -87,6 +88,14 @@ class Prices(unittest.TestCase):
     def test_the_boards_are_up_to_date(self):
         done = subprocess.run([sys.executable, ROOT / 'tools/fit_prices.py', '--check'], capture_output=True, text=True)
         self.assertEqual(done.returncode, 0, done.stderr)
+
+
+class Presets(unittest.TestCase):
+    def test_a_board_reads_its_touch_chip_as_its_profile_says(self):
+        boards = fit_prices.boards()
+        self.assertEqual(boards['cyd']['touch'], {'every_ms': 20})
+        self.assertEqual(boards['tab5']['touch'], {'every_ms': 100})
+        self.assertEqual([key for key, board in boards.items() if 'touch' not in board], [])
 
 
 class Flashing(unittest.TestCase):

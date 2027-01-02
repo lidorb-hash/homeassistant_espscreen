@@ -7,7 +7,7 @@ import { PAGES } from './pages.mjs';
 import { COUNTS, KINDS } from './prices.mjs';
 import { SCENARIOS, play } from './scenarios.mjs';
 
-const prices = (px) => ({ kinds: Object.fromEntries(KINDS.map((k) => [k, [10, px, 0.5, px]])), flush: [20, px / 2], frame: [200, 20, 5], counts: Object.fromEntries(COUNTS.map((c) => [c, 1])), round: 300 });
+const prices = (px) => ({ kinds: Object.fromEntries(KINDS.map((k) => [k, [10, px, 0.5, px]])), flush: [20, px / 2], frame: [200, 20, 5, 1], counts: Object.fromEntries(COUNTS.map((c) => [c, 1])), round: 300 });
 const board = (px = 0.02) => ({ key: 'sensecapd1', width: 480, height: 480, dpi: 172, columns: 2, rows: 3, strip: 8, prices: prices(px) });
 const go = async (setup) => play(await createFirmware({ board: 'sensecapd1' }), { board: board(), condition: CONDITIONS.good, ...setup });
 

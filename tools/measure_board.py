@@ -97,6 +97,14 @@ api:
             settings_screen::debug_mode = 1;
             test_finger::touch(from.x, from.y, to.x, to.y, ms);
             settings_screen::debug_mode = was;
+            lv_point_t at{x, y};
+            lv_obj_t *on = nullptr;
+            const char *where = "nothing";
+            for (auto [layer, name] : {std::pair{lv_layer_sys(), "the system layer"}, {lv_layer_top(), "the top layer"}, {lv_screen_active(), "the page"}})
+              if (!on && (on = lv_indev_search_obj(layer, &at))) where = name;
+            lv_area_t box{};
+            if (on) lv_obj_get_coords(on, &box);
+            ESP_LOGW("finger", "down on %s: %d,%d to %d,%d", where, (int) box.x1, (int) box.y1, (int) box.x2, (int) box.y2);
 '''
 
 
@@ -132,6 +140,8 @@ def read_serial(port, baud, seconds, ends):
     while time.monotonic() < until:
         text = link.readline().decode(errors='replace')
         if match := LINE.search(text):
+            if match[1] == 'begin' and found:
+                raise SystemExit('The board started again halfway: ask it why before you measure on (its log tells of a crash)')
             found.append(match[1])
             if match[1] == ends:
                 return found

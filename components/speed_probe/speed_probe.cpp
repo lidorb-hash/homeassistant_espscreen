@@ -20,6 +20,7 @@
 #include "esphome/core/hal.h"
 #include "esphome/core/log.h"
 #include "esphome/core/version.h"
+#include "esp_private/cache_utils.h"
 #include "hal/cache_ll.h"
 #include "sdkconfig.h"
 
@@ -52,6 +53,7 @@ struct Frame {
   uint32_t layout = 0;  // from the refresh's start to the first strip: styles, layouts, what has to be drawn
   uint32_t render = 0;  // the strips, flushes included
   uint32_t flush = 0, flushes = 0, pixels = 0;
+  uint32_t walked = 0;  // the events LVGL sent while it drew: some for each object in each strip, drawn or not
   uint32_t counts[draw_meter::COUNTS] = {};
   draw_meter::Sum kinds[draw_meter::KINDS];
 };
@@ -76,6 +78,7 @@ void on_display(lv_event_t *e) {
       break;
     case LV_EVENT_RENDER_START:
       render_from = now;
+      frame.walked = draw_meter::counts[draw_meter::EVENTS];
       frame.layout = now - refresh_from;
       break;
     case LV_EVENT_FLUSH_START:
@@ -88,6 +91,7 @@ void on_display(lv_event_t *e) {
       break;
     case LV_EVENT_RENDER_READY:
       frame.render = now - render_from;
+      frame.walked = draw_meter::counts[draw_meter::EVENTS] - frame.walked;
       break;
     case LV_EVENT_REFR_READY:
       refresh_us += now - refresh_from;
@@ -146,8 +150,8 @@ bool write_one() {
 // `head` says which frame; then a line for the frame and one for each kind of drawing in it.
 void say_frame(const char *head, const Frame &f) {
   say("%s f %" PRIu32 " %" PRIu32 " %" PRIu32 " %" PRIu32 " %" PRIu32 " %" PRIu32 " %" PRIu32 " %" PRIu32 " %" PRIu32
-      " %" PRIu32 " %" PRIu32 " %" PRIu32 " %" PRIu32 " %" PRIu32, head, f.at, f.step, f.rounds, f.layout, f.render, f.flush,
-      f.flushes, f.pixels, f.counts[0], f.counts[1], f.counts[2], f.counts[3], f.counts[4], f.counts[5]);
+      " %" PRIu32 " %" PRIu32 " %" PRIu32 " %" PRIu32 " %" PRIu32 " %" PRIu32, head, f.at, f.step, f.rounds, f.layout, f.render, f.flush,
+      f.flushes, f.pixels, f.counts[0], f.counts[1], f.counts[2], f.counts[3], f.counts[4], f.counts[5], f.walked);
   for (int k = 0; k < draw_meter::KINDS; ++k) {
     const auto &s = f.kinds[k];
     if (s.n) say("%s k %d %" PRIu32 " %" PRIu32 " %" PRIu32 " %" PRIu32 " %" PRIu32, head, k, s.n, s.px, s.rows, s.part, s.us);
@@ -164,7 +168,7 @@ struct Recording {
   std::string name;
   uint32_t ends = 0;
 } tape;
-constexpr size_t HEAD = 9 + draw_meter::COUNTS;
+constexpr size_t HEAD = 10 + draw_meter::COUNTS;
 
 void keep(const Frame &f) {
   size_t kinds = 0;
@@ -176,6 +180,7 @@ void keep(const Frame &f) {
   uint32_t *w = tape.words + tape.used;
   *w++ = f.at; *w++ = f.step; *w++ = f.rounds; *w++ = f.layout; *w++ = f.render; *w++ = f.flush; *w++ = f.flushes; *w++ = f.pixels;
   for (uint32_t c : f.counts) *w++ = c;
+  *w++ = f.walked;
   *w++ = kinds;
   for (uint32_t k = 0; k < draw_meter::KINDS; ++k) {
     const auto &s = f.kinds[k];
@@ -193,6 +198,7 @@ bool play(size_t &at, unsigned &index) {
   Frame f;
   f.at = *w++; f.step = *w++; f.rounds = *w++; f.layout = *w++; f.render = *w++; f.flush = *w++; f.flushes = *w++; f.pixels = *w++;
   for (uint32_t &c : f.counts) c = *w++;
+  f.walked = *w++;
   for (uint32_t n = *w++; n; --n) {
     auto &s = f.kinds[*w++];
     s.n = *w++; s.px = *w++; s.rows = *w++; s.part = *w++; s.us = *w++;
@@ -492,6 +498,13 @@ void list_scenes() {
       for (int i = 0; i < n; ++i) lv_obj_set_pos(filled(o, {4, 4}, 0, LV_OPA_COVER), i % 10 * 8, i / 10 * 8);
       return o;
     });
+  // And with nothing to draw at all: most of a page is what holds and places the rest.
+  for (int n : {20, 60})
+    add("bare_" + to_string(n), [=](lv_obj_t *on) {
+      lv_obj_t *o = box(on, std::min(w, 200), std::min(h, 200));
+      for (int i = 0; i < n; ++i) lv_obj_set_pos(filled(o, {16, 16}, 0, LV_OPA_TRANSP), i % 10 * 18, i / 10 * 18);
+      return o;
+    });
 }
 
 void clear_stage() {
@@ -500,8 +513,18 @@ void clear_stage() {
   pictures.clear();
 }
 
-// Empties the chip's caches, by reading twice what they hold from the flash: written lines go home by themselves. Where
-// instructions have a cache of their own, that one is told to forget, which it may at any time.
+#ifndef CONFIG_IDF_TARGET_ESP32
+// The cache of instructions is told to forget, with everything else on the chip held for as long: a core or an interrupt
+// that fetches from it meanwhile is a cache error. So from memory that needs no cache.
+void IRAM_ATTR forget_instructions() {
+  spi_flash_disable_interrupts_caches_and_other_cpu();
+  cache_ll_invalidate_all(1, CACHE_TYPE_INSTRUCTION, CACHE_LL_ID_ALL);
+  spi_flash_enable_interrupts_caches_and_other_cpu();
+}
+#endif
+
+// Empties the chip's caches, by reading twice what they hold from the flash: written lines go home by themselves. An
+// ESP32 has one for data and instructions alike, the others one for each.
 void cool() {
 #ifdef CONFIG_CACHE_L2_CACHE_SIZE
   constexpr size_t SIZE = 2 * CONFIG_CACHE_L2_CACHE_SIZE;
@@ -516,7 +539,7 @@ void cool() {
   }();
   if (flash) read_all(flash, SIZE);
 #ifndef CONFIG_IDF_TARGET_ESP32
-  cache_ll_invalidate_all(1, CACHE_TYPE_INSTRUCTION, CACHE_LL_ID_ALL);
+  forget_instructions();
 #endif
 }
 

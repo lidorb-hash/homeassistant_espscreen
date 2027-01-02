@@ -18,7 +18,7 @@ using draw_meter::KINDS;
 struct Prices {
   uint32_t kinds[KINDS][4] = {};    // each drawing, each pixel, each line (or letter), each pixel of the dearer part
   uint32_t flush[2] = {};           // each strip sent to the glass, each pixel of it
-  uint32_t frame[3] = {};           // each frame, each strip, each drawing: LVGL's own way to them
+  uint32_t frame[4] = {};           // each frame, each strip, each drawing, each event on the way: LVGL's own work
   uint32_t counts[COUNTS] = {};     // a style set, an area marked, a text measured, an object made, a layout, an event
   uint32_t round = 0;               // a round of the loop in which nothing happens
 } price;
@@ -89,9 +89,14 @@ void on_display(lv_event_t *e) {
       frame.layout = time_ns - refresh_from;
       render_from = time_ns;
       break;
-    case LV_EVENT_RENDER_READY:
+    case LV_EVENT_RENDER_READY: {
+      // The walk past every object in every strip, which a board counts and prices apart from the events of its work.
+      const uint32_t walked = draw_meter::counts[draw_meter::EVENTS] - counted[draw_meter::EVENTS];
+      counted[draw_meter::EVENTS] += walked;
+      spend(uint64_t(walked) * price.frame[3]);
       frame.render = time_ns - render_from;
       break;
+    }
     case LV_EVENT_REFR_READY:
       if (!frame.flushes) break;
       frame.step = worked;

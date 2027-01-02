@@ -26,7 +26,7 @@ export function startScreen(module, { board, glass = {}, condition = {}, slower 
   // A board without PSRAM builds a page as it is shown; one with it has them ready (docs/KEPT_PAGES.md).
   module._preview_keep_pages(board.keeps_pages ? 64 : 0);
 
-  const finger = { every_ms: 16, ...board.touch, ...touch };
+  const finger = { every_ms: 20, ...board.touch, ...touch };
   const down = line(condition, seed), up = line(condition, seed + 1);
   const frames = [], log = [], tiles = new Map();
   let queue = [], order = 0, session, seq = 0, revision = 0;
