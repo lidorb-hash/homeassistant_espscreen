@@ -20,6 +20,15 @@
       ]
     },
     {
+      "key": "cyd32",
+      "dpi": 125,
+      "look": "compact",
+      "tier": "lite",
+      "boards": [
+        "cyd32"
+      ]
+    },
+    {
       "key": "waveshare7",
       "dpi": 133,
       "look": "standard",
