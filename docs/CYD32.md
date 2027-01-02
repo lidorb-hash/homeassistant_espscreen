@@ -31,6 +31,8 @@ nothing**: the backlight is on another pin.
 
 The display's pins, the RGB LED (GPIO4, 16 and 17) and the BOOT key (GPIO0) are the same.
 
+Of the pins on its connectors GPIO22 is free; GPIO21 belongs to the touch panel.
+
 The GT911's interrupt is left out on purpose: with one, ESPHome stops polling the panel, and no touch came in.
 
 ## Tried on the board

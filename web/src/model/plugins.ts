@@ -467,7 +467,7 @@ export type Fit = { ok: true } | { ok: false; reason: Misfit };
 // fit() the screen's part (`known`), so fit() stays one pure rule.
 export type AppFit = Record<string, Record<string, Misfit>>;
 
-// The 4 MB boards (the classic ESP32: the CYD, its ILI9342 sibling, the Hosyond) run close to the top of their slot.
+// The 4 MB boards (the classic ESP32: the CYD, its ILI9342 and 3.2-inch siblings, the Hosyond) run close to the top of their slot.
 // What a plugin may add there keeps the image under the 97 % line of docs/RELEASING.md, the line no image crosses
 // (#292: the stock image passed 93 % in 0.4.88, and with that line no plugin fit): the CYD's English image of 0.4.89 is
 // 1,919,472 B of 2,031,616 B, which leaves 49 KB below it.
@@ -478,18 +478,18 @@ export const SMALL_FLASH = { image: 1_949_619, slot: 2_031_616, ceiling: 0.97 };
 // What the first plugin on a screen costs beyond its own code: the plugin host of smart_display and what it pulls in,
 // about 34 KB on the CYD of 0.4.99 (#440). A screen that runs a plugin has it in its image already.
 export const PLUGIN_HOST_KB = 34;
-const SMALL_FLASH_BOARDS = ["cyd", "cyd9342", "hosyond40"];
+export const SMALL_FLASH_BOARDS = ["cyd", "cyd32", "cyd9342", "hosyond40"];
 const imageOf = (screen: Screen) => screen.firmware_image
   || (screen.board && SMALL_FLASH_BOARDS.includes(screen.board) ? { size: SMALL_FLASH.image, slot: SMALL_FLASH.slot } : null);
 // Only a slot this full is worth a meter: on 8 MB and more a plugin of a few hundred KB fits without a thought.
-const smallFlash = (screen: Screen) => { const image = imageOf(screen); return Boolean(image && image.slot <= 2_100_000); };
+export const smallFlash = (screen: Screen) => { const image = imageOf(screen); return Boolean(image && image.slot <= 2_100_000); };
 export const headroomKb = (screen?: Screen) => {
   const image = (screen && imageOf(screen)) || { size: SMALL_FLASH.image, slot: SMALL_FLASH.slot };
   return Math.max(0, Math.floor((image.slot * SMALL_FLASH.ceiling - image.size) / 1024));
 };
-// The pins of a board's connector a plugin with its own wiring can use (docs/CYD.md, the CN1 connector, GitHub #189);
-// a board not listed takes a pin by its name in a text field.
-export const FREE_PINS: Record<string, string[]> = { cyd: ["GPIO22", "GPIO27"], cyd9342: ["GPIO22", "GPIO27"] };
+// The pins of a board's connector a plugin with its own wiring can use (docs/CYD.md, the CN1 connector, GitHub #189; on
+// the 3.2-inch CYD GPIO27 is the backlight); a board not listed takes a pin by its name in a text field.
+export const FREE_PINS: Record<string, string[]> = { cyd: ["GPIO22", "GPIO27"], cyd32: ["GPIO22"], cyd9342: ["GPIO22", "GPIO27"] };
 export const freePins = (screen: Screen) => (screen.board && FREE_PINS[screen.board]) || [];
 
 export function fit(plugin: Plugin, screen: Screen | null, known: Record<string, Misfit> = {}, hostless = false): Fit {

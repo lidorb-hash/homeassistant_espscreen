@@ -1,6 +1,7 @@
 // Plugins (docs/PLUGINS.md): whether a plugin fits a screen, the one rule the Plugins page and its details share.
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { applyText, changesBetween, compareUrl, fit, flashShare, headroomKb, offeredEntities, type Plugin } from "../src/model/plugins";
+import { applyText, changesBetween, compareUrl, fit, flashShare, headroomKb, offeredEntities, SMALL_FLASH_BOARDS, type Plugin } from "../src/model/plugins";
 import { t } from "../src/i18n";
 import { useInventoryStore } from "../src/stores/inventory";
 import { usePluginsStore } from "../src/stores/plugins";
@@ -16,6 +17,11 @@ const screen = (board: string, more: Partial<Screen> = {}) =>
   ({ id: `text.${board}`, name: board, online: true, board, firmware: "0.52.0", pictures: board !== "cyd", layout: {}, ...more }) as Screen;
 
 describe("plugins", () => {
+  it("knows every board with 4 MB of flash", () => {
+    const shapes = JSON.parse(readFileSync("../screen_manager/app/boards.json", "utf8")) as Record<string, { board: string; wide_slots?: boolean }>;
+    expect([...SMALL_FLASH_BOARDS].sort()).toEqual([...new Set(Object.values(shapes).filter((shape) => shape.wide_slots).map((shape) => shape.board))].sort());
+  });
+
   it("takes the releases of a changelog after the screen's version, up to the one on offer", () => {
     const log = "# Changelog\n\n## 1.2.3 - 2026-10-09\n- Topics.\n\n## 1.2.2\n- Example.\n\n## 1.2.0\n- Countdown.\n";
     expect(changesBetween(log, "1.2.0", "1.2.3")).toBe("## 1.2.3 - 2026-10-09\n- Topics.\n\n## 1.2.2\n- Example.");
