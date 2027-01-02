@@ -65,6 +65,17 @@ api:
       then:
         - lambda: 'speed_probe::global_probe->record(name, ms);'
     # The finger from afar wants Debug mode, whose log lines would be measured too: on for the start of it alone.
+    # A fresh board with resistive glass opens its touch calibration over everything: the pages have to be seen.
+    - action: speed_ready
+      then:
+        - lambda: |-
+            screen_standby::the().wake(millis());
+            if (!screen_calibration::active || !screen_calibration::home) return;
+            screen_calibration::active = false;
+            if (screen_calibration::isolation) screen_calibration::isolation(false);
+            lv_screen_load(screen_calibration::home);
+    # In the glass's own coordinates. The panel may be built in turned or mirrored, so the way back is read off the way
+    # there: each axis of the glass is one of the panel, forwards or backwards.
     - action: speed_finger
       variables:
         x: int
@@ -74,9 +85,17 @@ api:
         ms: int
       then:
         - lambda: |-
+            int ox = 0, oy = 0, ax = 1, ay = 0, bx = 0, by = 1;
+            runtime_tiles::touch_input::screen_point(ox, oy);
+            runtime_tiles::touch_input::screen_point(ax, ay);
+            runtime_tiles::touch_input::screen_point(bx, by);
+            const auto panel = [&](int sx, int sy) {
+              return lv_point_t{(ax - ox) * (sx - ox) + (ay - oy) * (sy - oy), (bx - ox) * (sx - ox) + (by - oy) * (sy - oy)};
+            };
+            const lv_point_t from = panel(x, y), to = panel(to_x, to_y);
             const auto was = settings_screen::debug_mode;
             settings_screen::debug_mode = 1;
-            test_finger::touch(x, y, to_x, to_y, ms);
+            test_finger::touch(from.x, from.y, to.x, to.y, ms);
             settings_screen::debug_mode = was;
 '''
 
@@ -178,7 +197,7 @@ class Talk:
 
 
 async def record_pages(address, key, board):
-    """The simulator's own pages on the real screen, swiped there and back: what the prices are judged by."""
+    """The simulator's own pages on the real screen, to the next one and back: what the simulator is judged by."""
     from aioesphomeapi import APIClient, LogLevel
 
     client = APIClient(address, 6053, None, noise_psk=key)
@@ -195,20 +214,23 @@ async def record_pages(address, key, board):
     try:
         _, services = await client.list_entities_services()
         by_name = {service.name: service for service in services}
-        client.subscribe_logs(on_log, log_level=LogLevel.LOG_LEVEL_INFO)
+        client.subscribe_logs(on_log, log_level=LogLevel.LOG_LEVEL_WARN)
+        await client.execute_service(by_name['speed_ready'], {})
         for pages in ('calm', 'home', 'heavy'):
             made = subprocess.run(['node', ROOT / 'simulator/cli.mjs', 'pages', '--pages', pages, '--board', board],
                                   check=True, capture_output=True, text=True)
             await Talk(client, by_name['screen_message']).show((plan := json.loads(made.stdout))['messages'])
             await asyncio.sleep(8)  # the pages are built ahead, under a cover
             done.clear()
-            await client.execute_service(by_name['speed_record'], {'name': f'swipe_{pages}', 'ms': 2500})
-            for (x, y), (to_x, to_y) in plan['swipes']:
+            await client.execute_service(by_name['speed_record'], {'name': f'turn_{pages}', 'ms': 2500})
+            for x, y in plan['arrows']:
                 await asyncio.sleep(0.2)
-                finger = {'x': x, 'y': y, 'to_x': to_x, 'to_y': to_y, 'ms': 180}
+                finger = {'x': x, 'y': y, 'to_x': x, 'to_y': y, 'ms': 80}
                 await client.execute_service(by_name['speed_finger'], finger)
                 await asyncio.sleep(0.9)
             await asyncio.wait_for(done.wait(), 120)
+            if f'watch turn_{pages} 0 0' in found:
+                raise SystemExit('Nothing moved on the screen: is it dark, or is something open over its pages?')
     finally:
         await client.disconnect()
     return found

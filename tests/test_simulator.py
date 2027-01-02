@@ -78,6 +78,9 @@ class Prices(unittest.TestCase):
         self.assertGreater(off['p95'], 0.01)
         self.assertLess(off['middle'], 0.1)
 
+    def test_a_picture_too_large_for_the_board_is_left_out(self):
+        self.assertEqual(fit_prices.parse(['s picture_96x96 skipped', '', 'end'])['scenes'], {})
+
     def test_a_price_is_never_below_nothing(self):
         self.assertTrue(all(p >= 0 for p in fit_prices.fit([([1, 100], 50), ([1, 900], 20), ([1, 5000], 5)])))
 

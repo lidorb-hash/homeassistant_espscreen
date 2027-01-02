@@ -48,7 +48,7 @@ long Home Assistant takes. Messages stay in order, so one that is late holds up 
 
 ## Scenarios
 
-`open`, `swipe`, `tap` and `rest`. Each says how many frames came, how long the middle, the slowest twentieth and the
+`open`, `turn` (the page buttons), `swipe`, `tap` and `rest`. Each says how many frames came, how long the middle, the slowest twentieth and the
 worst of them took, and which kinds of drawing cost most. `tap` also says when the glass first changed, when Home
 Assistant was asked and when its answer was in. `swipe` goes in from the edge of the glass, as the firmware wants it, says
 when the other page stood there, and stops with an error when no page turned.
@@ -87,7 +87,8 @@ python3 tools/fit_prices.py
 
 The firmware is the board's own, with `components/speed_probe` beside it. `read` takes the speed of the chip and its
 memories, and then of every kind of drawing at sizes from a badge to the whole glass. `pages` puts the simulator's own
-pages on the screen, swipes them, and records every frame.
+pages on the screen, goes to the next one and back with the page buttons, which every board has, and records every frame.
+`node simulator/cli.mjs compare --board cyd` then lays the simulator beside that recording.
 
 ## What it does not tell
 

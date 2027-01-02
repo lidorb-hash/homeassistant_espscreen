@@ -100,6 +100,7 @@ void on_display(lv_event_t *e) {
       if (kept.size() < MOST_KEPT) kept.push_back(frame);
       frame = Frame{};
       worked = rounds = 0;
+      round_from = time_ns;  // a second frame in this round waited for what comes now, not for the first
       ++drawn_frames;
       break;
     default: break;
@@ -181,9 +182,9 @@ int run(uint32_t ms, void (*work)()) {
     const uint64_t from = round_from = time_ns;
     spend(price.round);
     work();
-    const uint64_t before = time_ns;
+    worked += time_ns - from;  // before LVGL, as the frame it may draw now waited for it
     lv_timer_handler();
-    worked += pay_counts() + (before - from);
+    worked += pay_counts();
     ++rounds;
     // ESPHome begins a round 16 ms after the one before it, or at once when that one took longer or something hurries.
     const uint64_t next = from + uint64_t(screen_motion::hurries() ? 1 : board.loop_ms) * 1000000;

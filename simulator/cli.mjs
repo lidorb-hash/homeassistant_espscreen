@@ -4,6 +4,7 @@
 //   node simulator/cli.mjs boards                                     what there is, and which were measured
 //   node simulator/cli.mjs run --board sensecapd1 --scenario swipe    one run, as JSON
 //   node simulator/cli.mjs run --board all --scenario swipe           every measured board
+//   node simulator/cli.mjs compare --board cyd                         the simulator beside what that real board did
 //   node simulator/cli.mjs ui                                         the page to try it by hand, on this computer alone
 //
 // --pages home  --condition slow  --size 800x480  --dpi 170  --grid 3x3  --speed-of sensecapd1  --slower 1.5
@@ -12,7 +13,8 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 import { CONDITIONS } from './conditions.mjs';
 import { PAGES, messages, pagesFor } from './pages.mjs';
-import { swipe } from './engine.mjs';
+import { startScreen } from './engine.mjs';
+import { FREE } from './prices.mjs';
 import { SCENARIOS, play } from './scenarios.mjs';
 
 const boards = JSON.parse(readFileSync(new URL('./boards.json', import.meta.url), 'utf8'));
@@ -26,9 +28,20 @@ const amount = (value, name) => { const n = Number(value); return Number.isFinit
 if (what === 'boards') {
   for (const [key, b] of Object.entries(boards)) console.log(`${key.padEnd(18)} ${b.chip.padEnd(9)} ${`${b.width}x${b.height}`.padEnd(9)} ${String(b.dpi).padEnd(4)} ${b.prices ? `measured ${b.measured}` : 'not measured'}`);
 } else if (what === 'pages') {
-  // For tools/measure_board.py, which puts the same pages on a real screen.
-  const { columns, rows, width, height } = boards[o.board] ?? stop(`--board: one of ${Object.keys(boards).join(', ')}`);
-  console.log(JSON.stringify({ messages: messages(pagesFor(o.pages ?? 'home', { columns, rows }), { columns, rows }), swipes: ['left', 'right'].map((way) => swipe(way, width, height)) }));
+  // For tools/measure_board.py, which puts the same pages on a real screen and presses the same buttons: where those
+  // are is asked of the firmware itself, for which no speed has to be known.
+  const own = boards[o.board] ?? stop(`--board: one of ${Object.keys(boards).join(', ')}`);
+  const { default: createFirmware } = await import('../web/wasm/firmware.mjs');
+  const pages = pagesFor(o.pages ?? 'home', own), screen = startScreen(await createFirmware({ board: o.board }), { board: { ...own, key: o.board, prices: FREE } });
+  screen.run(200).show(pages).run(8000);
+  console.log(JSON.stringify({ messages: messages(pages, own), arrows: screen.arrows().reverse() }));
+} else if (what === 'compare') {
+  const own = boards[o.board] ?? stop(`--board: one of ${Object.keys(boards).join(', ')}`);
+  if (!own.prices) stop(`${o.board} was not measured (tools/measure_board.py)`);
+  const { compare, recorded } = await import('./compare.mjs');
+  const { default: createFirmware } = await import('../web/wasm/firmware.mjs');
+  const real = recorded(new URL(`./measured/${o.board}.jsonl`, import.meta.url));
+  console.log(JSON.stringify(await compare({ ...own, key: o.board }, real, () => createFirmware({ board: o.board })), null, 1));
 } else if (what === 'ui') {
   const { serve } = await import('./serve.mjs');
   const server = await serve(o.port ? amount(o.port, 'port') : 8123).catch((error) => stop(`${error.message}; choose another with --port`));
@@ -53,7 +66,7 @@ if (what === 'boards') {
       slower: o.slower ? amount(o.slower, 'slower') : 1, touch: o['touch-ms'] ? { every_ms: amount(o['touch-ms'], 'touch-ms') } : {}, seed: Number(o.seed ?? 1) });
     const late = o['most-ms'] && result.work_ms.worst > amount(o['most-ms'], 'most-ms');
     failed ||= Boolean(late);
-    console.log(JSON.stringify({ board: key, speed_of: o['speed-of'] ?? key, prices_off: lender.off ?? null, scenario: o.scenario ?? 'swipe', pages: o.pages ?? 'home', condition: o.condition ?? 'good',
+    console.log(JSON.stringify({ board: key, speed_of: o['speed-of'] ?? key, prices_off: lender.off ?? null, scenario: o.scenario ?? 'turn', pages: o.pages ?? 'home', condition: o.condition ?? 'good',
       ...result, ...(late ? { failed: `a frame took ${result.work_ms.worst} ms, ${o['most-ms']} is the most` } : {}), ...(o.frames ? { every_frame: screen.frames, log: screen.log } : {}) }));
     if (o.picture) {
       const rgba = screen.glass(), rgb = Buffer.alloc(screen.width * screen.height * 3);

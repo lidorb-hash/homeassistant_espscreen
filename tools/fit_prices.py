@@ -66,6 +66,8 @@ def parse(lines):
     scenes, objects, chip, recorded, name = {}, [], {}, {}, None
     for line in lines:
         words = line.split()
+        if not words or words[-1] == 'skipped':
+            continue  # a picture too large for a board without PSRAM
         if words[0] == 's' or words[0] == 'w':
             group = scenes if words[0] == 's' else recorded.setdefault(name, {})
             if words[2] == 'f':

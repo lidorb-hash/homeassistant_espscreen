@@ -6,6 +6,10 @@ export const KINDS = ['fill', 'fill_round', 'fill_mix', 'fill_grad', 'border', '
   'image_turn', 'arc', 'line', 'triangle', 'layer', 'vector', 'other'];
 export const COUNTS = ['styles', 'marks', 'texts', 'objects', 'layouts', 'events'];
 
+/** Everything for nothing: for where things are, never for how fast. */
+export const FREE = { kinds: Object.fromEntries(KINDS.map((kind) => [kind, [0, 0, 0, 0]])), flush: [0, 0], frame: [0, 0, 0],
+  counts: Object.fromEntries(COUNTS.map((count) => [count, 0])), round: 1 };
+
 const row = (values, length, what) => {
   if (!Array.isArray(values) || values.length !== length || !values.every((v) => Number.isFinite(v) && v >= 0))
     throw new Error(`${what}: ${length} numbers of 0 or more are needed`);

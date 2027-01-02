@@ -117,6 +117,14 @@ export function startScreen(module, { board, glass = {}, condition = {}, slower 
     /** To the page after (`left`) or before: in from the very edge, where the firmware listens for it. */
     swipe: (way = 'left', ms = 180) => screen.touch(swipe(way, width, height), ms),
     page: () => module._preview_page(),
+    /** The middles of the two page buttons in the bottom corners, [back, on], as the firmware laid them out. */
+    arrows() {
+      const corner = screen.layout().objects.filter((o) => o.clickable && o.y2 >= height - 1 && o.y1 > height / 2);
+      return [corner.find((o) => o.x1 <= 0), corner.find((o) => o.x2 >= width - 1)].map((o) => {
+        if (!o) throw new Error('This screen shows no page buttons');
+        return [Math.round((o.x1 + o.x2) / 2), Math.round((o.y1 + o.y2) / 2)];
+      });
+    },
     layout: () => JSON.parse(call('layout', 'string')),
     /** The glass as it stands, RGBA. */
     glass: () => new Uint8ClampedArray(module.HEAPU8.slice(module._preview_frame(), module._preview_frame() + width * height * 4)),

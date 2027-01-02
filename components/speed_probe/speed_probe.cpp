@@ -132,7 +132,8 @@ void say(const char *format, ...) {
 }
 bool write_one() {
   if (written >= lines.size()) return false;
-  ESP_LOGI(TAG, "probe %s", lines[written++].c_str());
+  // A warning, since a screen says nothing below that while its Debug mode is off (settings_screen::apply_debug_mode).
+  ESP_LOGW(TAG, "probe %s", lines[written++].c_str());
   if (written == lines.size()) {
     lines.clear();
     lines.shrink_to_fit();

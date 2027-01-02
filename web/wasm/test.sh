@@ -98,6 +98,7 @@ PREVIEW_WIDTH=480 PREVIEW_HEIGHT=800 node web/wasm/test_runtime.mjs
 node web/wasm/test_pace.mjs
 node simulator/test_conditions.mjs
 node simulator/test_serve.mjs
+node simulator/test_compare.mjs
 node simulator/test_engine.mjs
 
 # A plugin's own code in the preview (docs/EMULATOR_ARCHITECTURE.md, "Plugins"): the preview probe built into a module,
