@@ -48,10 +48,14 @@ long Home Assistant takes. Messages stay in order, so one that is late holds up 
 
 ## Scenarios
 
-`open`, `turn` (the page buttons), `swipe`, `tap` and `rest`. Each says how many frames came, how long the middle, the slowest twentieth and the
+`start`, `open`, `turn` (the page buttons), `swipe`, `tap` and `rest`. Each says how many frames came, how long the middle, the slowest twentieth and the
 worst of them took, and which kinds of drawing cost most. `tap` also says when the glass first changed, when Home
 Assistant was asked and when its answer was in. `swipe` goes in from the edge of the glass, as the firmware wants it, says
 when the other page stood there, and stops with an error when no page turned.
+
+`start` walks a fresh screen through its starting screens, network, address, Home Assistant and the app, to the first page,
+and gives the figures of each step. How long a step lasts is made up; what it draws is what this is for
+(`docs/START_MEASUREMENTS.md` has the same on real boards).
 
 A board with PSRAM has its pages ready and one without builds them as they are shown (docs/KEPT_PAGES.md). The simulator
 does the same, by `keeps_pages` in `boards.json`.
@@ -123,5 +127,5 @@ Those need a board.
 | `simulator/prices.mjs`, `tools/fit_prices.py` | the prices, and how they are made |
 | `simulator/pages.mjs`, `scenarios.mjs`, `conditions.mjs` | what is shown, done and wrong |
 
-Tests: `tests/test_simulator.py`, `simulator/test_conditions.mjs`, `simulator/test_serve.mjs`, and `simulator/test_engine.mjs`
+Tests: `tests/test_simulator.py`, `simulator/test_conditions.mjs`, `simulator/test_serve.mjs`, `simulator/test_start.mjs`, and `simulator/test_engine.mjs`
 and `web/wasm/test_pace.mjs`, which need the built preview.

@@ -25,7 +25,33 @@ function thereAndBack(screen, turn) {
   return { ...summary(screen.frames, { from }), first_ms: first ? round((first.at + first.layout + first.render) / 1000 - from) : null };
 }
 
+// The steps of a start (web/wasm/firmware_preview.cpp, preview_start) and how long each lasts here. How long they last on
+// a real screen is its network's and Home Assistant's, which no price foretells: this is for what the drawing costs.
+const START = [['network', 1500], ['address', 800], ['home_assistant', 2500], ['tessera', 1000]];
+
+/** The preview at a step of its start: what it is at, in words of preview_start's own. */
+export const startAt = (module, at) => module.ccall('preview_start', null, ['string'], [JSON.stringify(at)]);
+
 export const SCENARIOS = {
+  start: { name: 'From nothing to the first page', fresh: true, run(screen, pages) {
+    const steps = {}, part = (name, from) => { steps[name] = summary(screen.frames, { from }); };
+    for (const [step, [name, ms]] of START.entries()) {
+      const from = screen.now();
+      startAt(screen.module, { step });
+      screen.run(ms);
+      part(name, from);
+    }
+    const from = screen.now();
+    screen.show(pages);
+    while (!screen.log.some((line) => line.op === 'commit') && screen.now() < from + 20000) screen.run(20);
+    const there = screen.log.find((line) => line.op === 'commit');
+    if (!there) throw new Error('The layout never came in');
+    part('tiles', from);
+    const shown = screen.now();
+    screen.run(screen.board.keeps_pages ? 6000 : 1500);
+    part('pages', shown);
+    return { ...summary(screen.frames), steps, ready_ms: round(there.at) };
+  } },
   open: { name: 'The pages come in', run(screen) {
     const all = screen.log.filter((line) => line.op === 'commit')[0];
     return { ...summary(screen.frames), ready_ms: all ? round(all.at) : null };
@@ -50,8 +76,9 @@ export const SCENARIOS = {
 export function play(module, { scenario = 'turn', pages = 'home', settle = 20000, ...setup }) {
   const plan = SCENARIOS[scenario];
   if (!plan) throw new Error(`No scenario called ${scenario}: ${Object.keys(SCENARIOS).join(', ')}`);
-  const screen = startScreen(module, setup);
-  screen.run(200).show(pagesFor(pages, { ...setup.board, ...setup.glass }));
+  const screen = startScreen(module, setup), layout = pagesFor(pages, { ...setup.board, ...setup.glass });
+  if (plan.fresh) return { screen, result: plan.run(screen, layout) };
+  screen.run(200).show(layout);
   const until = screen.now() + settle;
   while (!screen.log.some((line) => line.op === 'commit') && screen.now() < until) screen.run(100);
   // The pages built ahead, and the cover over them that stays until the data after a layout had its time (SETTLE_MAX_MS).

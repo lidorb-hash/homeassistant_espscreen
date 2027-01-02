@@ -100,6 +100,7 @@ node simulator/test_conditions.mjs
 node simulator/test_serve.mjs
 node simulator/test_compare.mjs
 node simulator/test_engine.mjs
+node simulator/test_start.mjs
 
 # A plugin's own code in the preview (docs/EMULATOR_ARCHITECTURE.md, "Plugins"): the preview probe built into a module,
 # loaded into the preview and read back. Building the probe needs Emscripten; where em++ is not on the PATH the test

@@ -476,6 +476,19 @@ int preview_run(unsigned until_ms) {
     if (dirty) { dirty = false; runtime_tiles::render(firmware.room); }
   });
 }
+// How far the screen is on its way to its app (boot_view_lvgl.h, BootStep): 0 it looks for its Wi-Fi, 1 it asks for an
+// address, 2 it waits for Home Assistant, 3 Home Assistant is there and the app is not yet. A preview starts past all
+// of it, at 3; the simulator walks through them (docs/SIMULATOR.md, "Scenarios").
+void preview_start(const char *json) {
+  JsonDocument doc;
+  if (deserializeJson(doc, json ? json : "")) return;
+  const int step = doc["step"] | 3;
+  auto &link = wifi_status::host_link;
+  link.joined = step >= 1;
+  link.connected = step >= 2;
+  runtime_tiles::host_ha = step >= 3 ? -1 : 0;
+  dirty = true;
+}
 double preview_now() { return pace::now_us(); }
 const char *preview_frames() { return pace::frames(); }
 // One step of the firmware. 1 when something on the glass was drawn anew, so its owner copies a frame only then.
