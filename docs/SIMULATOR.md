@@ -54,8 +54,7 @@ Assistant was asked and when its answer was in. `swipe` goes in from the edge of
 when the other page stood there, and stops with an error when no page turned.
 
 `start` walks a fresh screen through its starting screens, network, address, Home Assistant and the app, to the first page,
-and gives the figures of each step. How long a step lasts is made up; what it draws is what this is for
-(`docs/START_MEASUREMENTS.md` has the same on real boards).
+and gives the figures of each step. How long a step lasts is made up; what it draws is what this is for.
 
 A board with PSRAM has its pages ready and one without builds them as they are shown (docs/KEPT_PAGES.md). The simulator
 does the same, by `keeps_pages` in `boards.json`.
@@ -107,6 +106,28 @@ The firmware is the board's own, with `components/speed_probe` beside it. `read`
 memories, and then of every kind of drawing at sizes from a badge to the whole glass. `pages` puts the simulator's own
 pages on the screen, goes to the next one and back with the page buttons, which every board has, and records every frame.
 `node simulator/cli.mjs compare --board cyd` then lays the simulator beside that recording.
+
+## LVGL built for speed, measured
+
+A board without an ESP32-P4 builds everything for size (`-Os`). On 2027-01-02 a SenseCAP Indicator D1 (ESP32-S3) was
+measured with LVGL alone at `-O2`, and with only five of its files at `-O2`: `lv_draw_sw_img.c`, `lv_draw_sw_transform.c`,
+`lv_draw_sw_blend.c`, and the two that blend to 16-bit colour. Both stay out of the firmware.
+
+| | As it is | Five files | All of LVGL |
+| --- | --- | --- | --- |
+| Flash | | 8 KB more | 46 KB more |
+| Free PSRAM | 5,588 KB | the same | 64 KB less |
+| Page switch, mean of six large frames, two recordings | 49.1 ms | 47.9 ms | 46.1 ms |
+| Picture at half opacity, 474 x 474 | 102 ms | 77 ms | 75 ms |
+| Picture with its own transparency, 474 x 474 | 111 ms | 94 ms | 92 ms |
+| Opaque picture, 474 x 474 | 70 ms | 70 ms | 56 ms |
+| Picture turned 30 degrees, 474 x 474 | 180 ms | 170 ms | 169 ms |
+| Layer, 237 x 237 | 42 ms | 36 ms | 35 ms |
+
+Internal memory stays the same. With the five files four of the six page frames took as long as before, and on the other
+two the recordings without them differed by 1.4 and 4.8 ms, so that gain is not proven. All of LVGL gives 3 ms a frame for
+flash the smaller boards do not have. The five files are worth another look when a large see-through picture is too slow.
+Why an opaque picture gains only from all of LVGL is not known.
 
 ## What it does not tell
 
