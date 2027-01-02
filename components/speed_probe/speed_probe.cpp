@@ -12,12 +12,14 @@
 #include "draw_meter.h"
 #include "esp_chip_info.h"
 #include "esp_heap_caps.h"
+#include "esp_idf_version.h"
 #include "esp_ota_ops.h"
 #include "esp_partition.h"
 #include "esp_timer.h"
 #include "esphome/core/application.h"
 #include "esphome/core/hal.h"
 #include "esphome/core/log.h"
+#include "esphome/core/version.h"
 #include "sdkconfig.h"
 
 // A round's ESPHome timers (intervals, scripts, delays): part of its work, and outside its components' loops.
@@ -557,6 +559,13 @@ void tell_board() {
   say("i %s %d %u %d %d %u %u", CONFIG_IDF_TARGET, (int) CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ, (unsigned) chip.revision,
       (int) lv_display_get_horizontal_resolution(display), (int) lv_display_get_vertical_resolution(display),
       (unsigned) heap_caps_get_free_size(MALLOC_CAP_INTERNAL), (unsigned) heap_caps_get_total_size(MALLOC_CAP_SPIRAM));
+#ifdef CONFIG_SPIRAM_SPEED
+  constexpr int PSRAM_MHZ = CONFIG_SPIRAM_SPEED;
+#else
+  constexpr int PSRAM_MHZ = 0;
+#endif
+  say("v %s %d.%d.%d %s %d", ESPHOME_VERSION, LVGL_VERSION_MAJOR, LVGL_VERSION_MINOR, LVGL_VERSION_PATCH, esp_get_idf_version(),
+      PSRAM_MHZ);
 }
 
 }  // namespace

@@ -79,8 +79,9 @@ def parse(lines):
         elif words[0] in 'mc':
             chip[words[1]] = [int(words[2]), int(words[3])]
         elif words[0] == 'i':
-            chip['chip'] = words[1]
-            chip['mhz'] = int(words[2])
+            chip |= {'chip': words[1], 'mhz': int(words[2]), 'revision': int(words[3])}
+        elif words[0] == 'v':
+            chip |= {'esphome': words[1], 'lvgl': words[2], 'idf': words[3], 'psram_mhz': int(words[4])}
     return {'scenes': scenes, 'objects': objects, 'chip': chip, 'recorded': recorded}
 
 

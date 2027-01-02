@@ -30,7 +30,7 @@ class Prices(unittest.TestCase):
         chance = random.Random(4)
         known = {0: [12, 0.02, 0.3, 0], 1: [30, 0.02, 0.9, 0.15], 2: [15, 0.11, 0.4, 0], 6: [40, 0.05, 3.5, 0]}
         flush, own, counts, idle = [20, 0.03], [180, 25, 6], [0.8, 2.5, 30, 45, 60, 1.2], 700
-        lines = ['begin', 'i esp32s3 240 2 480 480 100000 8000000', 'm psram_copy 1048576 20000']
+        lines = ['begin', 'i esp32s3 240 2 480 480 100000 8000000', 'v 2026.11.1 9.6.0 v5.5.6 120', 'm psram_copy 1048576 20000']
         for page in ('s', 'w'):
             if page == 'w':
                 lines.append('watch swipe 40 0')
@@ -64,6 +64,7 @@ class Prices(unittest.TestCase):
                 self.assertAlmostEqual(a, b, delta=max(0.02 * b, least), msg=fit_prices.KINDS[kind])
         for a, b in zip([*prices['flush'], *prices['counts'].values(), prices['round']], [*flush, *counts, idle]):
             self.assertAlmostEqual(a, b, delta=max(0.03 * b, 0.005))
+        self.assertEqual((measured['chip']['revision'], measured['chip']['lvgl'], measured['chip']['psram_mhz']), (2, '9.6.0', 120))
         self.assertIn('arc', prices['not_measured'])
         self.assertNotIn('label', prices['not_measured'])
         self.assertLess(fit_prices.judged(prices, measured['recorded'])['p95'], 0.02)
