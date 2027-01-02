@@ -79,6 +79,31 @@ class Prices(unittest.TestCase):
         self.assertGreater(off['p95'], 0.01)
         self.assertLess(off['middle'], 0.1)
 
+    def test_an_interrupt_that_falls_in_half_of_them_costs_half(self):
+        """A panel the chip feeds itself stops it for as long as a small drawing takes: the price is the middle of what
+        was measured, not the lucky half of it."""
+        price = fit_prices.fit([([n], n * 300 + (n * 300 if i % 2 else 0)) for i, n in enumerate([1, 1, 2, 2, 5, 5, 9, 9])])[0]
+        self.assertAlmostEqual(price, 450, delta=10)
+
+    def test_a_layer_pays_for_its_slower_memory(self):
+        fill, layer = [1, 2000, 50, 0], [1, 2000, 0, 0]
+        plain = [f's fill_{i} k 1 {i} {i * 2000} {i * 50} 0 {i * 300}' for i in range(1, 6)]
+        heads = [f's fill_{i} f 1 1 1 0 {i * 300 + 200} 100 1 2000 0 0 0 0 0 0 0' for i in range(1, 6)]
+        inside = ['s layer f 1 1 1 0 3800 100 1 2000 0 0 0 0 0 0 0', 's layer k 1 ' + ' '.join(map(str, [*fill, 3000])), 's layer k 13 ' + ' '.join(map(str, [*layer, 500]))]
+        prices = fit_prices.prices_of(fit_prices.parse([*(x for pair in zip(heads, plain) for x in pair), *inside]))
+        self.assertAlmostEqual(fit_prices.cost(prices['kinds']['fill_round'], fill), 300, delta=3)
+        self.assertAlmostEqual(fit_prices.cost(prices['kinds']['layer'], layer), 500 + 2700, delta=30)
+
+    def test_nobody_leaves_the_flash_mapped(self):
+        """docs/PLUGINS.md, "Never leave the flash mapped": only the probe maps it, and lets go each time."""
+        for path in sorted((ROOT / 'components').rglob('*')):
+            if path.suffix not in ('.h', '.cpp', '.c', '.py'):
+                continue
+            text = path.read_text()
+            maps, lets_go = len(re.findall(r'\b(?:esp_partition|spi_flash)_mmap\(', text)), len(re.findall(r'_munmap\(', text))
+            with self.subTest(path=path.name):
+                self.assertEqual((maps, path.parent.name if maps else ''), (lets_go, 'speed_probe' if maps else ''))
+
     def test_a_picture_too_large_for_the_board_is_left_out(self):
         self.assertEqual(fit_prices.parse(['s picture_96x96 skipped', '', 'end'])['scenes'], {})
 

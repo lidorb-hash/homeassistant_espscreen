@@ -20,8 +20,6 @@
 #include "esphome/core/hal.h"
 #include "esphome/core/log.h"
 #include "esphome/core/version.h"
-#include "esp_private/cache_utils.h"
-#include "hal/cache_ll.h"
 #include "sdkconfig.h"
 
 // A round's ESPHome timers (intervals, scripts, delays): part of its work, and outside its components' loops.
@@ -514,12 +512,10 @@ void clear_stage() {
 }
 
 #ifndef CONFIG_IDF_TARGET_ESP32
-// The cache of instructions is told to forget, with everything else on the chip held for as long: a core or an interrupt
-// that fetches from it meanwhile is a cache error. So from memory that needs no cache.
-void IRAM_ATTR forget_instructions() {
-  spi_flash_disable_interrupts_caches_and_other_cpu();
-  cache_ll_invalidate_all(1, CACHE_TYPE_INSTRUCTION, CACHE_LL_ID_ALL);
-  spi_flash_enable_interrupts_caches_and_other_cpu();
+// More instructions than their cache holds, and nothing in them: running through them puts out whatever was in it. Telling
+// the cache itself to forget is no way: with it held for that, an ESP32-S3 never came back from the call.
+void __attribute__((noinline)) forget_instructions() {
+  __asm__ volatile(".rept 24000\n nop\n .endr");
 }
 #endif
 
@@ -531,13 +527,14 @@ void cool() {
 #else
   constexpr size_t SIZE = 128 * 1024;
 #endif
-  static const uint8_t *flash = [] {
-    const void *at = nullptr;
-    esp_partition_mmap_handle_t handle;  // kept: this is a measuring firmware
-    const esp_err_t err = esp_partition_mmap(esp_ota_get_running_partition(), 0, SIZE, ESP_PARTITION_MMAP_DATA, &at, &handle);
-    return static_cast<const uint8_t *>(err == ESP_OK ? at : nullptr);
-  }();
-  if (flash) read_all(flash, SIZE);
+  // Let go of at once: while any flash is mapped, a write to it shuts PSRAM for as long, and an RGB panel whose interrupt
+  // reads its picture from there stops the chip with a cache error (esp_flash, spi1_start).
+  const void *flash = nullptr;
+  esp_partition_mmap_handle_t handle;
+  if (esp_partition_mmap(esp_ota_get_running_partition(), 0, SIZE, ESP_PARTITION_MMAP_DATA, &flash, &handle) == ESP_OK) {
+    read_all(static_cast<const uint8_t *>(flash), SIZE);
+    esp_partition_munmap(handle);
+  }
 #ifndef CONFIG_IDF_TARGET_ESP32
   forget_instructions();
 #endif

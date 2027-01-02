@@ -212,6 +212,14 @@ saved there. Every value kept before 0.12 is still valid.
   API offers `tessera::Text` and `tessera::List` for what a plugin keeps. Keep it so: a new field a plugin tile keeps is a
   `roomy::Text` or `roomy::List`, a document the host builds or parses gets `json_memory`. Never what DMA or the network
   reads (a panel's buffer, a socket's): those stay where their driver puts them.
+- **Never leave the flash mapped** (`esp_partition_mmap`, `spi_flash_mmap`): read it with `esp_partition_read`, or let go
+  of it in the same breath. A board with `execute_from_psram` keeps its memory open while the flash is written, but only
+  as long as nothing of the flash is mapped; otherwise ESP-IDF shuts the cache, and PSRAM with it, for every write
+  (`spi1_start` in `spi_flash_os_func_app.c`, ESP-IDF 5.5.6). An RGB panel's interrupt reads its picture from PSRAM at
+  any moment, so sooner or later a saved setting restarts the screen: "Cache error", with
+  `lcd_rgb_panel_fill_bounce_buffer` in the backtrace. Seen on a SenseCAP Indicator D1, 2027-01-02: one
+  run stopped after 38 seconds of drawing, the next went on for 53 without. `tests/test_simulator.py` holds Tessera's
+  own components to it.
 - **The manifest is the plugin's word, not a fence.** What the add-on enforces is `permissions.network` (every fetch)
   and `permissions.ha_commands` (every question through `tessera::send`). `home_assistant_actions` and
   `read_entities` are declarations the screen does not check: code built into the firmware can do what the firmware

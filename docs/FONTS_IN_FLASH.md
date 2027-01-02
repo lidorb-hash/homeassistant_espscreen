@@ -7,6 +7,7 @@ How a screen that runs its firmware from PSRAM draws its fonts, since firmware 0
 
 A board with an RGB panel or an ESP32-P4 has `execute_from_psram`: while the flash is written, nothing can be read from it, so
 ESP-IDF copies all code and all fixed data to PSRAM at boot and the panel keeps its picture. It copies all of it or none.
+It only helps while nothing of the flash is mapped: docs/PLUGINS.md, "Never leave the flash mapped".
 ESPHome writes a font as one array of fixed data, so every letter and icon of all 17 fonts stood in PSRAM for as long as the
 screen was on, drawn or not: 1,007 KB on a 4-inch board with 8 MB. That is the room photos, cameras and sound need (GitHub #615).
 

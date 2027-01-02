@@ -5,8 +5,8 @@
 
 A board's shape comes from screen_manager/app/boards.json and its own file, its prices from simulator/measured/<board>.jsonl
 (tools/measure_board.py). Every kind of drawing gets four prices, each 0 or more: for the drawing itself, a pixel, a line
-or letter, and a pixel of its dearer part. They are the ones with the least relative error over every size that was
-measured. Pages that were recorded on the board take no part in that: they are what the prices are judged by, and how far
+or letter, and a pixel of its dearer part. They are the ones with the least error over every size that was
+measured, each size counting alike. Pages that were recorded on the board take no part in that: they are what the prices are judged by, and how far
 off they are is written beside them. Proven by tests/test_simulator.py.
 """
 import json
@@ -23,17 +23,15 @@ MEASURED, OUT = ROOT / 'simulator/measured', ROOT / 'simulator/boards.json'
 # In the order of draw_meter.h (enum Kind, enum Count) and of simulator/prices.mjs.
 KINDS = ('fill', 'fill_round', 'fill_mix', 'fill_grad', 'border', 'shadow', 'label', 'image', 'image_mix', 'image_turn',
          'arc', 'line', 'triangle', 'layer', 'vector', 'other', 'border_round')
+LAYER = KINDS.index('layer')
 COUNTS = ('styles', 'marks', 'texts', 'objects', 'layouts', 'events')
 FRAME = ('at', 'step', 'rounds', 'layout', 'render', 'flush', 'flushes', 'pixels')
 
 
-def fit(rows, floor=5.0):
-    """Prices of 0 or more for `rows` of (amounts, microseconds), by the least squares of the relative error. `floor`:
-    the microseconds under which a difference is the clock's and not the drawing's."""
-    if not rows:
-        return None
+def least(rows, weights):
+    """Prices of 0 or more for `rows` of (amounts, microseconds), by the least squares of the error times its weight."""
     size = len(rows[0][0])
-    scaled = [([a / (us + floor) for a in amounts], us / (us + floor)) for amounts, us in rows]
+    scaled = [([a * w for a in amounts], us * w) for (amounts, us), w in zip(rows, weights)]
     squares = [[sum(r[i] * r[j] for r, _ in scaled) for j in range(size)] for i in range(size)]
     target = [sum(r[i] * y for r, y in scaled) for i in range(size)]
     # Scaled to amounts of one size, so a price per pixel settles as soon as a price per drawing.
@@ -50,6 +48,21 @@ def fit(rows, floor=5.0):
         if moved < 1e-10:
             break
     return [x[i] / unit[i] for i in range(size)]
+
+
+def fit(rows, floor=5.0):
+    """Prices of 0 or more for `rows` of (amounts, microseconds), with every size counting alike. `floor`: the
+    microseconds under which a difference is the clock's and not the drawing's.
+
+    What a drawing takes differs from one time to the next, most on a panel that the chip feeds itself: its interrupt
+    falls into one and not into the other. Weighed by what was measured, the lucky ones would count most and every price
+    come out too low, so a row is weighed by what it ought to take, which the prices before it say."""
+    if not rows:
+        return None
+    prices = least(rows, [1 / (us + floor) for _, us in rows])
+    for _ in range(12):
+        prices = least(rows, [1 / (cost(prices, amounts) + floor) for amounts, _ in rows])
+    return prices
 
 
 def cost(prices, amounts):
@@ -92,15 +105,21 @@ def parse(lines):
 def rest_of(f):
     """LVGL's own way to the drawings of a frame, and what it grows with."""
     drawn = sum(k[4] for k in f['kinds'].values())
-    return [1, f['flushes'], sum(k[0] for k in f['kinds'].values()), f['walked']], max(0, f['layout'] + f['render'] - f['flush'] - drawn)
+    return [1, f['flushes'], sum(k[0] for k in f['kinds'].values()), f['walked']], max(0, f['render'] - f['flush'] - drawn)
 
 
 def prices_of(measured):
     # Drawn with the chip's caches empty, as a page is: the same thing again at once is up to a fifth cheaper on a CYD.
     frames = [f for name, f in measured['scenes'].items() if name.endswith('~cold')] or list(measured['scenes'].values())
     kinds, borrowed = {}, []
+    plain = [f for f in frames if LAYER not in f['kinds']]
     for i, kind in enumerate(KINDS):
-        rows = [(f['kinds'][i][:4], f['kinds'][i][4]) for f in frames if i in f['kinds']]
+        rows = [(f['kinds'][i][:4], f['kinds'][i][4]) for f in plain if i in f['kinds']]
+        if i == LAYER:
+            # What is drawn into a layer goes to slower memory first, and takes up to ten times as long there. That is
+            # the layer's doing, so what it takes too much is in the price of the layer and not in every other fill's.
+            rows = [(f['kinds'][i][:4], f['kinds'][i][4] + sum(max(0, v[4] - cost(kinds[KINDS[k]], v)) for k, v in f['kinds'].items() if kinds.get(KINDS[k])))
+                    for f in frames if i in f['kinds']]
         kinds[kind] = fit(rows)
         if not rows:
             borrowed.append(kind)
@@ -119,18 +138,18 @@ def prices_of(measured):
 
 
 def predicted(prices, f):
-    """A frame's microseconds by the prices, without the work of the firmware itself."""
+    """The microseconds of a frame's drawing by the prices. What came before it, the layout, goes by the counts."""
     drawn = sum(cost(prices['kinds'][KINDS[k]], v) for k, v in f['kinds'].items())
     return drawn + cost(prices['flush'], [f['flushes'], f['pixels']]) + cost(prices['frame'], rest_of(f)[0])
 
 
 def judged(prices, recorded):
     """How far the prices are off on pages that had no part in them: the middle frame, one in twenty, and the sum."""
-    frames = [f for page in recorded.values() for f in page.values() if f['layout'] + f['render'] > 1000]
+    frames = [f for page in recorded.values() for f in page.values() if f['render'] > 1000]
     if not frames:
         return None
-    off = sorted(abs(predicted(prices, f) / (f['layout'] + f['render']) - 1) for f in frames)
-    total = sum(predicted(prices, f) for f in frames) / sum(f['layout'] + f['render'] for f in frames) - 1
+    off = sorted(abs(predicted(prices, f) / f['render'] - 1) for f in frames)
+    total = sum(predicted(prices, f) for f in frames) / sum(f['render'] for f in frames) - 1
     return {'frames': len(frames), 'middle': round(off[len(off) // 2], 3), 'p95': round(off[int(len(off) * 0.95)], 3), 'sum': round(total, 3)}
 
 
