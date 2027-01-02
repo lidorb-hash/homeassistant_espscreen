@@ -66,6 +66,13 @@ Each kind of drawing has a price for the drawing, for a pixel, for a line or let
 such as a rounded corner. Sending a strip to the glass, LVGL's own work around a frame, and the styles, texts and layouts
 the firmware asks for have prices too.
 
+LVGL's own work is priced for a frame, a strip, a drawing and a step past an object. That last one counts: in every strip
+LVGL passes every object of the page there, also one that draws nothing.
+
+A board draws each of them over and over, and once more with the chip's caches empty. The prices come from those last
+ones, since a page draws a thing once and goes on to the next. On an ESP32 the difference is a sixth of the time, on an
+ESP32-S3 next to nothing.
+
 The prices are judged by pages that had no part in making them. `off` in `boards.json` says how far they were off on those:
 `middle` is the middle frame, `p95` one in twenty, and `sum` all of them together (0.1 is ten percent). Without recorded
 pages `off` is empty, and nobody knows yet how good the prices are.
