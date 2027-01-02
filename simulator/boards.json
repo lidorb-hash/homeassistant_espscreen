@@ -212,6 +212,22 @@
   "touch_chip": "XPT2046",
   "width": 320
  },
+ "cyd32": {
+  "chip": "ESP32",
+  "columns": 2,
+  "dpi": 125,
+  "height": 240,
+  "inch": 3.2,
+  "keeps_pages": false,
+  "name": "CYD ESP32-2432S032C",
+  "rows": 3,
+  "strip": 8,
+  "touch": {
+   "every_ms": 20
+  },
+  "touch_chip": "GT911",
+  "width": 320
+ },
  "cyd9342": {
   "chip": "ESP32",
   "columns": 2,
