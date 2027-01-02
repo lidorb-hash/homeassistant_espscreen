@@ -20,6 +20,7 @@
 #include "esphome/core/hal.h"
 #include "esphome/core/log.h"
 #include "esphome/core/version.h"
+#include "hal/cache_ll.h"
 #include "sdkconfig.h"
 
 // A round's ESPHome timers (intervals, scripts, delays): part of its work, and outside its components' loops.
@@ -499,6 +500,28 @@ void clear_stage() {
   pictures.clear();
 }
 
+// Empties the chip's caches, by reading twice what they hold from the flash: written lines go home by themselves. Where
+// instructions have a cache of their own, that one is told to forget, which it may at any time.
+void cool() {
+#ifdef CONFIG_CACHE_L2_CACHE_SIZE
+  constexpr size_t SIZE = 2 * CONFIG_CACHE_L2_CACHE_SIZE;
+#else
+  constexpr size_t SIZE = 128 * 1024;
+#endif
+  static const uint8_t *flash = [] {
+    const void *at = nullptr;
+    esp_partition_mmap_handle_t handle;  // kept: this is a measuring firmware
+    const esp_err_t err = esp_partition_mmap(esp_ota_get_running_partition(), 0, SIZE, ESP_PARTITION_MMAP_DATA, &at, &handle);
+    return static_cast<const uint8_t *>(err == ESP_OK ? at : nullptr);
+  }();
+  if (flash) read_all(flash, SIZE);
+#ifndef CONFIG_IDF_TARGET_ESP32
+  cache_ll_invalidate_all(1, CACHE_TYPE_INSTRUCTION, CACHE_LL_ID_ALL);
+#endif
+}
+
+// A scene twice: again and again, when everything it needs is in the chip's caches, and once with those empty (`~cold`).
+// A page is between the two: it draws a card and a word of a kind many times, and each of them on another place.
 void run_scene(const Scene &scene) {
   lv_obj_t *o = scene.make(stage);
   if (!o) return say("s %s skipped", scene.name.c_str());
@@ -519,6 +542,11 @@ void run_scene(const Scene &scene) {
     snprintf(head, sizeof head, "s %s", scene.name.c_str());
     say_frame(head, rounds_[made / 2]);
   }
+  cool();
+  lv_obj_invalidate(o);
+  frame_done = false;
+  lv_refr_now(nullptr);
+  if (frame_done) say_frame(("s " + scene.name + "~cold").c_str(), frame);
   clear_stage();
 }
 
