@@ -66,11 +66,19 @@ api:
       then:
         - lambda: 'speed_probe::global_probe->record(name, ms);'
     # The finger from afar wants Debug mode, whose log lines would be measured too: on for the start of it alone.
+    # The glass itself is heard no more from here on: a hand on it, or a touch layer that never lets go, would open the
+    # settings over the pages and keep every tap from afar from being one.
     # A fresh board with resistive glass opens its touch calibration over everything: the pages have to be seen.
     - action: speed_ready
       then:
         - lambda: |-
             screen_standby::the().wake(millis());
+            const auto nobody = [](lv_indev_t *, lv_indev_data_t *data) { data->state = LV_INDEV_STATE_RELEASED; };
+            id(ts_touch).disable_loop();
+            if (test_finger::panel_read) test_finger::panel_read = nobody;
+            else if (auto *input = lv_indev_get_next(nullptr)) lv_indev_set_read_cb(input, nobody);
+            runtime_tiles::touch_input::released();
+            if (settings_screen::visible()) settings_screen::close();
             if (!screen_calibration::active || !screen_calibration::home) return;
             screen_calibration::active = false;
             if (screen_calibration::isolation) screen_calibration::isolation(false);
