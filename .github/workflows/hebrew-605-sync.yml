@@ -13,10 +13,13 @@ concurrency:
   cancel-in-progress: false
 env:
   TARGET: hebrew-upstream-integration
+  UPSTREAM: https://github.com/MaxGramser/homeassistant_espscreen.git
+  FORK: https://github.com/lidorb-hash/homeassistant_espscreen.git
   PYTHON: python
   CXX: clang++
 jobs:
   inspect:
+    name: Compare the live branches for PR 605
     if: github.repository == 'lidorb-hash/homeassistant_espscreen' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     outputs:
@@ -31,14 +34,26 @@ jobs:
           gh api repos/MaxGramser/homeassistant_espscreen/pulls/605 > "$RUNNER_TEMP/pr.json"
           review="$RUNNER_TEMP/pr.json"
           jq -e '.base.ref=="dev" and .head.repo.full_name=="lidorb-hash/homeassistant_espscreen" and .head.ref=="hebrew-upstream-integration"' "$review"
-          if ! jq -e '.state=="open"' "$review"; then exit 0; fi
-          before=$(jq -r .head.sha "$review")
-          base=$(jq -r .base.sha "$review")
+          if ! jq -e '.state=="open" and .merged==false' "$review" >/dev/null; then
+            echo "PR 605 is closed. No update." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          # A PR can keep the old base SHA when the new dev conflicts with it.
+          before=$(git ls-remote --exit-code "$FORK" "refs/heads/$TARGET" | cut -f1)
+          base=$(git ls-remote --exit-code "$UPSTREAM" refs/heads/dev | cut -f1)
           [[ $before =~ ^[0-9a-f]{40}$ && $base =~ ^[0-9a-f]{40}$ ]]
-          if [[ $before == 06b1172318cad231c58805939d0e987ae1b2497c ]]; then echo 'Pending pinned conflict review' >> "$GITHUB_STEP_SUMMARY"; exit 0; fi
+          jq -e --arg before "$before" '.head.sha==$before' "$review" >/dev/null
+          echo "Current PR $before and live dev $base" >> "$GITHUB_STEP_SUMMARY"
+          if [[ "$(jq -r .base.sha "$review")" != "$base" ]]; then
+            echo "The PR reports an older base. Using the live dev branch." >> "$GITHUB_STEP_SUMMARY"
+          fi
           count=$(gh api "repos/MaxGramser/homeassistant_espscreen/compare/$before...$base?per_page=1" --jq .ahead_by)
+          [[ $count =~ ^[0-9]+$ ]]
           echo "Upstream commits pending: $count" >> "$GITHUB_STEP_SUMMARY"
-          if [[ $count == 0 ]]; then exit 0; fi
+          if [[ $count == 0 ]]; then
+            echo "The PR already includes dev. No rebuild required." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
           echo "before=$before" >> "$GITHUB_OUTPUT"
           echo "base=$base" >> "$GITHUB_OUTPUT"
   verify:
@@ -61,25 +76,48 @@ jobs:
           set -euo pipefail
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git fetch --no-tags https://github.com/MaxGramser/homeassistant_espscreen.git refs/heads/dev
+          git fetch --no-tags "$UPSTREAM" refs/heads/dev
           test "$(git rev-parse FETCH_HEAD)" = "$BASE"
-          test "$(git rev-parse origin/$TARGET)" = "$BEFORE"
-          git merge --no-commit --no-ff "$BASE" || test -f .git/MERGE_HEAD
+          test "$(git rev-parse HEAD)" = "$BEFORE"
+          test "$(git ls-remote --exit-code "$FORK" "refs/heads/$TARGET" | cut -f1)" = "$BEFORE"
+          ancestor=$(git merge-base "$BEFORE" "$BASE")
+          test "$ancestor" != "$BASE"
+          # Treat changes to translations or workflows as a review, never as a generated-file conflict.
+          if ! git diff --quiet "$ancestor" "$BASE" -- screen_manager/translations/en.json .github/workflows; then
+            echo '::error::Review the English source or workflows before syncing. The branch is unchanged.'
+            git diff --name-only "$ancestor" "$BASE" -- screen_manager/translations/en.json .github/workflows >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          git merge --no-commit --no-ff "$BASE" || test "$(git rev-parse MERGE_HEAD)" = "$BASE"
           git diff --name-only --diff-filter=U > "$RUNNER_TEMP/conflicts"
-          cat "$RUNNER_TEMP/conflicts"
-          if grep -Ev '^(screen_manager/app/static/(assets/[^/]+|drawer\.json|index\.html)|web/src/wasm/(firmware_preview(_lite)?\.(js|wasm)|renderer\.json)|web/wasm/generated/firmware_renderer_manifest\.h)$' "$RUNNER_TEMP/conflicts"; then
-            echo '::error::Source conflict requires review. PR branch unchanged.'
+          if grep -Ev '^(screen_manager/CHANGELOG\.md|screen_manager/app/(static/(assets/[^/]+|drawer\.json|index\.html)|(board|draw)_kit/.+)|web/src/wasm/(firmware_preview(_lite)?\.(js|wasm)|renderer\.json|fonts/[a-zA-Z0-9_]+\.bin)|web/wasm/generated/(firmware_renderer_manifest\.h|text\.h|[a-zA-Z0-9_]+/(fonts|ui)\.h))$' "$RUNNER_TEMP/conflicts"; then
+            echo '::error::A source conflict requires review. The branch is unchanged.'
             cat "$RUNNER_TEMP/conflicts" >> "$GITHUB_STEP_SUMMARY"
             exit 1
           fi
-          ancestor=$(git merge-base "$BEFORE" "$BASE")
-          if ! git diff --quiet "$ancestor" "$BASE" -- screen_manager/translations/en.json .github/workflows; then
-            echo '::error::English text or workflows changed. Review before syncing.'
-            exit 1
+          # Carry exactly this contribution's single changelog line over a new Unreleased section.
+          if grep -qxF screen_manager/CHANGELOG.md "$RUNNER_TEMP/conflicts"; then
+            python3 - "$ancestor" "$BEFORE" "$BASE" <<'PYLOG'
+          import pathlib, subprocess, sys
+          path = pathlib.Path("screen_manager/CHANGELOG.md")
+          def read(ref):
+              return subprocess.check_output(["git", "show", ref+":"+str(path)]).splitlines(keepends=True)
+          old, ours, current = map(read, sys.argv[1:])
+          lines = [line for line in ours if line.startswith(b"- **Hebrew for the editor,")]
+          if len(lines) != 1 or [line for line in ours if line != lines[0]] != old:
+              sys.exit("The PR changelog includes other edits. Review required.")
+          end = next((n for n,line in enumerate(current[1:], 1) if line.startswith(b"## ")), len(current))
+          if not current or current[0].strip() != b"## Unreleased" or any(b"Hebrew" in line for line in current[:end]):
+              sys.exit("Review the new release section before carrying the Hebrew note.")
+          path.write_bytes(b"".join(current[:1] + lines + current[1:]))
+          PYLOG
+            git add screen_manager/CHANGELOG.md
           fi
-          git rm -rfq -- screen_manager/app/static web/src/wasm/firmware_preview{,_lite}.{js,wasm} web/src/wasm/renderer.json web/wasm/generated/firmware_renderer_manifest.h
-          git restore --source="$BASE" --staged --worktree -- screen_manager/app/static web/src/wasm/firmware_preview{,_lite}.{js,wasm} web/src/wasm/renderer.json web/wasm/generated/firmware_renderer_manifest.h
+          # Remove stale, hashed editor assets before restoring upstream rename conflicts.
+          git rm -rfq --ignore-unmatch -- screen_manager/app/static web/src/wasm/fonts web/wasm/generated screen_manager/app/board_kit screen_manager/app/draw_kit
+          git restore --source="$BASE" --staged --worktree -- screen_manager/app/static web/src/wasm/fonts web/src/wasm/firmware_preview{,_lite}.{js,wasm} web/src/wasm/renderer.json web/wasm/generated screen_manager/app/board_kit screen_manager/app/draw_kit
           test -z "$(git ls-files -u)"
+          git diff --cached --exit-code "$BASE" -- .github/workflows screen_manager/config.yaml
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13'
@@ -88,11 +126,14 @@ jobs:
           node-version: 22
       - name: Check translations and install build dependencies
         run: |
-          python -m pip install 'clang-format==21.1.2'
+          python -m pip install "clang-format==$(sed -n "s/^VERSION = '\(.*\)'/\1/p" tools/format_cpp.py)"
           python tools/format_cpp.py --check
           version=$(sed -n 's|^FROM ghcr.io/esphome/esphome:\([0-9][0-9.]*\).*|\1|p' screen_manager/Dockerfile)
           test -n "$version"
           python -m pip install 'aiohttp>=3.12,<4' PyYAML Pillow fonttools jinja2 noiseprotocol "esphome==$version"
+          python tools/generate_board_kit.py
+          python tools/generate_draw_kit.py
+          git add -A -- screen_manager/app/board_kit screen_manager/app/draw_kit
           python tools/i18n.py check > "$RUNNER_TEMP/translations.log" || { tail -80 "$RUNNER_TEMP/translations.log"; exit 1; }
           tail -1 "$RUNNER_TEMP/translations.log"
           python tools/i18n.py header --check
@@ -108,15 +149,21 @@ jobs:
           ~/emsdk/emsdk activate "$sdk"
           source ~/emsdk/emsdk_env.sh
           export PREVIEW_CACHE="$RUNNER_TEMP/preview-cache"
+          (cd web && npm ci --no-audit --no-fund)
           sh web/wasm/build.sh
           sh web/wasm/test.sh
           python web/wasm/generate_renderer_manifest.py --check
-          (cd web && npm ci --no-audit --no-fund && npm run build)
+          (cd web && npm run build)
           git add -A -- web/src/wasm web/wasm/generated screen_manager/app/static
+          git diff --exit-code
+          git diff --cached --exit-code "$BASE" -- .github/workflows screen_manager/config.yaml
           git diff --cached --check "$BASE"
           git commit -m "Merge dev $BASE and regenerate Hebrew previews"
       - name: Run the repository checks
         run: |
+          git fetch --no-tags "$UPSTREAM" refs/heads/main
+          git update-ref refs/remotes/origin/main FETCH_HEAD
+          python -m pip install "$(grep '^aiortc==' screen_manager/requirements.txt)" "$(grep '^aioice==' screen_manager/requirements.txt)"
           CHECK_BASE="$BASE" CHECK_BRANCH=dev bash tools/check.sh
           git diff --exit-code HEAD
           git bundle create "$RUNNER_TEMP/checked.bundle" HEAD ^"$BEFORE" ^"$BASE"
@@ -148,17 +195,22 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git rev-parse origin/$TARGET)" = "$BEFORE"
-          git fetch --no-tags https://github.com/MaxGramser/homeassistant_espscreen.git refs/heads/dev
+          test "$(git rev-parse HEAD)" = "$BEFORE"
+          git fetch --no-tags "$UPSTREAM" refs/heads/dev
           test "$(git rev-parse FETCH_HEAD)" = "$BASE"
           git bundle verify "$RUNNER_TEMP/checked.bundle"
           git fetch "$RUNNER_TEMP/checked.bundle" HEAD
           new=$(git rev-parse FETCH_HEAD)
           test "$(git rev-parse "$new^1")" = "$BEFORE"
           test "$(git rev-parse "$new^2")" = "$BASE"
-          git diff --exit-code "$BASE" "$new" -- .github/workflows
+          test "$(git rev-list --parents -n 1 "$new")" = "$new $BEFORE $BASE"
+          git diff --exit-code "$BASE" "$new" -- .github/workflows screen_manager/config.yaml
           gh api repos/MaxGramser/homeassistant_espscreen/pulls/605 > "$RUNNER_TEMP/pr.json"
           review="$RUNNER_TEMP/pr.json"
           jq -e '.base.ref=="dev" and .head.repo.full_name=="lidorb-hash/homeassistant_espscreen" and .head.ref=="hebrew-upstream-integration"' "$review"
-          jq -e --arg old "$BEFORE" --arg base "$BASE" '.state=="open" and .head.sha==$old and .base.sha==$base' "$review"
+          jq -e --arg old "$BEFORE" '.state=="open" and .merged==false and .head.sha==$old' "$review"
+          test "$(git ls-remote --exit-code "$UPSTREAM" refs/heads/dev | cut -f1)" = "$BASE"
+          test "$(git ls-remote --exit-code origin "refs/heads/$TARGET" | cut -f1)" = "$BEFORE"
           git push origin "$new:refs/heads/$TARGET"
+          test "$(git ls-remote --exit-code origin "refs/heads/$TARGET" | cut -f1)" = "$new"
+          echo "Updated PR 605 from $BEFORE to $new using dev $BASE." >> "$GITHUB_STEP_SUMMARY"
