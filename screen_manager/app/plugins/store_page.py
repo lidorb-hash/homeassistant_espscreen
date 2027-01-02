@@ -8,6 +8,7 @@ from pathlib import Path
 
 import core
 import plugin_manifest as pm
+from plugins import at_home
 from plugins.known import GITHUB_LINK, GITHUB_RAW, glyph, read_whole, record_origin, STORE_IMAGE, STORE_IMAGE_MAX
 
 LOG = logging.getLogger('plugins')
@@ -193,6 +194,8 @@ class StorePage:
             # Its picture for the Plugins page, through the app (store_image), named after its commit so a browser keeps
             # it until the plugin changes.
             'image': self.image_url(entry),
+            # Its pictures in the store, made from its release (plugins/shots.py).
+            **self.shots_of(entry),
             'languages': pm.complete_languages(manifest, entry.translations),
             'inputs': [{'id': i['id'], 'kind': i['kind'], 'scope': i['scope'], 'label': words(i['label']),
                         'hint': words(i['hint']), 'domains': i['domains']} for i in manifest['inputs']],
@@ -222,7 +225,8 @@ class StorePage:
                         'pictures': saver['pictures'], 'taps': saver['taps'], 'domains': saver['domains'],
                         'options': [option(o) for o in saver['options']], 'example': words(saver.get('example'))}
                        for saver in manifest.get('savers') or ()],
-            'settings': [{'key': s['key'], 'label': words(s['label'])} for s in manifest['settings']],
+            'settings': [{'key': s['key'], 'label': words(s['label']), **({'hint': words(s['hint'])} if s.get('hint') else {})}
+                         for s in manifest['settings']],
             'cards': [{'id': c['id'], 'name': words(c['name'])} for c in manifest['cards']],
             'tap_actions': [{'id': a['id'], 'label': words(a['label']), 'domains': a['domains']} for a in manifest['tap_actions']],
             # What it tells automations and does for them (0.35), to read before it is installed.
@@ -368,6 +372,13 @@ class StorePage:
             LOG.warning('Plugin %s: README picture %s not kept (%s)', entry.id, path, error)
         return body, media
 
+    async def refresh_reasons(self):
+        """The names of the integrations the store gives as a reason (plugins/at_home.py), from Home Assistant."""
+        ha = self.manager.ha
+        if hasattr(ha, 'read_integration_names'):
+            home = at_home.Home(ha)
+            await ha.read_integration_names({domain for entry in self.listed().values() for domain in at_home.integrations(entry.manifest, home)})
+
     def payload(self, language='en'):
         self.settle()
         self.scan_folders()
@@ -433,7 +444,10 @@ class StorePage:
                        if (reason := self.fits(entry, screen)) in ('esphome', 'feature', 'needs', 'built_in')}
             if reasons:
                 fit[screen['id']] = reasons
-        return {'api': api_text(), 'plugins': [self.editor_plugin(entry, language) for entry in listed.values()],
+        # Why a plugin suits this home, for the store's first shelf (plugins/at_home.py).
+        home = at_home.Home(self.manager.ha)
+        suits = {entry.id: why for entry in listed.values() if (why := at_home.reason(entry.manifest, home))}
+        return {'api': api_text(), 'suits': suits, 'plugins': [self.editor_plugin(entry, language) for entry in listed.values()],
                 'entities': entities, 'entity_facts': facts, 'devices': devices,
                 'installed': installed, 'running': running, 'secrets': secrets,
                 'features': features, 'fit': fit, 'likes': self.liker.view(),

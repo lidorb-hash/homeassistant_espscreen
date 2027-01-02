@@ -43,6 +43,7 @@ ELSEWHERE = {
     # Paths that look like this repository's and are not.
     'tools/check.py': PLUGINS,
     'tools/store_image.py': PLUGINS,
+    'tools/build_shots.py': PLUGINS,
     'docs/FETCH.md': PLUGINS,
     'components/esp_video_camera/': CAMERA_PLUGIN,
     'components/sc202cs/': CAMERA_PLUGIN,
@@ -56,6 +57,7 @@ ELSEWHERE = {
     # Bare names of source files that are no file here.
     'frame_rate.h': CAMERA_PLUGIN,
     'camera_sensor.h': CAMERA_PLUGIN,
+    'picture_shape.h': CAMERA_PLUGIN,
     'frame_hub.h': CAMERA_PLUGIN,
     'frame_reader.h': CAMERA_PLUGIN,
     'sensors.py': CAMERA_PLUGIN,

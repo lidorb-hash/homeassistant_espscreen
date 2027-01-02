@@ -5,9 +5,10 @@
 // trust in its maker) says so and opens its details.
 import { computed, ref } from "vue";
 import { editorNumber, t } from "../i18n";
-import { headroomKb, text, type Plugin } from "../model/plugins";
+import { headroomKb, smallFlash, text, type Plugin } from "../model/plugins";
 import { glyph } from "../model/topbar";
 import type { Screen } from "../types";
+import { MANY_PLUGINS } from "../model/plugin-store";
 import Icon from "./ui/Icon.vue";
 import { usePluginsStore } from "../stores/plugins";
 
@@ -23,8 +24,7 @@ const stack = computed(() => groups.value.flatMap((g) => [...g.plugins, ...g.rem
 const changes = computed(() => count.value !== adds.value);
 const kb = (value: number) => editorNumber(value);
 // A 4 MB screen's slot: what is set aside together has to fit under the line, not each plugin alone.
-const small = (screen: Screen) => Boolean(screen.firmware_image ? screen.firmware_image.slot <= 2_100_000 : ["cyd", "cyd9342", "hosyond40"].includes(screen.board || ""));
-const over = (screen: Screen, list: Plugin[]) => small(screen) && plugins.setAsideKb(screen, list) > headroomKb(screen);
+const over = (screen: Screen, list: Plugin[]) => smallFlash(screen) && plugins.setAsideKb(screen, list) > headroomKb(screen);
 const unready = (screen: Screen, plugin: Plugin) => !plugins.setupReady(plugin, [screen]);
 // What comes along counts for trust as well: one yes for everything that goes on.
 const community = computed(() => [...new Set(groups.value.flatMap((g) => [...g.plugins, ...plugins.trayAlong(g).map((row) => row.plugin)])
@@ -39,7 +39,6 @@ const builds = computed(() => groups.value.length === 1
   : t("editor.plugins.tray.builds", { n: groups.value.length }));
 async function install() { await plugins.installTray(); trust.value = false; }
 // How many plugins a screen runs once this group is built; from MANY on the tray says that this many can make it unstable.
-const MANY = 4;
 const runsAfter = (group: (typeof groups.value)[number]) => plugins.index.filter((p) => plugins.installedOn(group.screen, p.id)).length
   + plugins.testsOn(group.screen).length + group.plugins.length + plugins.trayAlong(group).length - group.removes.length;
 </script>
@@ -105,8 +104,8 @@ const runsAfter = (group: (typeof groups.value)[number]) => plugins.index.filter
               </select>
             </label>
             <p v-if="plugins.trayPlan(group)?.error" class="pt-room over">{{ plugins.trayPlan(group)!.error }}</p>
-            <p v-if="group.plugins.length && runsAfter(group) >= MANY" class="pt-room over pt-many" :data-screen="group.screen.id">{{ t("editor.plugins.risk.many", { screen: group.screen.name, n: runsAfter(group) }) }}</p>
-            <template v-if="small(group.screen)">
+            <p v-if="group.plugins.length && runsAfter(group) >= MANY_PLUGINS" class="pt-room over pt-many" :data-screen="group.screen.id">{{ t("editor.plugins.risk.many", { screen: group.screen.name, n: runsAfter(group) }) }}</p>
+            <template v-if="smallFlash(group.screen)">
               <div class="pd-meter pt-meter" :class="{ tight: over(group.screen, group.plugins) }" role="meter" aria-valuemin="0" :aria-valuemax="headroomKb(group.screen)" :aria-valuenow="plugins.setAsideKb(group.screen, group.plugins)">
                 <i class="added" :style="{ left: 0, width: Math.min(100, (plugins.setAsideKb(group.screen, group.plugins) / Math.max(1, headroomKb(group.screen))) * 100) + '%' }"></i>
               </div>

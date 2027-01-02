@@ -239,6 +239,9 @@ export type UpdateInfo = {
 // dark has no percentage, so standby and night are on or off there.
 // `calibrate` (app 0.2.117): this screen's panel is one you calibrate, so the panel offers Calibrate touch. The
 // add-on reads it from the screen's own button in Home Assistant, the same one its settings page has a row for.
+// The lock of a screen (docs/LOCK.md): whether it has a code (never which), whether the whole screen asks it after standby,
+// and the pages that do, by their ids. `ready`: the screen's firmware has the lock.
+export type ScreenLock = { code: boolean; screen: boolean; pages: string[]; ready: boolean };
 // The screensaver (app 0.4.48): a player, a camera and the order the screen tries them in, the clock a step of its own.
 // `ready`: the screen's firmware takes one; `pictures`: its board draws pictures, else the clock alone; `standby`: it
 // goes into standby at all.
@@ -386,6 +389,7 @@ export type Screen = {
   virtual?: boolean;
   layout: Layout; update?: UpdateInfo; settings?: SettingsView; delivery?: string; status?: string;
   screensaver?: ScreensaverView;
+  lock?: ScreenLock;
   page_document?: PageDocument | PendingMigration | null;
   source_grid?: PageGrid | null;
   // The grids it takes (firmware 0.53.0+): the editor offers its columns and rows beside the mockup. None for a screen
@@ -395,8 +399,9 @@ export type Screen = {
   hang?: "landscape" | "portrait" | null;
   tile_sizes?: string[];
   page_capability?: "ready" | "update_screen" | "offline";
-  // Its Wi-Fi (screen_link.py): the signal in dBm and bars, how often it fell away in a day, and what of it lasts.
-  link?: { signal: number | null; bars: number; falls: number; trouble: "weak" | "falls" | null } | null;
+  // Its connection (screen_link.py): the Wi-Fi signal in dBm and bars, how often it fell away in a day, and what of it
+  // lasts. On its network cable `cable` is the speed ("" when it does not say one) and there is no signal.
+  link?: { signal: number | null; bars: number; falls: number; trouble: "weak" | "falls" | null; cable?: string | null } | null;
   // Home Assistant ignores its taps: it may not perform actions (app 0.4.63, the ESPHome integration's own repair issue).
   actions_blocked?: boolean;
   page_last_capability?: "ready" | "update_screen" | null;
@@ -536,20 +541,25 @@ export type Build = {
   stage?: string | null; phase?: string | null; plugins?: string[];
 } & ServerSide;
 // Where a build's compile runs (the add-on's build_server/): `server` with the build server's name and its step
-// (`remote`), or `here` after a fallback, with the reason (`fallback`, editor.build.server.fallback.<reason>).
-export type ServerSide = { where?: "server" | "here" | null; server?: string | null; remote?: BuildServerStep | null; fallback?: string | null };
+// (`remote`), or `here` after a fallback, with the reason (`fallback`, editor.build.server.fallback.<reason>). `waits`:
+// the build server it waits for and why, when that is what it waits for (editor.build.server.waits.<why>).
+export type ServerSide = { where?: "server" | "here" | null; server?: string | null; remote?: BuildServerStep | null; fallback?: string | null;
+  waits?: { id: string; name: string; why: "busy" | "offline" | "refused" | "mismatch" | "provision" } | null };
 export type BuildServerStep = "bundle" | "send" | "queued" | "build" | "fetch";
 export type Fingerprint = { emoji: string; name: string }[];
-// The build server as the add-on keeps it (build_server.BuildServer.view): paired or not, on or off, there or not.
+// One build server as the add-on keeps it (build_server.BuildServer.view): paired or not, on or off, there or not.
 export type BuildServerView = {
-  rev: number; available: boolean; enabled: boolean; esphome: string;
-  own: { pin: string; emoji: Fingerprint };
-  server: { host: string; port: number; name: string; esphome: string; state: "paired" | "pending"; since: number; emoji: Fingerprint } | null;
+  id: string; host: string; port: number; name: string; esphome: string; state: "paired" | "pending"; since: number; enabled: boolean; emoji: Fingerprint;
   connection: "off" | "connecting" | "online" | "offline" | "refused" | "mismatch"; error: string;
   queue: { idle: boolean; running: boolean; queue_depth: number } | null;
   building: { file: string; phase: BuildServerStep; started: number } | null;
   // `detail`: what the server said of an ESPHome it could not install (reason "provision"), the end of its pip run.
   last: { file: string; where: "server" | "here"; server: string; seconds?: number; reason?: string; detail?: string; failed?: boolean; at: number } | null;
+};
+// All of them (build_server.BuildServers.view), in the person's order: the first that can builds. `here`: whether Home
+// Assistant's own machine builds when none of them can.
+export type BuildServersView = {
+  rev: number; available: boolean; esphome: string; own: { pin: string; emoji: Fingerprint }; here: boolean; servers: BuildServerView[];
   // Whether builds come back with their debug information, and the screens whose last build left it here.
   symbols?: boolean; kept?: { name: string; bytes: number }[];
 };
@@ -563,12 +573,15 @@ export type BuildServerPreview = { host: string; port: number; pin: string; name
 // `cancelled`: a person stopped it (api/firmware/builds/{id}/cancel, GitHub #499), never a failure.
 export type LineState = "queued" | "running" | "success" | "failed" | "skipped" | "interrupted" | "retry" | "cancelled";
 export type LineBuild = {
-  id: number; by: Build["by"] | "check"; file: string | null; screen?: string | null; action: string; target?: string;
+  id: number; by: Build["by"] | "check" | "drawing"; file: string | null; screen?: string | null; action: string; target?: string;
   state: LineState; asked: number; started: number | null; finished: number | null; phase?: string | null; plugins?: string[];
   place?: number; after?: string | null; stage?: string | null; memory?: import("./model/install-progress").BuildMemory | null;
   reason?: string | null;
   // The firmware GitHub made ahead goes on (docs/PREBUILT.md): fetched and filled in, not compiled.
   prebuilt?: boolean;
+  // A drawing of a plugin for the editor (plugins/drawing.py): which plugin, its step in `phase`, how far it is; and the
+  // name of the one that is drawn first, for a build that waits for it.
+  draws?: { plugin: string; name: string; version: string; key: string } | null; percent?: number | null; after_draws?: string | null;
   // The key of its log kept on disk (build_logs.py), from its first ESPHome step: buildLogHref downloads it.
   log?: string | null;
   // An ended plugin build: whether the screen said after its restart that it runs what was built (null: it could not
@@ -605,8 +618,8 @@ export type Inventory = {
   // The add-on's build line (build_queue.py, docs/BUILDS.md): what runs, what waits and the last that ended (newest
   // first), from the same look at the line as `builds`, in every live answer.
   line?: LineBuild[];
-  // The build server (build_server/, docs/BUILDS.md "On a build server"), in every live answer.
-  build_server?: BuildServerView;
+  // The build servers (build_server/, docs/BUILDS.md "On a build server"), in every live answer.
+  build_servers?: BuildServersView;
   // The ESPHome every screen builds with in this app, the version of its image (screen_manager/Dockerfile).
   esphome?: string | null;
   // What the builds left in /data, the automatic clean-up and whether to offer one (build_files.py, docs/BUILDS.md).

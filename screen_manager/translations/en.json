@@ -215,7 +215,15 @@
       "call_voice_switching": "Call voice switching",
       "echo_cancellation": "Echo cancellation",
       "loop_pages": "Loop pages",
-      "dock_standing": "Dock always visible"
+      "dock_standing": "Dock always visible",
+      "connection": "Connection",
+      "speed": "Speed",
+      "connected_for": "Connected for",
+      "cable": "Ethernet cable",
+      "cable_out": "Not connected",
+      "cable_silent": "Router does not answer",
+      "cable_stranger": "Home Assistant not reachable",
+      "wifi_ready": "Ready to take over"
     },
     "doorbell": {
       "sound_on": "Sound on",
@@ -1143,7 +1151,24 @@
         "rate_failed": "The stars did not go out. Try again in a moment.",
         "count_failed": "Counting could not be turned off: Tessera could not be reached. Try again in a moment.",
         "forget_running": "A screen still runs this plugin. Take it off the screen first.",
-        "no_before": "There is no earlier version of this plugin to go back to."
+        "no_before": "There is no earlier version of this plugin to go back to.",
+        "draw": {
+          "gone": "This plugin is no longer here.",
+          "other_editor": "The app was updated since this page was opened. Reload the page and try again.",
+          "hardware": "This plugin needs the hardware of a screen, so it only shows on the screen itself.",
+          "machine": "Plugins cannot be drawn on this kind of machine. The tile does work on the screen.",
+          "memory": "There is too little memory free to draw this now: {free} MB, and {need} MB is needed. Try again later.",
+          "memory_out": "The machine ran out of memory while drawing. Try again when less is running.",
+          "disk": "The disk is too full to draw this. Settings has a clean-up for build files.",
+          "tools": "The drawing tools could not be fetched. Check the internet connection and try again.",
+          "internet": "GitHub did not answer. Check the internet connection and try again.",
+          "no_code": "The plugin's code was not found where it came from.",
+          "too_large": "This plugin is too large to draw here.",
+          "code": "The plugin's code could not be built for the editor. The log says where it stopped; its maker can use that.",
+          "unfit": "This plugin uses something the editor cannot show. The tile does work on the screen.",
+          "refused": "The drawing did not pass Tessera's check and is not shown.",
+          "slow": "Drawing took too long and was stopped. Try again when less is running."
+        }
       },
       "extras": {
         "request": "This change of an extra is not possible on this screen."
@@ -1161,7 +1186,9 @@
         "mismatch": "This build server answered with another fingerprint than the one you checked. Look it up again.",
         "not_paired": "Pair a build server first.",
         "unknown": "The build server no longer knows Tessera. Pair it again.",
-        "pending": "The build server has not accepted Tessera yet."
+        "pending": "The build server has not accepted Tessera yet.",
+        "gone": "That build server is no longer in the list.",
+        "last_on": "At least one has to stay on, or nothing can be built."
       },
       "build_files": {
         "automatic": "Automatic clean-up can only be on or off.",
@@ -1242,12 +1269,18 @@
         "no_folder": "There is no board in {folder}.",
         "zip": "This is not a zip with one board in it.",
         "slow": "Reading the board took too long. Try again.",
+        "rate_not_here": "Stars are for people who have a screen with this board.",
         "not_listed": "This board is no longer in the list of community boards.",
         "blocked": "This board was stopped: {why}",
         "waits": "The new Tessera doesn't build for this board yet. {maker}, who looks after it, has been told. Your screen keeps working, and its update shows up here when the board is ready.",
         "together": "This Tessera goes with version {version} of your board. Update the board, and both arrive together.",
         "in_use": "These screens still use this board: {screens}.",
         "unknown": "Tessera does not have this board (any more)."
+      },
+      "lock": {
+        "digits": "The code is four digits.",
+        "no_code": "Set a code for this screen first.",
+        "unreachable": "The screen could not be reached, so its code did not change. Try again when it is online."
       }
     },
     "status": {
@@ -1286,8 +1319,6 @@
     "notify": {
       "update_stopped": "Automatic update stopped at {name}: {reason} The remaining screens were not touched.",
       "plugin_failed": "{names} did not build on {screen}: {reason} The screen still runs what it ran before. Open Tessera, then the screen's Plugins tab, for why and the log.",
-      "updates": "Updates are ready for your screens. Open Tessera to install them.",
-      "updates_firmware": "firmware {version}",
       "plugin_waits": "{names} is built for {screen}, but {screen} was not reachable. It installs by itself as soon as the screen is back."
     },
     "labels": {
@@ -2505,6 +2536,8 @@
       "hourly": "hourly forecast",
       "glow": "filled with light",
       "sky": "sky",
+      "disc": "colors on the icon",
+      "colours": "filled with colors",
       "graph": "graph",
       "meter": "meter",
       "digital": "digital clock",
@@ -2558,8 +2591,12 @@
         "hourly": "Hourly forecast",
         "glow": "Filled with light",
         "sky": "Sky",
+        "disc": "Colors on the icon",
+        "colours": "Filled with colors",
         "glow_hint": "The whole tile is the lamp's light, as far as it is dimmed. Drag a finger across it to dim, tap to switch, hold for its card.",
         "sky_hint": "The tile is the sky outside: clouds that drift, rain, snow and stars, with the temperature on it.",
+        "disc_hint": "The disc behind the icon takes the colors of the lamps in this scene. Home Assistant knows the colors of the scenes made in Home Assistant itself; another scene, such as one of a Hue bridge, keeps the normal tile.",
+        "colours_hint": "The whole tile takes the colors of the lamps in this scene, and lights up when the scene is turned on. Home Assistant knows the colors of the scenes made in Home Assistant itself; another scene, such as one of a Hue bridge, keeps the normal tile.",
         "scene_needs_board": "This screen does not have the memory to draw this, so it shows the standard tile.",
         "graph": "Graph",
         "meter": "Meter",
@@ -3634,6 +3671,9 @@
           "off": "No standby",
           "night": "Night {start} to {end}"
         },
+        "lock": {
+          "title": "Code and lock"
+        },
         "navigation": {
           "title": "Navigation",
           "home_after": "Back to Home after {time}"
@@ -3652,6 +3692,33 @@
         "night": "Night",
         "pages": "From page to page",
         "home": "Back to Home"
+      },
+      "lock": {
+        "off": "Off",
+        "set_idle": "Code set, nothing locked",
+        "code": "Code",
+        "intro": "Choose a code of 4 digits. Then lock the screen, or only the pages you choose.",
+        "new_code": "Choose a new code of 4 digits.",
+        "digit": "Digit {n}",
+        "set_up": "Set up",
+        "set": "Set",
+        "change": "Change",
+        "forgot": "Forgot the code? Set a new one here. The screen keeps the code and shows it nowhere.",
+        "update_first": "Update this screen first. Then you can set a code here.",
+        "offline": "This screen is offline. A new code goes straight to the screen, so that has to wait until it is online again.",
+        "screen_title": "Whole screen",
+        "screen_label": "Lock after standby",
+        "after": "After {time} without a touch, and after a restart. You see the page, but using it takes the code.",
+        "after_standby": "After the standby time without a touch, and after a restart. You see the page, but using it takes the code.",
+        "above": "The doorbell, calls, alerts and the alarm always show over it.",
+        "pages_title": "Single pages",
+        "pages_hint": "Such a page asks for the code when you open it, and locks again as soon as you leave it.",
+        "choose_now": "Now choose what the code locks: the whole screen, or only some pages.",
+        "cable": "The lock keeps out housemates and visitors, not someone who connects the screen with a USB cable.",
+        "remove_title": "Remove the code?",
+        "remove_detail": "This no longer asks for a code: {names}. Anyone can then use everything.",
+        "remove_idle": "Nothing asks for it now. You can set a new one at any time.",
+        "standby_note": "With a code, these two are no longer on the screen itself: they decide when it locks."
       }
     },
     "update": {
@@ -3789,41 +3856,52 @@
         "cancel": "Cancel",
         "wait_title": "Accept Tessera on {name}",
         "wait_text": "Open Pairing requests on the build server, check that it shows these emoji for Tessera, and accept it.",
-        "paired": "Paired with {name}. Screens build there from now on.",
+        "paired": "Paired with {name}.",
         "status": {
           "connecting": "Connecting…",
-          "online": "Ready",
+          "online": "Online",
           "busy": "Busy with another build",
-          "offline": "Not reachable",
+          "offline": "Offline",
           "pending": "Waiting for you to accept",
           "update": "Needs an update",
           "refused": "Not paired anymore",
-          "mismatch": "Fingerprint changed"
+          "mismatch": "Fingerprint changed",
+          "building": "Building"
         },
-        "offline_text": "Builds run here until it is back.",
+        "offline_text": "It joins again by itself once it is on.",
         "refused_text": "{name} no longer knows Tessera, or nobody accepted it in time. Pair it again to build there.",
         "mismatch_text": "{name} answered with another fingerprint than the one you checked. If you reinstalled it, pair it again.",
         "send": "Build screens on this server",
-        "send_hint": "Off, or when the server can't be reached: builds run here.",
         "symbols": "Keep debug information",
         "symbols_hint": "For finding the cause of a crash. Turn it on and update the screen: the file needed to read the next crash is then kept here. Downloads take longer.",
         "symbols_kept": "Kept from the last build. These files contain your Wi-Fi password and the screen's keys: share them only with someone you trust.",
         "symbols_file": "{name}.elf, {mb} MB",
         "version_same": "Builds with ESPHome {version}, the same as Tessera.",
         "version_other": "Builds with ESPHome {ours}, which Tessera uses. The server installs it once, beside its own {theirs}.",
-        "update_text": "{name} could not install ESPHome {ours}, which Tessera builds with, so every screen is built here instead, which takes much longer. Update ESPHome on the build server to {ours} or newer, then build again. What the server said is below: if it cannot install this ESPHome at all, use another computer as the build server.",
+        "update_text": "{name} could not install ESPHome {ours}, which Tessera builds with, so it gets no builds. Update ESPHome on the build server to {ours} or newer, then build again. What the server said is below: if it cannot install this ESPHome at all, use another computer as the build server.",
         "update_how": "How to update it",
         "building": "Building {file} · {step}",
         "last_server": "Last build: {file} on this server in {time}.",
-        "last_here": "Last build: {file} ran here, {reason}.",
+        "last_here": "Last build: {file} was not built on this server, {reason}.",
         "last_failed": "Last build: {file} failed on this server. Its log says why.",
         "minutes": "{m} min {s} s",
         "seconds": "{s} s",
         "pair_again": "Pair again",
         "forget": "Forget",
-        "forget_confirm": "Forget {name}? Screens build here again. To remove Tessera there too, remove it from the paired devices of the build server.",
+        "forget_confirm": "Forget {name}? To remove Tessera there too, remove it from the paired devices of the build server.",
         "forget_go": "Forget",
-        "unavailable": "This Tessera can't talk to a build server."
+        "unavailable": "This Tessera can't talk to a build server.",
+        "another": "Connect another",
+        "order_hint": "A build goes to the first one that is on, online and free. Drag a row to change the order.",
+        "first": "First",
+        "then": "Then",
+        "here_name": "Home Assistant itself",
+        "here_on": "Builds when none of these can.",
+        "here_off": "Off: builds wait until one of these is there.",
+        "off": "Off: gets no new builds.",
+        "waiting": "Builds waiting for it: {n}",
+        "last_on": "The only one that is on, so it stays on.",
+        "move": "{name}, place {n}. The arrow keys move it up or down."
       },
       "build_files": {
         "title": "Build files",
@@ -3862,7 +3940,8 @@
           "server": "On build server {name}",
           "server_update": "Build server {name} has to be updated",
           "server_pending": "Build server {name} waits to be accepted",
-          "no_server": "Built in this app"
+          "no_server": "Built in this app",
+          "servers": "Built on {names}"
         },
         "language": {
           "auto": "{name}, from Home Assistant",
@@ -4649,7 +4728,17 @@
       "allow_actions": "Allow actions",
       "actions_allowed": "{name} may now control your devices.",
       "home_control_hint": "Puts the Home button at the left of this page's top bar. It leads to the home page.",
-      "place_on_new_page": "On a new page"
+      "place_on_new_page": "On a new page",
+      "lock": {
+        "title": "Lock",
+        "locked": "Locked",
+        "hint": "The screen asks for its code when you open this page, and locks it again as soon as you leave it.",
+        "page": "Lock this page",
+        "first": "Set a code first",
+        "put_on": "Lock page",
+        "take_off": "Unlock page",
+        "copied_open": "Layout copied from {name}. Its locked pages are open here: lock them again in the settings of each page."
+      }
     },
     "feedback": {
       "question": "Does your screen work as you expect?",
@@ -4932,7 +5021,7 @@
       "intro": "Extras for your screens: tiles to put on a page, something more the whole screen can do, or hardware on the board. A plugin is built into a screen's firmware, so you choose per screen which ones it gets.",
       "risk": {
         "title": "Plugins are at your own risk",
-        "text": "Every plugin takes some of a screen's memory and processor time. A few go well together, but many at once (a voice assistant, a Bluetooth proxy and a camera, say) can fill the memory and make a screen slow, freeze or restart. You can try it, but add one or two at a time and check that the screen stays stable. When it starts acting up, take the newest ones off first.",
+        "text": "Every plugin takes some of a screen's memory and processor time. A few go well together, but many at once (a voice assistant, a Bluetooth proxy and a camera, say) can fill the memory and make a screen slow, freeze or restart. You can try it: check afterwards that the screen stays stable. When it starts acting up, take the newest ones off first.",
         "many": "{screen} runs {n} plugins after this build. That many can make a screen unstable: if it acts up, take some off."
       },
       "search": "Search by name, maker or what it does",
@@ -4940,8 +5029,6 @@
       "from_tessera": "From Tessera",
       "by": "By {maker}",
       "label": {
-        "tessera": "From Tessera",
-        "community": "Community",
         "test": "Test"
       },
       "state": {
@@ -5027,14 +5114,16 @@
       },
       "may": {
         "title": "What it may do",
-        "ha": "Uses these Home Assistant commands",
         "ha_none": "Runs no Home Assistant actions",
         "network": "Connects to {hosts}",
         "network_none": "Makes no connections outside Home Assistant",
-        "read": "Reads these entities from Home Assistant",
         "sends": "Sends to {host}: {what}",
         "sends_option": "{attributes} of the entity you choose for {option}",
-        "sends_state": "state"
+        "sends_state": "state",
+        "operates": "Operates in your home: {what}",
+        "asks": "Reads data from Home Assistant",
+        "nothing_else": "And nothing else",
+        "exact": "The exact rights"
       },
       "warning": "A plugin runs on your screen with full access to it, including its Wi-Fi and the actions it may perform in Home Assistant, and its build runs in this app, where it can reach your Home Assistant configuration. Only add plugins from makers you trust, or read the code first.",
       "room": {
@@ -5085,11 +5174,10 @@
       },
       "update_all": "Update {n} screen to {version} | Update {n} screens to {version}",
       "tab": {
-        "intro": "The plugins {screen} runs, and what it can add. What you add is installed together, in one build of this screen.",
         "all": "All plugins",
-        "here": "On this screen",
-        "add": "Add",
         "misfits": "Does not fit this screen ({n}) | Do not fit this screen ({n})",
+        "fitting_only": "Only what fits this screen",
+        "none_more": "Nothing more of this kind to add.",
         "updates_rights": "{names} asks for other rights than before. | {names} ask for other rights than before.",
         "update_all": "Update all on this screen"
       },
@@ -5105,7 +5193,8 @@
         "part_needs": "Needs a {what} on the screen"
       },
       "readme": {
-        "title": "Read me"
+        "title": "Read me",
+        "more": "Read more"
       },
       "english_only": "In English only",
       "build_note": "Installing builds this screen's firmware again and sends it over Wi-Fi, a few minutes per screen. The plugin is in the screen's YAML, so a build in ESPHome Device Builder has it too.",
@@ -5385,6 +5474,48 @@
       "back": {
         "button": "Back to {version}",
         "not_running": "{screen} came back without {name} after the update. Going back to the version before usually helps."
+      },
+      "store": {
+        "examples": "Train, waste, solar, music",
+        "try": "Try:",
+        "wish": "Is it not there yet? Ask for it on the wish list",
+        "on": "On {screen}",
+        "suits": "Suits your home",
+        "suits_note": "From what is in your Home Assistant",
+        "used": "Most used",
+        "homes": "in {n} home | in {n} homes",
+        "fresh": "New and updated",
+        "all": "All plugins",
+        "back": "back",
+        "more": "next",
+        "why": {
+          "works": "Works with {name}",
+          "device": "Made for your {name}",
+          "entity": "Can show {name}",
+          "country": "For {name}"
+        }
+      },
+      "space": {
+        "plenty": "Plenty of room left",
+        "left": "{kb} KB of room left",
+        "tight": "Almost full: {kb} KB left",
+        "many": "That is a lot for one screen"
+      },
+      "after": {
+        "plenty": "Fits on {screen}, with plenty of room left",
+        "left": "Fits on {screen}, with {kb} KB left",
+        "tight": "Fits on {screen}, but then it is almost full: {kb} KB left"
+      },
+      "shots": {
+        "label": "Pictures of {name}",
+        "large": "show large",
+        "tiles": "On a page",
+        "page": "The whole page",
+        "card": "Its window",
+        "saver": "Screensaver",
+        "column": "In the sidebar",
+        "bar": "In the top bar",
+        "settings": "Its settings"
       }
     },
     "plugin_tile": {
@@ -5454,6 +5585,12 @@
           "cancelled": "it was stopped on the build server",
           "fetch": "the firmware did not come back",
           "bundle": "the YAML could not be packed"
+        },
+        "waits": {
+          "offline": "Waits for {name}, which is offline",
+          "refused": "Waits for {name}, which has to be paired again",
+          "provision": "Waits for {name}, which needs an ESPHome update",
+          "busy": "Waits for {name}, which is busy"
         }
       },
       "icons": "Building with its icons",
@@ -5963,7 +6100,8 @@
       "offer_text": "Tessera can lay out this screen from your Home Assistant rooms and devices. You can change everything afterwards.",
       "offer_room": "Tessera starts with {room}, where this screen is, and then takes the rest of your home. You can change everything afterwards.",
       "offer_make": "Make a first layout",
-      "offer_empty": "Start empty"
+      "offer_empty": "Choose it yourself",
+      "send": "Put it on the screen"
     },
     "layoutbot": {
       "name": "Layoutbot",
@@ -6056,6 +6194,16 @@
       "send_off": "OK key",
       "send_off_hint": "The code goes when you tap OK. Home Assistant does not say how many digits a code has.",
       "send_on_hint": "The code goes by itself after {digits} digits, without OK. Only choose this when every code of this alarm has {digits} digits: a code sent too early counts as a wrong one.",
+      "after_label": "After the right code",
+      "after_back": "The page it was on",
+      "after_page": "A page you choose",
+      "after_standby": "The screensaver",
+      "after_stay": "The alarm stays open",
+      "after_back_hint": "The screen you type the code on shows for a moment that the alarm is off, and then the page it was on.",
+      "after_page_hint": "The screen you type the code on opens the page you choose here, for example the one with your lights. It stays that page when you change the order of your pages.",
+      "after_standby_hint": "The screen you type the code on goes to its screensaver, or dark when it has none.",
+      "after_stay_hint": "The screen you type the code on keeps the alarm open, with the keys to turn it on again.",
+      "after_others": "Your other screens go back to what they were doing by themselves.",
       "saved": "Saved. Your screens have it in a moment.",
       "how_title": "How it works on the screen",
       "how_wake": "When the alarm counts down after someone came in, or goes off, the chosen screens wake and open the keypad. While it counts down to arming, the alarm's card shows a Disarm key instead.",
@@ -6533,6 +6681,30 @@
           "text": "The helper also tells the AI how to put your board in this list. After that, every version you publish shows up here by itself. Say to the AI:",
           "say": "Share my board with everyone."
         }
+      },
+      "like_ask": "Your like counts in a public number per board. Only the number is public: nothing about you, Home Assistant or your screens goes along.",
+      "like_hint": "Like it, also when you don't have one: a thank-you to its maker.",
+      "counting": {
+        "label": "Count my community boards",
+        "hint": "Once a day the names and versions of the community boards you have. Nothing else.",
+        "on_hint": "On: once a day the names and versions of your community boards go to Tessera. Turning it off removes them there."
+      }
+    },
+    "drawing": {
+      "go": "Draw this tile",
+      "again": "Try again",
+      "about": "Tessera can draw this plugin's tile here. It does that on the machine Home Assistant runs on, and it takes a minute or two.",
+      "tools_once": "The first time it fetches what it draws with. That is kept for the next drawing.",
+      "ready": "{name} is drawn in the editor now",
+      "failed": "Not drawn",
+      "first_drawing": "First: {name} is drawn",
+      "first_screen": "First: the build of {name}",
+      "step": {
+        "start": "Starting",
+        "tools": "Fetching the drawing tools",
+        "code": "Fetching the plugin's code",
+        "build": "Drawing",
+        "check": "Almost done"
       }
     }
   }

@@ -33,7 +33,7 @@ component's `__init__.py` reads its `PLUGIN_API` from `plugin_api.h` when the fi
 | Add-on | `screen_manager/app/plugin_manifest.py` | Reads and checks a manifest. Standalone: the plugins repository's `tools/check.py` runs this file. `PLUGIN_API`. |
 | Add-on | `screen_manager/app/plugin_fetch.py` | The building block `fetch`: fill in, ask, map, cache (at most `MAX_QUESTIONS` questions, the one asked longest ago makes way, never one a tile follows), back off (a failure per question; a service that answers 429 or 503 is left alone as a whole host for as long as its Retry-After says, `ServiceBusy`). |
 | Add-on | `screen_manager/app/plugin_store.py` | `/data/plugins.json` (per screen) and `/data/plugin_secrets.json` (0600). |
-| Add-on | `screen_manager/app/plugins/` | The app's plugins, a trait per subject: what there is (`shelf.py`, a link to GitHub in `github.py`), the editor's payload (`store_page.py`), a change of a screen (`plan.py`, `addition.py`, `changes.py`), its build (`building.py`), the plugins file (`files.py`), a tile's state message and the fetch loop (`data.py`). |
+| Add-on | `screen_manager/app/plugins/` | The app's plugins, a trait per subject: what there is (`shelf.py`, a link to GitHub in `github.py`), the editor's payload (`store_page.py`, the store's pictures `shots.py`, why a plugin suits a home `at_home.py`), a change of a screen (`plan.py`, `addition.py`, `changes.py`), its build (`building.py`), the plugins file (`files.py`), a tile's state message and the fetch loop (`data.py`). |
 | Add-on | `firmware/sidecars.py` (`plugins_file`, `save_plugins`), `page_layout.py`, `core/plugin_tiles.py` (`plugin_tile`, `PLUGIN_MEMORY`), `page_delivery.py` (`plugins_of`) | The sidecar, the document, the layout check and price, the negotiation. |
 | Editor | `web/src/model/plugins.ts`, `web/src/stores/plugins.ts`, `web/src/components/Plugin*.vue`, `ScreenPluginsTab.vue` | The Plugins page, the screen's Plugins tab, a plugin tile in the library and the inspector. |
 | Add-on | `screen_manager/app/plugin_module.py`, `Plugins.module`, `modules_on` | A plugin's own code for the editor's preview: what a module says about itself, what is refused, where one comes from (a folder, what the app keeps, what the plugins repository published). docs/EMULATOR_ARCHITECTURE.md, "Plugins". |
@@ -212,6 +212,14 @@ saved there. Every value kept before 0.12 is still valid.
   API offers `tessera::Text` and `tessera::List` for what a plugin keeps. Keep it so: a new field a plugin tile keeps is a
   `roomy::Text` or `roomy::List`, a document the host builds or parses gets `json_memory`. Never what DMA or the network
   reads (a panel's buffer, a socket's): those stay where their driver puts them.
+- **Never leave the flash mapped** (`esp_partition_mmap`, `spi_flash_mmap`): read it with `esp_partition_read`, or let go
+  of it in the same breath. A board with `execute_from_psram` keeps its memory open while the flash is written, but only
+  as long as nothing of the flash is mapped; otherwise ESP-IDF shuts the cache, and PSRAM with it, for every write
+  (`spi1_start` in `spi_flash_os_func_app.c`, ESP-IDF 5.5.6). An RGB panel's interrupt reads its picture from PSRAM at
+  any moment, so sooner or later a saved setting restarts the screen: "Cache error", with
+  `lcd_rgb_panel_fill_bounce_buffer` in the backtrace. Seen on a SenseCAP Indicator D1, 2027-01-02: one
+  run stopped after 38 seconds of drawing, the next went on for 53 without. `tests/test_simulator.py` holds Tessera's
+  own components to it.
 - **The manifest is the plugin's word, not a fence.** What the add-on enforces is `permissions.network` (every fetch)
   and `permissions.ha_commands` (every question through `tessera::send`). `home_assistant_actions` and
   `read_entities` are declarations the screen does not check: code built into the firmware can do what the firmware
@@ -285,7 +293,7 @@ beside it, read again a few times after a press, so a test can say how it went. 
 | Entities chosen per tile (0.15) | nothing new: the tile reads `x.entities.<option id>` (state, name, attributes, updated) from its data | an option of kind `entity` (`plugin_manifest.check_option`, `option_value`); `Plugins.tile_message` puts each chosen entity's `state_part` under `entities`, `related_entities` follows them | the tile's inspector: a searchable entity picker per option (`PluginOptions.vue`) |
 | A screensaver (0.14) | `Saver`, `add_saver(id, step, make)`, `SaverContext`; `ui::takes_taps` (only for `taps: true`, `Plugin::set_taps`); `wish()`; `drift()`; "A screensaver" below | the manifest's `savers`; `Plugins.saver_kinds`, `saver_plugins`, `saver_step`, `refresh_savers`; `screen_saver.message`'s `pf`; `answer_plugin_pictures` with `question.saver` and `saver:picture` | the Screensaver card: a face per step, a step of its own in the order, its options |
 | A popup (0.18) | `Popup` (its parts made in `Popup::open`, in the room of its `PopupContext`), `show_popup`, `close_popup`, `popup_shown`, `PopupWidth`; `ui::animate` with `Motion` and `ui::still`; `plugin_host` "A plugin's popup"; "A popup" below | nothing | nothing |
-| The camera's turn (0.19) | `tessera::camera_turn()`: `camera_turn.h` from the board's `CAMERA_ORIENTATION` (`smart_display: camera_orientation`, 0 or 180), `glass::turn` and `runtime_tiles::landscape_turn` | nothing | nothing |
+| The camera's turn (0.19) | `tessera::camera_turn()`: `camera_turn.h` from the board's `CAMERA_ORIENTATION` (`smart_display: camera_orientation`, 0, 90, 180 or 270; quarters since 0.41), `glass::turn` and `runtime_tiles::landscape_turn` | nothing | nothing |
 | What the hardware can do (0.19) | `hw::caps()` (`hw.h`, docs/PLATFORM_PLAN.md 3.3): live video, speaker, microphone, echo cancellation, a camera of the board's own, the live tiles at once, the memory; the build's half from `hw_build.py` (HW_* defines from the components in the configuration), the boot's half from the glass and the heaps; the hello's `caps` | `page_delivery.caps_of`: the record of a screen's hello, `live` from its features for an older firmware | nothing yet |
 | The camera only sensing (0.20) | `Capture::SENSING` beside `Capture::CAMERA` in `tessera::capturing`: `capture_dot.h` draws the dot solid while anyone watches (a plugin's CAMERA, Home Assistant's pictures and stream) and as a ring while plugins only sense | nothing | nothing |
 | A part a finger drags (0.39) | `ui::takes_drag(part, Drags)`, `on_drag(Drag)` of a tile, a card and a popup, `ui::detent` for the click. It holds the finger as Tessera's own sliders do (`captured_slider`): no page swipe and no new drawing of the card meanwhile; a movement across its way is handed back (`LOST`), and so is a contact the touch guard refuses at the end (too short, a bounce, used already): only what it takes ends as `UP` | nothing | nothing |
@@ -569,11 +577,46 @@ needs something filled in before it builds (an input without a default) is not o
 
 ## Finding a plugin
 
-The Plugins page has a tab per type, read from the manifest (`plugin_type`: tiles, functions, hardware) and one for
-what is in use; the maker's `topics` are the chips under it. What fits none of the screens folds away under the list.
-One bar holds the search (what narrows the list shows in it as pills), the tabs, a Filter menu (topics, maker, only
-what fits) and the order: most liked by default, `featured.yaml` in the plugins repository breaking a tie, or best
-rated, most used, newest, or by name.
+The Plugins page and a screen's Plugins tab are one store, `PluginIndex.vue`; change how plugins are found in that one
+file. Handed a `screen`, its cards say how a plugin stands on that screen, Add sets it aside for that screen, and what
+folds away is what does not fit that one.
+
+- **The bar** holds the search (what narrows the list shows in it as pills), a tab per type (read from the manifest,
+  `plugin_type`) with one for what is in use on the Plugins page, a Filter menu (topics, maker, only what fits) and the
+  order: most liked by default, `featured.yaml` in the plugins repository breaking a tie, or best rated, most used,
+  newest, or by name.
+- **A search** reads a plugin's name and line in every language its maker wrote. A word also finds the plugins that say
+  the same thing in another word: `web/src/model/plugin-words.ts` has a row per thing with its words in the editor's
+  languages ("vuilnis", "Abfall", "garbage"). A maker lists no search words. What says the word itself comes first. To
+  make a word find something, add it to its row, and never one that means other things as well.
+- **The shelves** are there while nobody has narrowed anything and the store holds more than a dozen plugins: what
+  suits this home, the most used, what was released last, and the topics. They offer only what fits and is not on the
+  screen yet.
+- **Suits your home** (`plugins/at_home.py`) gives a reason with every plugin, read from its manifest and from this Home
+  Assistant: an integration whose actions it calls is here, one device fills two or more of a tile's entities, an
+  entity has the attributes a tile asks for, a service it reads is of the home's country, or all it does is for one kind
+  of thing the home has. Nobody keeps a list, and nothing of it leaves the home.
+- **On a screen's tab** the top of the store is what that screen runs (`plugins/PluginsHere.vue`): an icon per plugin
+  with a mark on the ones that want something, the updates in one card, and the room left in words. A plugin the screen
+  runs comes up as a card only when a search finds it.
+
+What fits none of the screens folds away under the list, with the reason on each card.
+
+A plugin's details open in a window over the store (`plugins/PluginWindow.vue`, in the `StoreWindow.vue` a community
+board has too), on the Plugins page and on a screen's tab alike: what it looks like and does on the left, and beside it,
+in sight while that scrolls, the action, what it may do and the room it takes. The arrows at its top walk through the
+row the plugin was opened from. Setting it aside closes the window, since the tray takes over. Where more than this
+plugin waits for a screen, **Update everything** is the first key there: one build for the firmware and all plugins
+(`composables/useScreenUpdates.ts`, shared with the tab's card).
+
+### Pictures
+
+The plugins repository draws every release it lists on GitHub (`tools/build_shots.py`): the real firmware of three
+screens with the plugin in it. Its branch `shots` holds, per release, a cover without words for the card and up to six
+screens for the details, with a list of their sizes and SHA-256. `plugins/shots.py` reads that list with the index,
+serves a picture at `api/plugins/<id>/shots/<file>` when an editor asks for it, takes only the file the list names, and
+keeps it. A plugin without them shows its maker's `store.png`, and one without that its icon. A plugin from a link, a
+branch or a folder has none of the index's pictures.
 
 ## Likes, ratings and counting
 

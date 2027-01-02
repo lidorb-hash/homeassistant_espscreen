@@ -1,0 +1,957 @@
+{
+ "crowpanel101": {
+  "chip": "ESP32-P4",
+  "columns": 5,
+  "dpi": 118,
+  "height": 600,
+  "inch": 10.1,
+  "keeps_pages": true,
+  "name": "CrowPanel Advanced 10.1 ESP32-P4",
+  "rows": 5,
+  "strip": 2,
+  "touch": {
+   "every_ms": 20
+  },
+  "touch_chip": "GT911",
+  "width": 1024
+ },
+ "cyd": {
+  "chip": "ESP32",
+  "columns": 2,
+  "dpi": 143,
+  "height": 240,
+  "inch": 2.8,
+  "keeps_pages": false,
+  "measured": "2027-01-02",
+  "name": "CYD ESP32-2432S028",
+  "off": null,
+  "prices": {
+   "counts": {
+    "events": 4.0501,
+    "layouts": 1.3319,
+    "marks": 61.9037,
+    "objects": 783.1475,
+    "styles": 7.57,
+    "texts": 539.0309
+   },
+   "flush": [
+    940.256832,
+    0.388553
+   ],
+   "frame": [
+    1456.496,
+    729.99,
+    477.688,
+    0.0
+   ],
+   "kinds": {
+    "arc": [
+     141.61355,
+     0.0,
+     17.213716,
+     0.332471
+    ],
+    "border": [
+     130.169954,
+     0.000624,
+     0.0,
+     0.015541
+    ],
+    "border_round": [
+     108.071341,
+     0.010109,
+     33.168832,
+     0.001248
+    ],
+    "fill": [
+     131.042946,
+     0.0,
+     0.447177,
+     0.0
+    ],
+    "fill_grad": [
+     618.729004,
+     0.0,
+     2.600815,
+     0.047851
+    ],
+    "fill_mix": [
+     189.897822,
+     0.035929,
+     0.0,
+     0.421752
+    ],
+    "fill_round": [
+     453.513722,
+     0.0,
+     0.0,
+     0.054074
+    ],
+    "image": [
+     599.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "image_mix": [
+     604.0,
+     0.0,
+     0.0,
+     0.082031
+    ],
+    "image_turn": [
+     1814.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "label": [
+     1065.344088,
+     0.0,
+     22.931863,
+     0.0
+    ],
+    "layer": [
+     527.219281,
+     0.288285,
+     9.885206,
+     0.0
+    ],
+    "line": [
+     30.424828,
+     0.0,
+     16.262395,
+     0.0
+    ],
+    "other": [
+     189.897822,
+     0.035929,
+     0.0,
+     0.421752
+    ],
+    "shadow": [
+     823.615071,
+     0.0,
+     20.953508,
+     2.185092
+    ],
+    "triangle": [
+     189.897822,
+     0.035929,
+     0.0,
+     0.421752
+    ],
+    "vector": [
+     189.897822,
+     0.035929,
+     0.0,
+     0.421752
+    ]
+   },
+   "not_measured": [
+    "triangle",
+    "vector",
+    "other"
+   ],
+   "round": 18662.1
+  },
+  "rows": 3,
+  "speed": {
+   "chip": "esp32",
+   "divide": [
+    100000,
+    6692
+   ],
+   "esphome": "2026.11.1",
+   "flash_mapped": [
+    262144,
+    35157
+   ],
+   "flash_read": [
+    8192,
+    1284
+   ],
+   "float": [
+    100000,
+    6272
+   ],
+   "idf": "v5.5.6",
+   "inside_copy": [
+    8192,
+    22
+   ],
+   "inside_far": [
+    4000,
+    79
+   ],
+   "inside_fill": [
+    8192,
+    11
+   ],
+   "inside_mix": [
+    8192,
+    495
+   ],
+   "inside_read": [
+    8192,
+    41
+   ],
+   "lvgl": "9.6.0",
+   "mhz": 240,
+   "psram_mhz": 0,
+   "revision": 301,
+   "whole": [
+    100000,
+    1675
+   ]
+  },
+  "strip": 8,
+  "touch": {
+   "every_ms": 20
+  },
+  "touch_chip": "XPT2046",
+  "width": 320
+ },
+ "cyd32": {
+  "chip": "ESP32",
+  "columns": 2,
+  "dpi": 125,
+  "height": 240,
+  "inch": 3.2,
+  "keeps_pages": false,
+  "name": "CYD ESP32-2432S032C",
+  "rows": 3,
+  "strip": 8,
+  "touch": {
+   "every_ms": 20
+  },
+  "touch_chip": "GT911",
+  "width": 320
+ },
+ "cyd9342": {
+  "chip": "ESP32",
+  "columns": 2,
+  "dpi": 143,
+  "height": 240,
+  "inch": 2.8,
+  "keeps_pages": false,
+  "name": "CYD ESP32-2432S028 ILI9342",
+  "rows": 3,
+  "strip": 8,
+  "touch": {
+   "every_ms": 20
+  },
+  "touch_chip": "XPT2046",
+  "width": 320
+ },
+ "freenovefnk0104s": {
+  "chip": "ESP32-S3",
+  "columns": 2,
+  "dpi": 144,
+  "height": 320,
+  "inch": 4.0,
+  "keeps_pages": true,
+  "name": "Freenove FNK0104S",
+  "rows": 2,
+  "strip": 8,
+  "touch": {
+   "every_ms": 20
+  },
+  "touch_chip": "FT63X6",
+  "width": 480
+ },
+ "guition": {
+  "chip": "ESP32-S3",
+  "columns": 2,
+  "dpi": 170,
+  "height": 480,
+  "inch": 4.0,
+  "keeps_pages": true,
+  "name": "Guition ESP32-S3-4848S040",
+  "rows": 3,
+  "strip": 8,
+  "touch": {
+   "every_ms": 20
+  },
+  "touch_chip": "GT911",
+  "width": 480
+ },
+ "hosyond40": {
+  "chip": "ESP32",
+  "columns": 2,
+  "dpi": 146,
+  "height": 320,
+  "inch": 4.0,
+  "keeps_pages": false,
+  "name": "Hosyond ESP32-32E E32R40T",
+  "rows": 3,
+  "strip": 8,
+  "touch": {
+   "every_ms": 20
+  },
+  "touch_chip": "XPT2046",
+  "width": 480
+ },
+ "jc1060p470": {
+  "chip": "ESP32-P4",
+  "columns": 4,
+  "dpi": 170,
+  "height": 600,
+  "inch": 7.0,
+  "keeps_pages": true,
+  "name": "Guition JC1060P470",
+  "rows": 4,
+  "strip": 2,
+  "touch": {
+   "every_ms": 20
+  },
+  "touch_chip": "GT911",
+  "width": 1024
+ },
+ "jc1060p470v2": {
+  "chip": "ESP32-P4",
+  "columns": 4,
+  "dpi": 170,
+  "height": 600,
+  "inch": 7.0,
+  "keeps_pages": true,
+  "name": "Guition JC1060P470 V2",
+  "rows": 4,
+  "strip": 2,
+  "touch": {
+   "every_ms": 20
+  },
+  "touch_chip": "GT911",
+  "width": 1024
+ },
+ "jc3248w535": {
+  "chip": "ESP32-S3",
+  "columns": 2,
+  "dpi": 165,
+  "height": 320,
+  "inch": 3.5,
+  "keeps_pages": true,
+  "name": "Guition JC3248W535",
+  "rows": 2,
+  "strip": 4,
+  "touch": {
+   "every_ms": 20
+  },
+  "touch_chip": "AXS15231",
+  "width": 480
+ },
+ "jc4880p443": {
+  "chip": "ESP32-P4",
+  "columns": 3,
+  "dpi": 217,
+  "height": 480,
+  "inch": 4.3,
+  "keeps_pages": true,
+  "name": "Guition JC4880P443",
+  "rows": 3,
+  "strip": 2,
+  "touch": {
+   "every_ms": 20
+  },
+  "touch_chip": "GT911",
+  "width": 800
+ },
+ "jc8012p4a1": {
+  "chip": "ESP32-P4",
+  "columns": 5,
+  "dpi": 149,
+  "height": 800,
+  "inch": 10.1,
+  "keeps_pages": true,
+  "name": "Guition JC8012P4A1",
+  "rows": 5,
+  "strip": 2,
+  "touch": {
+   "every_ms": 20
+  },
+  "touch_chip": "GSL3670",
+  "width": 1280
+ },
+ "jc8012p4a1v2": {
+  "chip": "ESP32-P4",
+  "columns": 5,
+  "dpi": 149,
+  "height": 800,
+  "inch": 10.1,
+  "keeps_pages": true,
+  "name": "Guition JC8012P4A1 V2",
+  "rows": 5,
+  "strip": 2,
+  "touch": {
+   "every_ms": 20
+  },
+  "touch_chip": "GSL3680",
+  "width": 1280
+ },
+ "jc8012p4a1v3": {
+  "chip": "ESP32-P4",
+  "columns": 5,
+  "dpi": 149,
+  "height": 800,
+  "inch": 10.1,
+  "keeps_pages": true,
+  "name": "Guition JC8012P4A1 V3",
+  "rows": 5,
+  "strip": 2,
+  "touch": {
+   "every_ms": 20
+  },
+  "touch_chip": "GSL3680",
+  "width": 1280
+ },
+ "jc8048w550ci": {
+  "chip": "ESP32-S3",
+  "columns": 3,
+  "dpi": 187,
+  "height": 480,
+  "inch": 5.0,
+  "keeps_pages": true,
+  "name": "Guition JC8048W550C_I",
+  "rows": 3,
+  "strip": 8,
+  "touch": {
+   "every_ms": 20
+  },
+  "touch_chip": "GT911",
+  "width": 800
+ },
+ "reterminald1001": {
+  "chip": "ESP32-P4",
+  "columns": 5,
+  "dpi": 189,
+  "height": 800,
+  "inch": 8.0,
+  "keeps_pages": true,
+  "name": "reTerminal D1001",
+  "rows": 5,
+  "strip": 2,
+  "touch": {
+   "every_ms": 20
+  },
+  "touch_chip": "GSL3670",
+  "width": 1280
+ },
+ "sensecapd1": {
+  "chip": "ESP32-S3",
+  "columns": 2,
+  "dpi": 172,
+  "height": 480,
+  "inch": 4.0,
+  "keeps_pages": true,
+  "measured": "2027-01-02",
+  "name": "SenseCAP Indicator D1, D1S, D1L, D1Pro",
+  "off": {
+   "frames": 12,
+   "middle": 0.101,
+   "p95": 0.135,
+   "sum": -0.086
+  },
+  "prices": {
+   "counts": {
+    "events": 8.6148,
+    "layouts": 5.5409,
+    "marks": 45.1133,
+    "objects": 378.6376,
+    "styles": 6.88,
+    "texts": 204.9917
+   },
+   "flush": [
+    44.735857,
+    0.055208
+   ],
+   "frame": [
+    0.0,
+    0.0,
+    270.585,
+    10.212
+   ],
+   "kinds": {
+    "arc": [
+     239.095754,
+     0.018236,
+     0.451968,
+     0.418606
+    ],
+    "border": [
+     43.83403,
+     0.000485,
+     0.0,
+     0.015143
+    ],
+    "border_round": [
+     0.0,
+     0.003948,
+     15.581855,
+     0.022609
+    ],
+    "fill": [
+     25.489043,
+     0.005193,
+     0.062749,
+     0.0
+    ],
+    "fill_grad": [
+     243.391143,
+     0.014237,
+     0.847737,
+     0.026215
+    ],
+    "fill_mix": [
+     37.274458,
+     0.039237,
+     0.377336,
+     0.29505
+    ],
+    "fill_round": [
+     189.616092,
+     0.0,
+     0.381734,
+     0.042205
+    ],
+    "image": [
+     136.087891,
+     0.107511,
+     0.0,
+     0.0
+    ],
+    "image_mix": [
+     129.534255,
+     0.173194,
+     0.0,
+     0.0
+    ],
+    "image_turn": [
+     23.487519,
+     0.561086,
+     10.55578,
+     0.0
+    ],
+    "label": [
+     191.862072,
+     0.0,
+     35.395588,
+     0.0
+    ],
+    "layer": [
+     612.796971,
+     0.346546,
+     0.0,
+     0.0
+    ],
+    "line": [
+     0.0,
+     0.0,
+     8.523661,
+     0.0
+    ],
+    "other": [
+     37.274458,
+     0.039237,
+     0.377336,
+     0.29505
+    ],
+    "shadow": [
+     1000.743436,
+     0.044111,
+     0.0,
+     3.094251
+    ],
+    "triangle": [
+     37.274458,
+     0.039237,
+     0.377336,
+     0.29505
+    ],
+    "vector": [
+     37.274458,
+     0.039237,
+     0.377336,
+     0.29505
+    ]
+   },
+   "not_measured": [
+    "triangle",
+    "vector",
+    "other"
+   ],
+   "round": 12552.4
+  },
+  "rows": 3,
+  "speed": {
+   "chip": "esp32s3",
+   "divide": [
+    100000,
+    7198
+   ],
+   "esphome": "2026.11.1",
+   "flash_mapped": [
+    262144,
+    21050
+   ],
+   "flash_read": [
+    8192,
+    852
+   ],
+   "float": [
+    100000,
+    5826
+   ],
+   "idf": "v5.5.6",
+   "inside_copy": [
+    8192,
+    22
+   ],
+   "inside_far": [
+    4000,
+    79
+   ],
+   "inside_fill": [
+    8192,
+    11
+   ],
+   "inside_mix": [
+    8192,
+    428
+   ],
+   "inside_read": [
+    8192,
+    31
+   ],
+   "inside_to_psram": [
+    1048576,
+    33797
+   ],
+   "lvgl": "9.6.0",
+   "mhz": 240,
+   "psram_copy": [
+    1048576,
+    52504
+   ],
+   "psram_far": [
+    4000,
+    378
+   ],
+   "psram_fill": [
+    1048576,
+    33708
+   ],
+   "psram_mhz": 80,
+   "psram_mix": [
+    262144,
+    23206
+   ],
+   "psram_read": [
+    1048576,
+    19475
+   ],
+   "psram_to_inside": [
+    1048576,
+    19297
+   ],
+   "revision": 2,
+   "whole": [
+    100000,
+    1735
+   ]
+  },
+  "strip": 8,
+  "touch": {
+   "every_ms": 20
+  },
+  "touch_chip": "FT6336U",
+  "width": 480
+ },
+ "sunton8048s070": {
+  "chip": "ESP32-S3",
+  "columns": 4,
+  "dpi": 133,
+  "height": 480,
+  "inch": 7.0,
+  "keeps_pages": true,
+  "name": "Sunton ESP32-8048S070",
+  "rows": 4,
+  "strip": 8,
+  "touch": {
+   "every_ms": 20
+  },
+  "touch_chip": "GT911",
+  "width": 800
+ },
+ "tab5": {
+  "chip": "ESP32-P4",
+  "columns": 3,
+  "dpi": 294,
+  "height": 720,
+  "inch": 5.0,
+  "keeps_pages": true,
+  "name": "M5Stack Tab5",
+  "rows": 3,
+  "strip": 2,
+  "touch": {
+   "every_ms": 100
+  },
+  "touch_chip": "ST7121/ST7123/GT911",
+  "width": 1280
+ },
+ "waveshare101": {
+  "chip": "ESP32-P4",
+  "columns": 5,
+  "dpi": 149,
+  "height": 800,
+  "inch": 10.1,
+  "keeps_pages": true,
+  "name": "Waveshare ESP32-P4-WIFI6-Touch-LCD-10.1",
+  "rows": 5,
+  "strip": 2,
+  "touch": {
+   "every_ms": 20
+  },
+  "touch_chip": "GT911",
+  "width": 1280
+ },
+ "waveshare101v3": {
+  "chip": "ESP32-P4",
+  "columns": 5,
+  "dpi": 149,
+  "height": 800,
+  "inch": 10.1,
+  "keeps_pages": true,
+  "name": "Waveshare ESP32-P4-WIFI6-Touch-LCD-10.1 V3",
+  "rows": 5,
+  "strip": 2,
+  "touch": {
+   "every_ms": 20
+  },
+  "touch_chip": "GT911",
+  "width": 1280
+ },
+ "waveshare35": {
+  "chip": "ESP32-S3",
+  "columns": 2,
+  "dpi": 165,
+  "height": 320,
+  "inch": 3.5,
+  "keeps_pages": true,
+  "name": "Waveshare ESP32-S3-Touch-LCD-3.5",
+  "rows": 2,
+  "strip": 8,
+  "touch": {
+   "every_ms": 20
+  },
+  "touch_chip": "FT63X6",
+  "width": 480
+ },
+ "waveshare43": {
+  "chip": "ESP32-S3",
+  "columns": 3,
+  "dpi": 217,
+  "height": 480,
+  "inch": 4.3,
+  "keeps_pages": true,
+  "name": "Waveshare ESP32-S3-Touch-LCD-4.3",
+  "rows": 3,
+  "strip": 8,
+  "touch": {
+   "every_ms": 20
+  },
+  "touch_chip": "GT911",
+  "width": 800
+ },
+ "waveshare43c": {
+  "chip": "ESP32-S3",
+  "columns": 3,
+  "dpi": 217,
+  "height": 480,
+  "inch": 4.3,
+  "keeps_pages": true,
+  "name": "Waveshare ESP32-S3-Touch-LCD-4.3C",
+  "rows": 3,
+  "strip": 8,
+  "touch": {
+   "every_ms": 20
+  },
+  "touch_chip": "GT911",
+  "width": 800
+ },
+ "waveshare4b": {
+  "chip": "ESP32-S3",
+  "columns": 2,
+  "dpi": 170,
+  "height": 480,
+  "inch": 4.0,
+  "keeps_pages": true,
+  "name": "Waveshare ESP32-S3-Touch-LCD-4B",
+  "rows": 3,
+  "strip": 4,
+  "touch": {
+   "every_ms": 20
+  },
+  "touch_chip": "GT911",
+  "width": 480
+ },
+ "waveshare4v4": {
+  "chip": "ESP32-S3",
+  "columns": 2,
+  "dpi": 170,
+  "height": 480,
+  "inch": 4.0,
+  "keeps_pages": true,
+  "name": "Waveshare ESP32-S3-Touch-LCD-4 V4.0",
+  "rows": 3,
+  "strip": 4,
+  "touch": {
+   "every_ms": 20
+  },
+  "touch_chip": "GT911",
+  "width": 480
+ },
+ "waveshare5": {
+  "chip": "ESP32-S3",
+  "columns": 3,
+  "dpi": 187,
+  "height": 480,
+  "inch": 5.0,
+  "keeps_pages": true,
+  "name": "Waveshare ESP32-S3-Touch-LCD-5",
+  "rows": 3,
+  "strip": 8,
+  "touch": {
+   "every_ms": 20
+  },
+  "touch_chip": "GT911",
+  "width": 800
+ },
+ "waveshare7": {
+  "chip": "ESP32-S3",
+  "columns": 4,
+  "dpi": 133,
+  "height": 480,
+  "inch": 7.0,
+  "keeps_pages": true,
+  "name": "Waveshare ESP32-S3-Touch-LCD-7",
+  "rows": 4,
+  "strip": 8,
+  "touch": {
+   "every_ms": 20
+  },
+  "touch_chip": "GT911",
+  "width": 800
+ },
+ "waveshare7b": {
+  "chip": "ESP32-S3",
+  "columns": 4,
+  "dpi": 170,
+  "height": 600,
+  "inch": 7.0,
+  "keeps_pages": true,
+  "name": "Waveshare ESP32-S3-Touch-LCD-7B",
+  "rows": 4,
+  "strip": 4,
+  "touch": {
+   "every_ms": 20
+  },
+  "touch_chip": "GT911",
+  "width": 1024
+ },
+ "wavesharep4": {
+  "chip": "ESP32-P4",
+  "columns": 2,
+  "dpi": 255,
+  "height": 720,
+  "inch": 4.0,
+  "keeps_pages": true,
+  "name": "Waveshare ESP32-P4-86-Panel-ETH-2RO",
+  "rows": 3,
+  "strip": 2,
+  "touch": {
+   "every_ms": 20
+  },
+  "touch_chip": "GT911",
+  "width": 720
+ },
+ "wavesharep443": {
+  "chip": "ESP32-P4",
+  "columns": 3,
+  "dpi": 217,
+  "height": 480,
+  "inch": 4.3,
+  "keeps_pages": true,
+  "name": "Waveshare ESP32-P4-WIFI6-Touch-LCD-4.3",
+  "rows": 3,
+  "strip": 2,
+  "touch": {
+   "every_ms": 20
+  },
+  "touch_chip": "GT911",
+  "width": 800
+ },
+ "wavesharep47": {
+  "chip": "ESP32-P4",
+  "columns": 4,
+  "dpi": 210,
+  "height": 720,
+  "inch": 7.0,
+  "keeps_pages": true,
+  "name": "Waveshare ESP32-P4-WIFI6-Touch-LCD-7",
+  "rows": 4,
+  "strip": 2,
+  "touch": {
+   "every_ms": 20
+  },
+  "touch_chip": "GT911",
+  "width": 1280
+ },
+ "wavesharep47b": {
+  "chip": "ESP32-P4",
+  "columns": 4,
+  "dpi": 170,
+  "height": 600,
+  "inch": 7.0,
+  "keeps_pages": true,
+  "name": "Waveshare ESP32-P4-WIFI6-Touch-LCD-7B",
+  "rows": 4,
+  "strip": 2,
+  "touch": {
+   "every_ms": 20
+  },
+  "touch_chip": "GT911",
+  "width": 1024
+ },
+ "wt32sc01": {
+  "chip": "ESP32",
+  "columns": 2,
+  "dpi": 165,
+  "height": 320,
+  "inch": 3.5,
+  "keeps_pages": true,
+  "name": "WT32-SC01",
+  "rows": 2,
+  "strip": 8,
+  "touch": {
+   "every_ms": 20
+  },
+  "touch_chip": "FT63X6",
+  "width": 480
+ },
+ "wt32sc01plus": {
+  "chip": "ESP32-S3",
+  "columns": 2,
+  "dpi": 165,
+  "height": 320,
+  "inch": 3.5,
+  "keeps_pages": true,
+  "name": "WT32-SC01 Plus",
+  "rows": 2,
+  "strip": 4,
+  "touch": {
+   "every_ms": 20
+  },
+  "touch_chip": "FT63X6",
+  "width": 480
+ }
+}

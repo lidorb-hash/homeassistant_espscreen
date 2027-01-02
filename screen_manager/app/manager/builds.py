@@ -5,12 +5,13 @@ import build_files
 import build_logs
 import build_memory
 import build_server
+import board_numbers
 import community_boards
 import own_boards
 import plugins
-import update_notice
-from build_queue import BuildQueue
+from build_queue import FOR_NO_SCREEN, BuildQueue
 from firmware import Firmware
+from home_assistant.neighbours import neighbours
 from updates import Updater
 
 
@@ -21,8 +22,10 @@ class Builds:
         self.build_queue = self.firmware.builds = BuildQueue(self)
         # Every build's log kept on disk, also past a restart of the app (build_logs.py, docs/BUILDS.md "Kept logs").
         self.build_logs = build_logs.BuildLogs(self.path.parent)
-        # The build server builds go to first when it is on (build_server/, docs/BUILDS.md "On a build server").
-        self.build_server = self.firmware.server = build_server.BuildServer(self.path.parent, self.notify)
+        # The build servers builds go to first when they are on (build_server/, docs/BUILDS.md "On a build server"). A change
+        # of one (it is there again, its work ended) may be what a build in the line waits for.
+        self.build_servers = build_server.BuildServers(self.path.parent, self.build_queue.wake)
+        self.build_servers.neighbours = lambda: neighbours(self.ha)
         # What the builds leave in /data, and the clean-up the owner starts or turns on (build_files.py, docs/BUILDS.md).
         self.build_files = build_files.BuildFiles(self.build_queue, self.path.parent, self.notify,
                                                   self.firmware.unfetched_folders)
@@ -32,18 +35,19 @@ class Builds:
         self.own_boards = own_boards.OwnBoards(
             self.path.parent, self.firmware.root, self.firmware, self.plugins._github,
             community_boards.CommunityBoards(self.path.parent, self.plugins._read_repository_file, self.plugins.read_bytes))
-        # Updates said in Home Assistant: the firmware's and the plugins' (update_notice.py).
-        self.update_notice = update_notice.UpdateNotice(self)
+        # The likes, stars and homes of those boards (board_numbers.py).
+        self.board_numbers = board_numbers.BoardNumbers(self.path.parent, self.own_boards, self.plugins._read_repository_file)
         self.updates = Updater(self, self.path.parent / 'updates.json')
         # The chip revision a build of a profile is made for, when no cable says it (docs/CHIP_REVISIONS.md).
         self.firmware.chip_of = self.chip_of_profile
+        self.firmware.address_of = self.address_of_profile
 
     def build_room(self):
         """The memory a build here would have against what its heaviest file needs (build_memory.py), and whether the
-        build server takes the builds: `tight` when a build here may fail or slow Home Assistant down."""
+        build servers take the builds: `tight` when a build here may fail or slow Home Assistant down."""
         free = build_memory.available_mb(getattr(self.firmware, 'MEMINFO', '/proc/meminfo'),
                                          getattr(self.firmware, 'CGROUP', '/sys/fs/cgroup'))
-        server = bool(getattr(self, 'build_server', None) and self.build_server.wanted())
+        server = bool(getattr(self, 'build_servers', None) and self.build_servers.wanted())
         return {'free_mb': free, 'need_mb': build_memory.HEAVY_MB, 'server': server,
                 'tight': bool(free is not None and free < build_memory.HEAVY_MB and not server)}
 
@@ -54,7 +58,7 @@ class Builds:
         `plugins` names what it adds; an update brings them too when the two were asked together) or `install` (New screen,
         Firmware & USB). `state` is `queued` (with its turn, `place`) or `running`; `stage` is ESPHome's step of the build
         that runs now, the same the update's progress reads. `id` is the build's own, which the firmware answer
-        (api/firmware `builds`) names with its outcome once it ended. A YAML check builds nothing and has no record; a
+        (api/firmware `builds`) names with its outcome once it ended. A YAML check and a drawing put nothing on a screen and have no record; a
         screen with nothing on the way has none either."""
         if profiles is None:
             profiles = self.firmware.profile_names()
@@ -63,7 +67,7 @@ class Builds:
         for screen in screens:
             inbox = screen['id']
             profile, _ = self.updates.resolve(screen, profiles)
-            build = next((b for b in line.on_the_way() if b.by != 'check' and (b.screen == inbox or (profile and b.file == profile))), None)
+            build = next((b for b in line.on_the_way() if b.by not in FOR_NO_SCREEN and (b.screen == inbox or (profile and b.file == profile))), None)
             if build is None:
                 continue
             view = line.view(build)
@@ -78,8 +82,8 @@ class Builds:
                 record['plugins'] = list(build.plugins['add'])
             if view['state'] == 'queued':
                 record['place'] = view['place']
-            # On the build server (build_server/): its name and step, or why it builds here after all.
-            record.update({key: view[key] for key in ('where', 'server', 'remote', 'fallback') if view.get(key)})
+            # On a build server (build_server/): its name and step, or why it builds here after all, or which one it waits for.
+            record.update({key: view[key] for key in ('where', 'server', 'remote', 'fallback', 'waits') if view.get(key)})
             out[inbox] = record
         return out
 

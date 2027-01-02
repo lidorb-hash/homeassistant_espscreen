@@ -30,7 +30,7 @@ changes them with the entity's own action, and leaves them out of the layout mes
 | Swipe between pages | `switch.<screen>_swipe_between_pages` | `swipe_pages` |
 | Page buttons (0.2.69+) | `switch.<screen>_page_buttons` | `page_buttons` |
 | Loop pages | `switch.<screen>_loop_pages` | `loop_pages` (on by default: past the last page comes the first, by swipe and by the bar) |
-| Dock always visible (0.87.0+) | `switch.<screen>_dock_always_visible` | `dock_standing` (off by default: a swipe up brings the Dock; on: it always stands at the bottom in place of the page buttons. Only on a lit screen larger than 4 inches with the Dock, [MODULES.md](MODULES.md)) |
+| Dock always visible (0.87.0+) | `switch.<screen>_dock_always_visible` | `dock_standing` (off by default, and turned on once for a new screen of 7 inches or more, `screen_starts.py`: off, a swipe up brings the Dock; on: it always stands at the bottom in place of the page buttons. Only on a lit screen larger than 4 inches with the Dock, [MODULES.md](MODULES.md)) |
 | Show home button (0.2.100+) | `switch.<screen>_show_home_button` | `home_button` |
 | Rotation | `select.<screen>_rotation` | `rotation` (0.2.80+ on every board: a half turn on any glass, the quarter turns as well on a square one; standing up or lying down on other glass is the editor's Grid button, firmware 0.53.0+, because it changes the grid) |
 | Debug mode (This screen) | `switch.<screen>_debug_mode`, a diagnostic entity | none: the screen and Home Assistant only, and the troubleshooting report, which turns it on for its own read of the log |
@@ -162,6 +162,22 @@ unknown and takes no changes until it is back.
 - **Only settings that belong to this piece of glass.** Tiles, the top bar and pages belong to the editor,
   which has a mouse and a keyboard; the screen gets what you want to change while standing in front of it.
 
+## Where a setting is seen
+
+Most settings are in all three places. A few are not, and `SETTING_PLACES` in `screen_manager/app/core/settings.py` is the
+one place that says so, for every setting:
+
+| Place | Seen |
+|---|---|
+| `both` | on the screen and in Tessera. Every setting that is not named otherwise |
+| `screen` | on the screen only |
+| `home` | in Tessera only, such as the lock ([LOCK.md](LOCK.md)) and how the clock is written |
+| `home_with_code` | on both, until the screen has a code: then in Tessera only. Auto standby and its time are this, because they decide when the screen locks |
+
+`tools/setting_places.py` writes it to `components/smart_display/setting_places.h`, where the settings page reads it
+(`placed()` around a row, `visible_row`), and `tests/test_setting_places.py` holds the two together. A place is about
+what is offered, not about who may write: an entity in Home Assistant stays what it is.
+
 ## Adding a setting
 
 The example below adds "Beep on touch" (`beep`), a switch. Every firmware that has it also owns its
@@ -290,6 +306,8 @@ key crawled. `web/wasm/test_settings_redraw.mjs` holds it, for the cards on the 
   `screen.settings.<key>` for the row on the screen and `editor.screen_settings.rows.<key>` for the editor.
   `tools/i18n.py check` fails on a missing key, and `tools/i18n.py header` writes
   `components/smart_display/screen_text_keys.h` and `tests/screen_text_en.h` from them (both generated).
+
+- `SETTING_PLACES` beside them, when the setting is not for both the screen and Tessera; then `tools/setting_places.py`.
 
 ### 5. Tests and proof
 

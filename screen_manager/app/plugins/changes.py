@@ -121,6 +121,7 @@ class Changes:
                             for record in records if record['id'] == plugin):
             self.secrets.drop_plugin(plugin, None if origin == 'folder' else origin)
         self.secrets.drop_scope(plugin, inbox)
+        self.tidy_drawn()
 
     def _queue(self, inbox, profile, host, add, remove=(), fresh=False):
         """A plugin build of a screen in the build line, settled by `_built` once it ends (the one way every plugin build is
@@ -133,18 +134,6 @@ class Changes:
         if notify:
             notify()
         return build
-
-    def updates_on(self, inbox):
-        """The plugins of a screen with a newer release in the index than it runs, from the same origin:
-        [(plugin, version, name)] (update_notice.py; the editor works it out the same way, plugins.hasUpdate)."""
-        out = []
-        for record in self.store.of(inbox):
-            if record.get('state', 'active') != 'active' or record.get('source', 'index') != 'index':
-                continue
-            offer = self.index.get(record['id'])
-            if offer and offer.version != record.get('version') and offer.origin == record_origin(record):
-                out.append((record['id'], offer.version, offer.text('name')))
-        return out
 
     # ---- Back to the version before (one tap in the editor) ----
     def go_back(self, inbox, plugin):

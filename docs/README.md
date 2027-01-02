@@ -20,6 +20,8 @@
   keyboard on the larger boards and shown only on the 4 MB ones.
 - [ALARM_PANEL.md](ALARM_PANEL.md): the alarm panel's card and keypad, what the screens do when the alarm goes off,
   and the Alarm tab of Events: which screens open the keypad and a code that sends itself after its last digit.
+- [LOCK.md](LOCK.md): the screen's own code of four digits, for the whole screen after standby or for single pages, and
+  how it is built.
 - [COVERS.md](COVERS.md): how a curtain, a blind, a shutter or a gate is drawn, which side it closes from, how it moves, and how to add a kind.
 - [SCENES.md](SCENES.md): a light as its glow and the weather as its sky: what is drawn, how a finger dims, and when it rests.
 - [CLOCK_FACES.md](CLOCK_FACES.md): the library of clock faces the clock tile and the screensaver share, and how to add a face.
@@ -51,6 +53,7 @@
 - [JC3248W535.md](JC3248W535.md): the Guition JC3248W535, 3.5 inch.
 - [JC4880P443.md](JC4880P443.md): the Guition JC4880P443, 4.3 inch, ESP32-P4.
 - [JC8048W550.md](JC8048W550.md): the Guition JC8048W550C_I, 5 inch.
+- [ETHERNET.md](ETHERNET.md): the network port of a board that has one, and how it goes over to Wi-Fi and back.
 - [JC1060P470.md](JC1060P470.md): the Guition JC1060P470 and its V2, 7 inch, ESP32-P4.
 - [JC8012P4A1.md](JC8012P4A1.md): the Guition JC8012P4A1, 10.1 inch, ESP32-P4, with its V2 and V3.
 - [TAB5.md](TAB5.md): the M5Stack Tab5, 5 inch, ESP32-P4, and which of its three display controllers yours has.
@@ -69,6 +72,7 @@
   silicon.
 - [WAVESHARE7.md](WAVESHARE7.md): the Waveshare ESP32-S3-Touch-LCD-7, and the backlight mod that makes it dim.
 - [WAVESHARE7B.md](WAVESHARE7B.md): the Waveshare ESP32-S3-Touch-LCD-7B.
+- [CYD32.md](CYD32.md): the 3.2-inch CYD, ESP32-2432S032C, with capacitive touch.
 - [HOSYOND40.md](HOSYOND40.md): the Hosyond 4-inch ESP32-32E.
 - [FREENOVEFNK0104S.md](FREENOVEFNK0104S.md): the Freenove FNK0104S, 4 inch.
 - [SENSECAP_INDICATOR.md](SENSECAP_INDICATOR.md): the Seeed SenseCAP Indicator D1 series with the GX panel, 4 inch.
@@ -149,6 +153,8 @@
 - [MAP.md](MAP.md): the map card, drawn by the add-on and sent as a picture.
 - [ENERGY.md](ENERGY.md): the energy card, from Home Assistant's Energy settings to the diagram on the glass.
 - [ENERGY_HISTORY.md](ENERGY_HISTORY.md): the energy history, a day, a week, a month or a year of the house's use, its solar and its devices.
+- [SIMULATOR.md](SIMULATOR.md): the firmware on a computer at the speed of a real screen, with slow connections and
+  late answers, and how a board is measured for it.
 - [EMULATOR_ARCHITECTURE.md](EMULATOR_ARCHITECTURE.md): the editor's firmware preview, the firmware built to
   WebAssembly.
 - [TRANSLATING.md](TRANSLATING.md): the languages, and adding one.

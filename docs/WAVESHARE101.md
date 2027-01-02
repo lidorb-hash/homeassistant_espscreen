@@ -35,8 +35,14 @@ chip on the cable.
 
 **Seen on glass, rev3:** one unit with chip revision v3.2 (a board sold as SKU 33672) starts with the V3 board file,
 joins Wi-Fi, shows its pages lying down and the right way up, and takes touches where the finger is. Sections, Dark
-mode and page changes were looked at on it. Not yet tried on it: the speaker and microphones, a camera on the MIPI-CSI
-port, standby and night mode over a day, an update over the air.
+mode and page changes were looked at on it. Its camera was tried on 2027-01-02, lying down: the picture is upright and
+not mirrored, with the right colours, also with Camera upside down on, a still takes half a second, the light level
+measures, and the panel missed no frame meanwhile. The video too: H.264 at 720 x 960, 10 to 12 pictures a second,
+upright with the Rotation setting at 0 and at 180 degrees; eight viewings, one after the other, left 161 KB of
+internal RAM free, the same after the last three, and never less than 142 KB. The voice assistant said a sentence and Home Assistant heard sound from the microphones, with
+nobody there to speak or to listen. Updates over the air work, the full edition's firmware (5.8 MB) as well. Not yet
+tried on it: the camera with the screen standing up, the speaker and microphones by ear (how it sounds, the wake word
+across the room, the tap sound), the sound in the video, standby and night mode over a day.
 
 ## Install
 
@@ -57,7 +63,11 @@ board file.
   and standby, night mode, Sleep, Wake and the alert's flashes are enabled.
 - The touch panel reports pixels, with no calibration. Its interrupt and reset are not wired to the P4, so it is polled.
 - Camera tiles, full-screen snapshots and the live camera of the P4 boards, camera alerts and media artwork use the
-  shared PSRAM implementation. The board's own camera connector is not configured.
+  shared PSRAM implementation.
+- The camera above the glass, an OmniVision OV5647 on the chip's MIPI-CSI port, is the plugin
+  [Screen camera](CAMERA.md)'s: a new screen starts with it, and the ready-made firmware has it. It shares the touch
+  panel's I2C bus (address 0x36) and has a clock of its own. The sensor sits for the panel standing up, so lying down
+  its picture is turned a quarter (`CAMERA_ORIENTATION: "270"`) and is taller than wide: 960 x 1280, all the sensor sees.
 - The speaker and the two microphones are the screen's audio, experimental: a media player in Home Assistant for
   announcements and music, Volume, Microphone, Microphone gain, Automatic gain and Echo cancellation under Screen
   settings, and what audio plugins (a voice assistant) need. See "Speaker and microphones" below.

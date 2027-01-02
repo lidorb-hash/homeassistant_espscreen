@@ -29,6 +29,7 @@ on those, and say how it goes.
 | Waveshare, 4.3 inch (proven) | ESP32-S3-Touch-LCD-4.3, 800×480, ST7262 and GT911, 16 MB or 8 MB flash (New screen asks which) |
 | Waveshare P4, 10.1 inch V3 (proven) | ESP32-P4-WIFI6-Touch-LCD-10.1 with rev3 ESP32-P4 silicon ("chip revision: v3" in the USB log), 1280×800, JD9365 MIPI-DSI and GT911 ([details](WAVESHARE101.md)) |
 | CYD, 2.8 inch ILI9342 (experimental) | ESP32-2432S028 with an ILI9342 display controller, 320×240, XPT2046 |
+| CYD, 3.2 inch (new) | ESP32-2432S032C (the capacitive one; the back says ESP32-2432S032), 320×240, ST7789V and GT911 ([details](CYD32.md)) |
 | Waveshare, 4.3 inch 4.3C (experimental) | ESP32-S3-Touch-LCD-4.3C (not the 4.3), 800×480, ST7262 and GT911, CH32V003 expander ([details](WAVESHARE43C.md)) |
 | Waveshare, 5 inch (new) | ESP32-S3-Touch-LCD-5 (not the 5B), 800×480, RGB and GT911 ([details](WAVESHARE5.md)) |
 | Guition, 5 inch (experimental) | JC8048W550C_I (the capacitive variant only), 800×480, ST7262 RGB and GT911 ([details](JC8048W550.md)) |
@@ -90,8 +91,8 @@ Use the GitHub version for updates; a local test add-on is a separate app.
    **Continue** at the bottom and **Back** at the top; the dots at the top show how far you are. It only asks what
    your screen needs:
    - **Which screen do you have?** The recommended boards come first, drawn large. **I have another screen** opens
-     every board in one list: type its brand, size or what is printed on it, or narrow the list by size. A board
-     that is new or not tested yet on its hardware says so in the list. Under them, **Buy a recommended screen?**
+     every board in one list, the best tried first (recommended, stable, new, experimental): type its brand, size or
+     what is printed on it, or narrow the list by size. A board that is new or not tested yet on its hardware says so in the list. Under them, **Buy a recommended screen?**
      lists the recommended screens the Tessera website has a shop link for, with a photo and any discount. These are
      affiliate links: a small part of a sale goes to Tessera's development. The app asks the website for the list
      (`screen_manager/app/shops.py`) and passes the photos on itself; without the website the panel stays away.
@@ -248,6 +249,10 @@ It also stands in the room you chose in **New screen**: Tessera remembers it unt
 the area when it is a new one, and sets it once (`screen_rooms.py`). After that the area is Home Assistant's: change it
 on the device's page there and Tessera leaves it. A screen that went without a room gets one there too.
 
+On a glass of 7 inches or more a new screen starts with the Dock always under its tiles. Tessera turns that setting on
+once, when the screen is there (`screen_starts.py`, where `START` says which glass starts with what), and it is yours from
+then on. A screen you already have keeps what it has, also after an update.
+
 Tessera keeps at it until that holds. It answers Home Assistant's discovery of the screen, finds the screen by its name
 on the network when Home Assistant didn't discover it (or the discovery was dismissed or ignored), gives Home Assistant
 the new key when **New screen** made new ones for a screen it already had, and turns the actions back on when Home
@@ -400,7 +405,7 @@ count, and a tile that no longer fits can't be added ([TILE_MEMORY.md](TILE_MEMO
 0.2.61 keeps the limit of twenty (four pages) and older firmware ten, until you
 update. In the **Screen settings** tab, **Swipe between pages** turns swiping on or off. A screen set up with New screen
 has it on from the start; one set up before keeps it off until you turn it on.
-On a board with capacitive touch (every board but the CYD and the Hosyond, firmware 0.2.24+), you then swipe inward from the left or right
+On a board with capacitive touch (every board but the 2.8-inch CYD and the Hosyond, firmware 0.2.24+), you then swipe inward from the left or right
 edge, like the back-swipe gesture on a phone; slow or fast, and a swipe starting in the
 middle of the screen does nothing, so tapping and dragging tiles never
 accidentally changes pages. On the CYD and the Hosyond, it stays a quick swipe across the screen. Sliders
@@ -439,9 +444,8 @@ user button, the power key of the Waveshare 3.5-inch and the Waveshare 4-inch re
 BOOT key (on the back or the edge of the board). The Guition 4848S040, the Waveshare 4.3-inch, 4.3C, 5-inch, 7-inch and
 7B and the WT32-SC01 Plus have their BOOT key on a pin the display uses, the Waveshare 86 panel hangs in the wall with
 its BOOT key on the Ethernet line, and the M5Stack Tab5's key belongs to its power chip, so these have none. The key
-is also the **Button** entity in Home Assistant. On an ESP32-P4 board the BOOT key is GPIO35, which Ethernet takes as
-well: a screen that adds an `ethernet:` block in its own YAML removes the key in the same place
-(`binary_sensor: - id: !remove board_button`), as [JC1060P470.md](JC1060P470.md), "Ethernet", shows.
+is also the **Button** entity in Home Assistant. On the 7-inch Guition JC1060P470 the key shares its pin with the network
+port, so it does nothing while a cable is in ([ETHERNET.md](ETHERNET.md)).
 The default standby time is ten minutes. For offline devices, the screen blocks
 actions. If the connection to Home Assistant drops, the screen immediately shows
 "HA not connected"; if the app sends nothing for two rounds (about five minutes),
@@ -594,7 +598,7 @@ Assistant ignores says "No response" after ten seconds and, the first time, show
   one compiler at a time, from where it stopped; the installer shows a card that says so (app 0.4.65). That is slower,
   but it finishes. When even one compiler is more than the machine has, the card says how much is free and how much
   is needed: stop a few add-ons for a while or give the machine more memory, then try again. Or let a faster computer
-  build: pair a build server under **Settings → Build server** (docs/BUILDS.md, "On a build server").
+  build: pair one or more build servers under **Settings → Build server** (docs/BUILDS.md, "On a build server").
 - **Migrating an existing manual screen:** keep the old YAML and carry over the
   existing device name, API key, and OTA password into the new installation profile.
   Then choose the tiles in the app. The old fixed tile substitutions aren't

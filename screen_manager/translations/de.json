@@ -215,7 +215,15 @@
       "call_voice_switching": "Sprachumschaltung",
       "echo_cancellation": "Echounterdrückung",
       "loop_pages": "Seiten im Kreis",
-      "dock_standing": "Dock immer sichtbar"
+      "dock_standing": "Dock immer sichtbar",
+      "connection": "Verbindung",
+      "speed": "Geschwindigkeit",
+      "connected_for": "Verbunden seit",
+      "cable": "Netzwerkkabel",
+      "cable_out": "Nicht angeschlossen",
+      "cable_silent": "Router antwortet nicht",
+      "cable_stranger": "Home Assistant nicht erreichbar",
+      "wifi_ready": "Bereit zu übernehmen"
     },
     "doorbell": {
       "sound_on": "Ton an",
@@ -1143,7 +1151,24 @@
         "rate_failed": "Die Sterne wurden nicht gesendet. Versuch es gleich noch einmal.",
         "count_failed": "Das Mitzählen ließ sich nicht ausschalten: Tessera war nicht erreichbar. Versuch es gleich noch einmal.",
         "forget_running": "Ein Bildschirm nutzt dieses Plugin noch. Nimm es zuerst vom Bildschirm.",
-        "no_before": "Es gibt keine frühere Version dieses Plugins, zu der es zurück kann."
+        "no_before": "Es gibt keine frühere Version dieses Plugins, zu der es zurück kann.",
+        "draw": {
+          "gone": "Dieses Plugin ist nicht mehr da.",
+          "other_editor": "Die App wurde aktualisiert, seit diese Seite geöffnet wurde. Lade die Seite neu und versuche es noch einmal.",
+          "hardware": "Dieses Plugin braucht die Hardware eines Bildschirms und ist deshalb nur dort zu sehen.",
+          "machine": "Auf dieser Art von Gerät lassen sich keine Plugins zeichnen. Auf dem Bildschirm funktioniert die Kachel.",
+          "memory": "Zum Zeichnen ist gerade zu wenig Speicher frei: {free} MB, nötig sind {need} MB. Versuche es später noch einmal.",
+          "memory_out": "Beim Zeichnen ging der Speicher aus. Versuche es noch einmal, wenn weniger läuft.",
+          "disk": "Der Datenträger ist zu voll zum Zeichnen. In den Einstellungen kannst du Build-Dateien aufräumen.",
+          "tools": "Die Zeichenwerkzeuge konnten nicht geladen werden. Prüfe die Internetverbindung und versuche es noch einmal.",
+          "internet": "GitHub hat nicht geantwortet. Prüfe die Internetverbindung und versuche es noch einmal.",
+          "no_code": "Der Code des Plugins wurde an seinem Ursprungsort nicht gefunden.",
+          "too_large": "Dieses Plugin ist zu groß, um es hier zu zeichnen.",
+          "code": "Der Code des Plugins ließ sich nicht für den Editor bauen. Im Protokoll steht, wo es anhielt; das hilft dem Autor.",
+          "unfit": "Dieses Plugin nutzt etwas, das der Editor nicht zeigen kann. Auf dem Bildschirm funktioniert die Kachel.",
+          "refused": "Die Zeichnung hat die Prüfung von Tessera nicht bestanden und wird nicht gezeigt.",
+          "slow": "Das Zeichnen dauerte zu lange und wurde beendet. Versuche es noch einmal, wenn weniger läuft."
+        }
       },
       "extras": {
         "request": "Diese Änderung eines Extras ist auf diesem Bildschirm nicht möglich."
@@ -1161,7 +1186,9 @@
         "mismatch": "Dieser Build-Server hat mit einem anderen Fingerabdruck geantwortet als dem, den du geprüft hast. Suche ihn erneut.",
         "not_paired": "Kopple zuerst einen Build-Server.",
         "unknown": "Der Build-Server kennt Tessera nicht mehr. Kopple ihn erneut.",
-        "pending": "Der Build-Server hat Tessera noch nicht angenommen."
+        "pending": "Der Build-Server hat Tessera noch nicht angenommen.",
+        "gone": "Dieser Build-Server steht nicht mehr in der Liste.",
+        "last_on": "Mindestens einer muss eingeschaltet bleiben, sonst kann nichts gebaut werden."
       },
       "build_files": {
         "automatic": "Das automatische Aufräumen kann nur an oder aus sein.",
@@ -1244,10 +1271,16 @@
         "slow": "Das Lesen des Boards hat zu lange gedauert. Versuche es erneut.",
         "in_use": "Diese Bildschirme verwenden dieses Board noch: {screens}.",
         "unknown": "Tessera hat dieses Board nicht (mehr).",
+        "rate_not_here": "Sterne vergibt, wer einen Bildschirm mit diesem Board hat.",
         "not_listed": "Dieses Board steht nicht mehr in der Liste der Community-Boards.",
         "blocked": "Dieses Board wurde gestoppt: {why}",
         "waits": "Das neue Tessera lässt sich für dieses Board noch nicht bauen. {maker} kümmert sich darum und weiß Bescheid. Dein Bildschirm funktioniert weiter, und das Update erscheint hier, sobald das Board so weit ist.",
         "together": "Dieses Tessera gehört zu Version {version} deines Boards. Aktualisiere das Board, dann kommt beides zusammen."
+      },
+      "lock": {
+        "digits": "Der Code hat vier Ziffern.",
+        "no_code": "Lege zuerst einen Code für diesen Bildschirm fest.",
+        "unreachable": "Der Bildschirm war nicht erreichbar, der Code ist unverändert. Versuche es erneut, wenn er online ist."
       }
     },
     "status": {
@@ -1286,8 +1319,6 @@
     "notify": {
       "update_stopped": "Automatisches Update bei {name} gestoppt: {reason} Die übrigen Bildschirme blieben unverändert.",
       "plugin_failed": "{names} ließ sich auf {screen} nicht erstellen: {reason} Der Bildschirm läuft weiter mit dem Bisherigen. Öffne Tessera und dann den Plugins-Tab des Bildschirms für den Grund und das Protokoll.",
-      "updates": "Für deine Bildschirme stehen Updates bereit. Öffne Tessera, um sie zu installieren.",
-      "updates_firmware": "Firmware {version}",
       "plugin_waits": "{names} ist für {screen} erstellt, aber {screen} war nicht erreichbar. Es wird von selbst installiert, sobald der Bildschirm zurück ist."
     },
     "labels": {
@@ -2449,7 +2480,7 @@
       "intro": "Extras für deine Bildschirme: Kacheln für eine Seite, etwas, das der ganze Bildschirm zusätzlich kann, oder Hardware auf der Platine. Ein Plugin wird in die Firmware eines Bildschirms gebaut, also wählst du pro Bildschirm, welche er bekommt.",
       "risk": {
         "title": "Plugins auf eigenes Risiko",
-        "text": "Jedes Plugin braucht einen Teil des Speichers und der Rechenzeit eines Bildschirms. Ein paar vertragen sich gut, aber viele auf einmal (etwa ein Sprachassistent, ein Bluetooth-Proxy und eine Kamera) können den Speicher füllen und einen Bildschirm langsam machen, einfrieren oder neu starten lassen. Du kannst es versuchen, aber füge eins oder zwei auf einmal hinzu und prüfe, ob der Bildschirm stabil bleibt. Wenn er Probleme macht, entferne zuerst die neuesten.",
+        "text": "Jedes Plugin braucht einen Teil des Speichers und der Rechenzeit eines Bildschirms. Ein paar vertragen sich gut, aber viele auf einmal (etwa ein Sprachassistent, ein Bluetooth-Proxy und eine Kamera) können den Speicher füllen und einen Bildschirm langsam machen, einfrieren oder neu starten lassen. Du kannst es versuchen: Prüfe danach, ob der Bildschirm stabil bleibt. Wenn er Probleme macht, entferne zuerst die neuesten.",
         "many": "{screen} hat nach diesem Build {n} Plugins. So viele können einen Bildschirm instabil machen: Wenn er Probleme macht, entferne einige."
       },
       "search": "Nach Name, Autor oder Funktion suchen",
@@ -2457,8 +2488,6 @@
       "from_tessera": "Von Tessera",
       "by": "Von {maker}",
       "label": {
-        "tessera": "Von Tessera",
-        "community": "Community",
         "test": "Test"
       },
       "state": {
@@ -2543,14 +2572,16 @@
       },
       "may": {
         "title": "Was es darf",
-        "ha": "Nutzt diese Home Assistant-Befehle",
         "ha_none": "Führt keine Aktionen in Home Assistant aus",
         "network": "Verbindet sich mit {hosts}",
         "network_none": "Baut keine Verbindungen außerhalb von Home Assistant auf",
-        "read": "Liest diese Entitäten aus Home Assistant",
         "sends": "Sendet an {host}: {what}",
         "sends_option": "{attributes} der Entität, die du für {option} wählst",
-        "sends_state": "Zustand"
+        "sends_state": "Zustand",
+        "operates": "Steuert in deinem Zuhause: {what}",
+        "asks": "Liest Daten aus Home Assistant",
+        "nothing_else": "Und sonst nichts",
+        "exact": "Die genauen Rechte"
       },
       "warning": "Ein Plugin läuft mit vollem Zugriff auf deinem Bildschirm, auch auf sein WLAN und die Aktionen, die er in Home Assistant ausführen darf, und sein Build läuft in dieser App, wo er an deine Home-Assistant-Konfiguration herankommt. Füge nur Plugins von Autoren hinzu, denen du vertraust, oder lies zuerst den Code.",
       "room": {
@@ -2601,11 +2632,10 @@
       },
       "update_all": "{n} Bildschirm auf {version} aktualisieren | {n} Bildschirme auf {version} aktualisieren",
       "tab": {
-        "intro": "Die Plugins, die {screen} nutzt, und was noch dazukommen kann. Jede Änderung erstellt neue Firmware für diesen Bildschirm.",
         "all": "Alle Plugins",
-        "here": "Auf diesem Bildschirm",
-        "add": "Hinzufügen",
         "misfits": "Passt nicht auf diesen Bildschirm ({n}) | Passen nicht auf diesen Bildschirm ({n})",
+        "fitting_only": "Nur was auf diesen Bildschirm passt",
+        "none_more": "Nichts Weiteres dieser Art zum Hinzufügen.",
         "updates_rights": "{names} verlangt andere Rechte als bisher. | {names} verlangen andere Rechte als bisher.",
         "update_all": "Alles auf diesem Bildschirm aktualisieren"
       },
@@ -2621,7 +2651,8 @@
         "part_needs": "Braucht einen {what} am Bildschirm"
       },
       "readme": {
-        "title": "Lies mich"
+        "title": "Lies mich",
+        "more": "Weiterlesen"
       },
       "english_only": "Nur auf Englisch",
       "build_note": "Beim Installieren wird die Firmware dieses Bildschirms neu erstellt und per WLAN übertragen, ein paar Minuten pro Bildschirm. Das Plugin steht in der YAML des Bildschirms, also hat es auch ein Build in ESPHome Device Builder.",
@@ -2902,6 +2933,48 @@
       "back": {
         "button": "Zurück zu {version}",
         "not_running": "{screen} kam nach dem Update ohne {name} zurück. Zurück zur vorigen Version hilft meistens."
+      },
+      "store": {
+        "examples": "Zug, Müll, Solar, Musik",
+        "try": "Versuche es mit:",
+        "wish": "Gibt es das noch nicht? Wünsche es dir auf der Wunschliste",
+        "on": "Auf {screen}",
+        "suits": "Passt zu deinem Zuhause",
+        "suits_note": "Nach dem, was in deinem Home Assistant ist",
+        "used": "Am meisten genutzt",
+        "homes": "in {n} Zuhause | in {n} Zuhause",
+        "fresh": "Neu und aktualisiert",
+        "all": "Alle Plugins",
+        "back": "zurück",
+        "more": "weiter",
+        "why": {
+          "works": "Funktioniert mit {name}",
+          "device": "Passt zu: {name}",
+          "entity": "Kann {name} zeigen",
+          "country": "Für {name}"
+        }
+      },
+      "space": {
+        "plenty": "Noch viel Platz",
+        "left": "Noch {kb} KB Platz",
+        "tight": "Fast voll: noch {kb} KB",
+        "many": "Das ist viel für einen Bildschirm"
+      },
+      "after": {
+        "plenty": "Passt auf {screen}, danach ist noch viel Platz",
+        "left": "Passt auf {screen}, danach sind noch {kb} KB frei",
+        "tight": "Passt auf {screen}, aber dann ist es fast voll: noch {kb} KB"
+      },
+      "shots": {
+        "label": "Bilder von {name}",
+        "large": "groß zeigen",
+        "tiles": "Auf einer Seite",
+        "page": "Die ganze Seite",
+        "card": "Sein Fenster",
+        "saver": "Bildschirmschoner",
+        "column": "In der Seitenleiste",
+        "bar": "In der oberen Leiste",
+        "settings": "Die Einstellungen"
       }
     },
     "plugin_tile": {
@@ -3002,6 +3075,8 @@
       "hourly": "stündliche Vorhersage",
       "glow": "mit Licht gefüllt",
       "sky": "Himmel",
+      "disc": "Farben am Symbol",
+      "colours": "mit Farben gefüllt",
       "graph": "Diagramm",
       "meter": "Messanzeige",
       "digital": "Digitaluhr",
@@ -3055,8 +3130,12 @@
         "hourly": "Stündliche Vorhersage",
         "glow": "Mit Licht gefüllt",
         "sky": "Himmel",
+        "disc": "Farben am Symbol",
+        "colours": "Mit Farben gefüllt",
         "glow_hint": "Die ganze Kachel ist das Licht der Lampe, so weit sie gedimmt ist. Zum Dimmen mit dem Finger darüberziehen, zum Schalten tippen, für die Karte halten.",
         "sky_hint": "Die Kachel ist der Himmel draußen: ziehende Wolken, Regen, Schnee und Sterne, mit der Temperatur darauf.",
+        "disc_hint": "Der Kreis hinter dem Symbol nimmt die Farben der Lampen dieser Szene an. Home Assistant kennt die Farben von Szenen, die in Home Assistant selbst erstellt wurden; eine andere Szene, etwa von einer Hue Bridge, behält die normale Kachel.",
+        "colours_hint": "Die ganze Kachel nimmt die Farben der Lampen dieser Szene an und leuchtet auf, wenn die Szene aktiviert wird. Home Assistant kennt die Farben von Szenen, die in Home Assistant selbst erstellt wurden; eine andere Szene, etwa von einer Hue Bridge, behält die normale Kachel.",
         "scene_needs_board": "Dieser Bildschirm hat nicht genug Speicher dafür und zeigt die Standardkachel.",
         "graph": "Diagramm",
         "meter": "Messanzeige",
@@ -4131,6 +4210,9 @@
           "off": "Kein Standby",
           "night": "Nacht {start} bis {end}"
         },
+        "lock": {
+          "title": "Code und Sperre"
+        },
         "navigation": {
           "title": "Navigation",
           "home_after": "Zurück zu Start nach {time}"
@@ -4149,6 +4231,33 @@
         "night": "Nacht",
         "pages": "Von Seite zu Seite",
         "home": "Zurück zur Startseite"
+      },
+      "lock": {
+        "off": "Aus",
+        "set_idle": "Code festgelegt, nichts gesperrt",
+        "code": "Code",
+        "intro": "Wähle einen Code mit 4 Ziffern. Danach sperrst du den Bildschirm oder nur die Seiten, die du auswählst.",
+        "new_code": "Wähle einen neuen Code mit 4 Ziffern.",
+        "digit": "Ziffer {n}",
+        "set_up": "Festlegen",
+        "set": "Festgelegt",
+        "change": "Ändern",
+        "forgot": "Code vergessen? Lege hier einen neuen fest. Der Bildschirm behält den Code und zeigt ihn nirgends an.",
+        "update_first": "Aktualisiere zuerst diesen Bildschirm. Danach kannst du hier einen Code festlegen.",
+        "offline": "Dieser Bildschirm ist offline. Ein neuer Code geht direkt an den Bildschirm, das geht also erst, wenn er wieder online ist.",
+        "screen_title": "Ganzer Bildschirm",
+        "screen_label": "Nach Standby sperren",
+        "after": "Nach {time} ohne Berührung und nach einem Neustart. Du siehst die Seite, bedienen kannst du sie erst mit dem Code.",
+        "after_standby": "Nach der Standby-Zeit ohne Berührung und nach einem Neustart. Du siehst die Seite, bedienen kannst du sie erst mit dem Code.",
+        "above": "Türklingel, Anrufe, Meldungen und der Alarm erscheinen immer darüber.",
+        "pages_title": "Einzelne Seiten",
+        "pages_hint": "So eine Seite fragt beim Öffnen nach dem Code und sperrt sich wieder, sobald du sie verlässt.",
+        "choose_now": "Wähle jetzt, was gesperrt wird: der ganze Bildschirm oder nur einige Seiten.",
+        "cable": "Die Sperre hält Mitbewohner und Besuch ab, nicht jemanden, der den Bildschirm per USB-Kabel anschließt.",
+        "remove_title": "Code entfernen?",
+        "remove_detail": "Das fragt dann nicht mehr nach einem Code: {names}. Jeder kann dann alles bedienen.",
+        "remove_idle": "Gerade ist nichts gesperrt. Du kannst jederzeit einen neuen festlegen.",
+        "standby_note": "Mit einem Code stehen diese beiden nicht mehr auf dem Bildschirm selbst: Sie bestimmen, wann er sich sperrt."
       }
     },
     "update": {
@@ -4286,41 +4395,52 @@
         "cancel": "Abbrechen",
         "wait_title": "Tessera auf {name} annehmen",
         "wait_text": "Öffne Pairing requests auf dem Build-Server, prüfe, ob er diese Emoji für Tessera zeigt, und nimm es an.",
-        "paired": "Mit {name} gekoppelt. Bildschirme werden ab jetzt dort gebaut.",
+        "paired": "Mit {name} gekoppelt.",
         "status": {
           "connecting": "Verbinde…",
-          "online": "Bereit",
+          "online": "Online",
           "busy": "Mit anderem Build beschäftigt",
-          "offline": "Nicht erreichbar",
+          "offline": "Offline",
           "pending": "Wartet auf deine Annahme",
           "update": "Braucht ein Update",
           "refused": "Nicht mehr gekoppelt",
-          "mismatch": "Fingerabdruck geändert"
+          "mismatch": "Fingerabdruck geändert",
+          "building": "Baut"
         },
-        "offline_text": "Builds laufen hier, bis er wieder da ist.",
+        "offline_text": "Er ist von selbst wieder dabei, sobald er an ist.",
         "refused_text": "{name} kennt Tessera nicht mehr, oder niemand hat es rechtzeitig angenommen. Kopple ihn erneut, um dort zu bauen.",
         "mismatch_text": "{name} hat mit einem anderen Fingerabdruck geantwortet als dem, den du geprüft hast. Wenn du ihn neu installiert hast, kopple ihn erneut.",
         "send": "Bildschirme auf diesem Server bauen",
-        "send_hint": "Aus, oder wenn der Server nicht erreichbar ist: Builds laufen hier.",
         "symbols": "Debug-Informationen behalten",
         "symbols_hint": "Um die Ursache eines Absturzes zu finden. Einschalten und den Bildschirm aktualisieren: Die Datei zum Lesen des nächsten Absturzes bleibt dann hier. Downloads dauern länger.",
         "symbols_kept": "Vom letzten Build behalten. Diese Dateien enthalten dein WLAN-Passwort und die Schlüssel des Bildschirms: Teile sie nur mit jemandem, dem du vertraust.",
         "symbols_file": "{name}.elf, {mb} MB",
         "version_same": "Baut mit ESPHome {version}, wie Tessera.",
         "version_other": "Baut mit ESPHome {ours}, das Tessera nutzt. Der Server installiert es einmalig neben seinem eigenen {theirs}.",
-        "update_text": "{name} konnte ESPHome {ours} nicht installieren, die Version, mit der Tessera baut. Deshalb wird jeder Bildschirm hier gebaut, was viel länger dauert. Aktualisiere ESPHome auf dem Build-Server auf {ours} oder neuer und baue dann erneut. Unten steht, was der Server gemeldet hat: Kann er dieses ESPHome gar nicht installieren, nutze einen anderen Computer als Build-Server.",
+        "update_text": "{name} konnte ESPHome {ours} nicht installieren, die Version, mit der Tessera baut. Deshalb bekommt er keine Builds. Aktualisiere ESPHome auf dem Build-Server auf {ours} oder neuer und baue dann erneut. Unten steht, was der Server gemeldet hat: Kann er dieses ESPHome gar nicht installieren, nutze einen anderen Computer als Build-Server.",
         "update_how": "So aktualisierst du ihn",
         "building": "Baue {file} · {step}",
         "last_server": "Letzter Build: {file} auf diesem Server in {time}.",
-        "last_here": "Letzter Build: {file} lief hier, {reason}.",
+        "last_here": "Letzter Build: {file} wurde nicht auf diesem Server gebaut, {reason}.",
         "last_failed": "Letzter Build: {file} ist auf diesem Server fehlgeschlagen. Das Protokoll sagt, warum.",
         "minutes": "{m} min {s} s",
         "seconds": "{s} s",
         "pair_again": "Erneut koppeln",
         "forget": "Vergessen",
-        "forget_confirm": "{name} vergessen? Bildschirme werden wieder hier gebaut. Um Tessera auch dort zu entfernen, entferne es aus den gekoppelten Geräten des Build-Servers.",
+        "forget_confirm": "{name} vergessen? Um Tessera auch dort zu entfernen, entferne es aus den gekoppelten Geräten des Build-Servers.",
         "forget_go": "Vergessen",
-        "unavailable": "Dieses Tessera kann nicht mit einem Build-Server sprechen."
+        "unavailable": "Dieses Tessera kann nicht mit einem Build-Server sprechen.",
+        "another": "Weiteren verbinden",
+        "order_hint": "Ein Build geht an den ersten, der eingeschaltet, online und frei ist. Ziehe eine Zeile, um die Reihenfolge zu ändern.",
+        "first": "Zuerst",
+        "then": "Dann",
+        "here_name": "Home Assistant selbst",
+        "here_on": "Baut, wenn keiner davon kann.",
+        "here_off": "Aus: Builds warten, bis einer davon da ist.",
+        "off": "Aus: bekommt keine neuen Builds.",
+        "waiting": "Builds, die darauf warten: {n}",
+        "last_on": "Als Einziger eingeschaltet, daher bleibt er an.",
+        "move": "{name}, Platz {n}. Die Pfeiltasten verschieben ihn nach oben oder unten."
       },
       "build_files": {
         "title": "Build-Dateien",
@@ -4359,7 +4479,8 @@
           "server": "Auf Build-Server {name}",
           "server_update": "Build-Server {name} muss aktualisiert werden",
           "server_pending": "Build-Server {name} wartet auf Freigabe",
-          "no_server": "In dieser App gebaut"
+          "no_server": "In dieser App gebaut",
+          "servers": "Gebaut auf {names}"
         },
         "language": {
           "auto": "{name}, aus Home Assistant",
@@ -5146,7 +5267,17 @@
       "allow_actions": "Aktionen erlauben",
       "actions_allowed": "{name} darf deine Geräte jetzt steuern.",
       "home_control_hint": "Setzt die Home-Taste links in die obere Leiste dieser Seite. Sie führt zur Startseite.",
-      "place_on_new_page": "Auf eine neue Seite"
+      "place_on_new_page": "Auf eine neue Seite",
+      "lock": {
+        "title": "Sperre",
+        "locked": "Gesperrt",
+        "hint": "Der Bildschirm fragt nach dem Code, wenn du diese Seite öffnest, und sperrt sie wieder, sobald du sie verlässt.",
+        "page": "Diese Seite sperren",
+        "first": "Lege zuerst einen Code fest",
+        "put_on": "Seite sperren",
+        "take_off": "Sperre aufheben",
+        "copied_open": "Layout von {name} übernommen. Die dort gesperrten Seiten sind hier offen: Sperre sie in den Einstellungen jeder Seite."
+      }
     },
     "feedback": {
       "question": "Funktioniert dein Bildschirm wie erwartet?",
@@ -5454,6 +5585,12 @@
           "cancelled": "er wurde auf dem Build-Server gestoppt",
           "fetch": "die Firmware ist nicht zurückgekommen",
           "bundle": "das YAML konnte nicht gepackt werden"
+        },
+        "waits": {
+          "offline": "Wartet auf {name}, der offline ist",
+          "refused": "Wartet auf {name}, der neu gekoppelt werden muss",
+          "provision": "Wartet auf {name}, der ein ESPHome-Update braucht",
+          "busy": "Wartet auf {name}, der beschäftigt ist"
         }
       },
       "icons": "Baut mit seinen Symbolen",
@@ -5963,7 +6100,8 @@
       "offer_text": "Tessera kann diesen Bildschirm aus deinen Home-Assistant-Bereichen und -Geräten einrichten. Danach kannst du alles ändern.",
       "offer_room": "Tessera beginnt mit {room}, wo dieser Bildschirm ist, und nimmt dann den Rest deines Zuhauses. Danach kannst du alles ändern.",
       "offer_make": "Erstes Layout erstellen",
-      "offer_empty": "Leer beginnen"
+      "offer_empty": "Selbst auswählen",
+      "send": "Auf den Bildschirm bringen"
     },
     "layoutbot": {
       "name": "Layoutbot",
@@ -6056,6 +6194,16 @@
       "send_off": "OK-Taste",
       "send_off_hint": "Der Code geht, wenn du OK tippst. Home Assistant sagt nicht, wie viele Ziffern ein Code hat.",
       "send_on_hint": "Der Code geht nach {digits} Ziffern von selbst, ohne OK. Wähle das nur, wenn jeder Code dieser Alarmanlage {digits} Ziffern hat: Ein zu früh gesendeter Code zählt als falsch.",
+      "after_label": "Nach dem richtigen Code",
+      "after_back": "Die Seite von vorher",
+      "after_page": "Eine Seite deiner Wahl",
+      "after_standby": "Der Bildschirmschoner",
+      "after_stay": "Der Alarm bleibt offen",
+      "after_back_hint": "Der Bildschirm, auf dem du den Code eingibst, zeigt kurz, dass der Alarm aus ist, und dann die Seite von vorher.",
+      "after_page_hint": "Der Bildschirm, auf dem du den Code eingibst, öffnet die Seite, die du hier wählst, zum Beispiel die mit deinen Lampen. Es bleibt diese Seite, auch wenn du die Reihenfolge deiner Seiten änderst.",
+      "after_standby_hint": "Der Bildschirm, auf dem du den Code eingibst, geht zu seinem Bildschirmschoner oder wird dunkel, wenn er keinen hat.",
+      "after_stay_hint": "Der Bildschirm, auf dem du den Code eingibst, lässt den Alarm offen, mit den Tasten zum erneuten Einschalten.",
+      "after_others": "Deine anderen Bildschirme kehren von selbst zu dem zurück, was sie vorher zeigten.",
       "saved": "Gespeichert. Deine Bildschirme haben es gleich.",
       "how_title": "So funktioniert es auf dem Bildschirm",
       "how_wake": "Wenn der Alarm herunterzählt, weil jemand hereingekommen ist, oder losgeht, wachen die gewählten Bildschirme auf und öffnen das Tastenfeld. Während er bis zum Scharfschalten herunterzählt, zeigt die Karte der Alarmanlage stattdessen eine Taste Deaktivieren.",
@@ -6533,6 +6681,30 @@
           "text": "Der Helfer sagt der KI auch, wie dein Board in diese Liste kommt. Danach erscheint jede Version, die du veröffentlichst, hier von selbst. Sag der KI:",
           "say": "Teile mein Board mit allen."
         }
+      },
+      "like_ask": "Dein Gefällt mir zählt in einer öffentlichen Zahl pro Board. Nur die Zahl ist öffentlich: nichts über dich, Home Assistant oder deine Bildschirme geht mit.",
+      "like_hint": "Gefällt mir, auch wenn du keins hast: ein Dankeschön an die Person, die es gemacht hat.",
+      "counting": {
+        "label": "Meine Community-Boards mitzählen",
+        "hint": "Einmal am Tag die Namen und Versionen der Community-Boards, die du hast. Sonst nichts.",
+        "on_hint": "An: Einmal am Tag gehen die Namen und Versionen deiner Community-Boards an Tessera. Ausschalten entfernt sie dort."
+      }
+    },
+    "drawing": {
+      "go": "Diese Kachel zeichnen",
+      "again": "Erneut versuchen",
+      "about": "Tessera kann die Kachel dieses Plugins hier zeichnen. Das geschieht auf dem Gerät, auf dem Home Assistant läuft, und dauert ein bis zwei Minuten.",
+      "tools_once": "Beim ersten Mal werden die Zeichenwerkzeuge geladen. Sie bleiben für die nächste Zeichnung erhalten.",
+      "ready": "{name} ist jetzt im Editor gezeichnet",
+      "failed": "Nicht gezeichnet",
+      "first_drawing": "Zuerst wird {name} gezeichnet",
+      "first_screen": "Zuerst wird {name} gebaut",
+      "step": {
+        "start": "Beginnt",
+        "tools": "Lädt die Zeichenwerkzeuge",
+        "code": "Lädt den Code des Plugins",
+        "build": "Wird gezeichnet",
+        "check": "Fast fertig"
       }
     }
   }

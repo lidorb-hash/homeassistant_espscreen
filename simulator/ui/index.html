@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Screen simulator</title>
+<style>
+  :root { color-scheme: light dark; --ground: light-dark(#f4f3f1, #161618); --panel: light-dark(#fff, #222225); --ink: light-dark(#1c1c1e, #f2f2f4); --soft: light-dark(#6a6a70, #a0a0a8); --line: light-dark(#dedcd8, #38383d); --mark: light-dark(#0a66c2, #6cb2ff); --late: light-dark(#c2410c, #ff9a62); }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--ground); color: var(--ink); font: 15px/1.45 system-ui, sans-serif; display: grid; grid-template-columns: 300px minmax(0, 1fr); min-height: 100vh; }
+  form { background: var(--panel); border-right: 1px solid var(--line); padding: 20px; display: grid; gap: 14px; align-content: start; }
+  h1 { font-size: 18px; margin: 0 0 4px; }
+  label { display: grid; gap: 4px; color: var(--soft); font-size: 13px; }
+  select, input, button { font: inherit; color: var(--ink); background: var(--ground); border: 1px solid var(--line); border-radius: 8px; padding: 7px 9px; width: 100%; min-width: 0; }
+  button { cursor: pointer; } button.main { background: var(--mark); color: var(--panel); border-color: transparent; font-weight: 600; }
+  :focus-visible { outline: 2px solid var(--mark); outline-offset: 1px; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  main { padding: 24px; display: grid; gap: 18px; align-content: start; }
+  #glass { max-width: 100%; background: #000; border-radius: 6px; touch-action: none; cursor: pointer; display: block; }
+  #note { margin: 0; color: var(--soft); } #note.wrong { color: var(--late); }
+  dl { display: flex; flex-wrap: wrap; gap: 10px 32px; margin: 0; } dt { color: var(--soft); font-size: 13px; } dd { margin: 0; font-size: 20px; font-variant-numeric: tabular-nums; }
+  #strip { width: 100%; height: 90px; display: block; }
+  figure { margin: 0; } figcaption { color: var(--soft); font-size: 13px; border-top: 1px solid var(--line); padding-top: 6px; } .mark { color: var(--mark); } .late { color: var(--late); }
+  .pair { align-items: end; }
+  @media (max-width: 800px) { body { grid-template-columns: 1fr; } form { border-right: 0; border-bottom: 1px solid var(--line); } }
+</style>
+<form id="setup">
+  <h1>Screen simulator</h1>
+  <label>Screen<select name="board"></select></label>
+  <label>Speed of<select name="speed"></select></label>
+  <div class="pair"><label>Width<input name="width" type="number" min="120" max="1920"></label><label>Height<input name="height" type="number" min="120" max="1920"></label></div>
+  <div class="pair"><label>Columns<input name="columns" type="number" min="1" max="8"></label><label>Rows<input name="rows" type="number" min="1" max="8"></label></div>
+  <label>Pixels per inch<select name="dpi"></select></label>
+  <label>Pages<select name="pages"></select></label>
+  <label>Connection and Home Assistant<select name="condition"></select></label>
+  <div class="pair"><label>Touch every (ms)<input name="touch" type="number" min="1" max="200" value="20"></label><label>Times slower<input name="slower" type="number" min="0.1" max="20" step="0.1" value="1"></label></div>
+  <button class="main">Start this screen</button>
+  <div class="pair"><button type="button" data-do="left">Swipe left</button><button type="button" data-do="right">Swipe right</button></div>
+</form>
+<main>
+  <p id="note" role="status">Choose a screen and start it.</p>
+  <canvas id="glass" width="480" height="320" aria-label="The screen's glass"></canvas>
+  <dl id="numbers"></dl>
+  <figure>
+    <canvas id="strip" aria-hidden="true"></canvas>
+    <figcaption>The last 5 seconds, a bar for each frame: <b class="mark">in time</b>, or <b class="late">longer than 33 ms</b>. A full bar is 100 ms.</figcaption>
+  </figure>
+</main>
+<script type="module" src="/simulator/ui/app.mjs"></script>
+</html>

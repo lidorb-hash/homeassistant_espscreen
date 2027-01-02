@@ -43,6 +43,33 @@ class PageApiTests(unittest.IsolatedAsyncioTestCase):
             screen = next(s for s in (await response.json())['screens'] if s['id'] == 'text.screen')
             self.assertIn(fragment, screen['delivery'])
 
+    async def test_the_lock_and_its_code(self):
+        # docs/LOCK.md: the routes say what locks and whether there is a code, and never repeat one.
+        screen = {**self.manager.screen('text.screen'), 'device_id': 'test-device', 'online': True, 'ip': '192.0.2.7'}
+        handed = []
+
+        async def send(host, key, salt, sealed):
+            handed.append((salt, sealed))
+            return bool(sealed)
+        with patch.object(self.manager, 'screen', return_value=screen), patch.object(self.manager, 'screen_key', return_value='a-key'), \
+             patch('manager.locks.send_code', send):
+            async def put(path, body):
+                response = await self.client.put('/api/screens/text.screen/' + path, headers=self.headers, json=body)
+                return response.status, await response.json()
+            page = '1' * 16
+            self.assertEqual((await put('lock', {'lock': {'screen': True, 'pages': []}}))[0], 400, 'nothing locks without a code')
+            for wrong in ({}, {'code': 1470}, {'code': '147'}, {'code': '1470', 'more': 1}, ['1470']):
+                status, answer = await put('lock/code', wrong)
+                self.assertEqual(status, 400, wrong)
+                self.assertNotIn('1470', json.dumps(answer))
+            self.assertEqual(handed, [])
+            self.assertEqual(await put('lock/code', {'code': '1470'}), (200, {'lock': {'code': True, 'screen': False, 'pages': []}}))
+            self.assertEqual(await put('lock', {'lock': {'screen': True, 'pages': [page]}}), (200, {'lock': {'code': True, 'screen': True, 'pages': [page]}}))
+            for wrong in ({}, {'lock': None}, {'lock': {'screen': 1, 'pages': []}}, {'lock': {'screen': True, 'pages': ['2']}}):
+                self.assertEqual((await put('lock', wrong))[0], 400, wrong)
+            self.assertEqual(await put('lock/code', {'code': None}), (200, {'lock': {'code': False, 'screen': False, 'pages': []}}))
+            self.assertEqual(handed[-1], ('', ''))
+
     async def test_a_screen_without_tiles_hears_so_in_its_hello(self):
         # Firmware 0.45.0 shows "Choose your tiles" instead of "Waiting for Tessera" while the app has none for it.
         from manager import Manager
@@ -230,6 +257,20 @@ class PageApiTests(unittest.IsolatedAsyncioTestCase):
             finally:
                 task.cancel()
                 with self.assertRaises(asyncio.CancelledError): await task
+
+    async def test_looking_at_a_screen_whose_board_is_a_guess_keeps_its_session(self):
+        # TR-FB4X5F: "Screen board" off in Home Assistant, so a Guition 10.1 passed for the 4-inch by its old sensor, and
+        # for itself by its YAML in the editor's view: every look at it was another screen, and its session began again.
+        guessed = {**self.manager.screen('text.screen'), 'device_id': 'test-device', 'board': 'guition', 'board_hinted': True}
+        sender = self.manager.page_sender('text.screen', guessed)
+        sender.protocol = sender.last_protocol = 2
+        with patch.object(self.manager, 'screens', side_effect=lambda: [dict(guessed)]), \
+                patch.object(self.manager, 'package_of', return_value='jc8012p4a1v3'):
+            for _ in range(2):
+                inventory = await (await self.client.get('/api/inventory?light=1')).json()
+                screen = next(screen for screen in inventory['screens'] if screen['id'] == 'text.screen')
+                self.assertEqual((screen['board'], screen['page_capability']), ('jc8012p4a1v3', 'ready'))
+                self.assertEqual(self.manager.page_sender('text.screen', dict(guessed)).protocol, 2)
 
     async def test_grid_adaptation_requires_the_exact_reviewed_source_and_actual_target(self):
         before = self.record()

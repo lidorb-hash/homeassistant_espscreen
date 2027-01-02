@@ -49,6 +49,7 @@
 #include "esphome/core/defines.h"
 #endif
 #ifdef SD_MOD_SCENE_TILES
+#include "scene_colours.h"
 #include "weather_mood.h"
 #endif
 #ifdef USE_ESP32
@@ -440,7 +441,8 @@ struct Extra {
   roomy::List<Hour> hours;
   float wind = NAN, feels = NAN, bearing = NAN, pressure = NAN, visibility = NAN;
 #ifdef SD_MOD_SCENE_TILES
-  weather_mood::Air air;  // what the sky of a weather tile is drawn from (docs/SCENES.md), in one set of units
+  scene_colours::Light light;  // what a scene's lamps shine in, for its displays Disc and Colours
+  weather_mood::Air air;       // what the sky of a weather tile is drawn from (docs/SCENES.md), in one set of units
 #endif
   std::string wind_unit, pressure_unit, visibility_unit, rain_unit;
   std::string sunrise, sunset, duration, remaining;
@@ -606,6 +608,9 @@ struct Extra {
 #endif
 #ifdef SD_MOD_CAMERA_CONTROLS
            && !camera_controls
+#endif
+#ifdef SD_MOD_SCENE_TILES
+           && !light.count
 #endif
         ;
   }
@@ -859,6 +864,9 @@ struct Tile {
   uint8_t send_after = 0;
   // An alarm panel this screen does not wake for when it goes off (alarm_wake "off": the Events page left it out).
   bool alarm_quiet = false;
+  // What this screen does after the right code was typed on it (alarm_panel::after: a page, standby, or its card
+  // stays).
+  uint8_t alarm_after = 0;
   // A sensor's graph: 24 samples over `history_hours`, empty without one.
   unsigned history_hours = 24;
   std::vector<float> history;

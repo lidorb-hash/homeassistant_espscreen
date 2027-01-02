@@ -215,7 +215,15 @@
       "call_voice_switching": "Alternancia de voz",
       "echo_cancellation": "Cancelación de eco",
       "loop_pages": "Páginas en bucle",
-      "dock_standing": "Dock siempre visible"
+      "dock_standing": "Dock siempre visible",
+      "connection": "Conexión",
+      "speed": "Velocidad",
+      "connected_for": "Conectado desde hace",
+      "cable": "Cable de red",
+      "cable_out": "No conectado",
+      "cable_silent": "El router no responde",
+      "cable_stranger": "Home Assistant no accesible",
+      "wifi_ready": "Listo para tomar el relevo"
     },
     "doorbell": {
       "sound_on": "Sonido activado",
@@ -1143,7 +1151,24 @@
         "rate_failed": "Las estrellas no se enviaron. Inténtalo de nuevo en un momento.",
         "count_failed": "No se pudo desactivar el recuento: no se pudo contactar con Tessera. Inténtalo de nuevo en un momento.",
         "forget_running": "Una pantalla todavía usa este plugin. Quítalo primero de la pantalla.",
-        "no_before": "No hay una versión anterior de este plugin a la que volver."
+        "no_before": "No hay una versión anterior de este plugin a la que volver.",
+        "draw": {
+          "gone": "Este plugin ya no está aquí.",
+          "other_editor": "La aplicación se actualizó después de abrir esta página. Recarga la página e inténtalo de nuevo.",
+          "hardware": "Este plugin necesita el hardware de una pantalla, así que solo se ve en la propia pantalla.",
+          "machine": "En este tipo de equipo no se pueden dibujar plugins. El mosaico sí funciona en la pantalla.",
+          "memory": "Ahora hay poca memoria libre para dibujar: {free} MB, y hacen falta {need} MB. Inténtalo más tarde.",
+          "memory_out": "Se agotó la memoria al dibujar. Inténtalo de nuevo cuando haya menos en marcha.",
+          "disk": "El disco está demasiado lleno para dibujar. En Ajustes puedes limpiar los archivos de compilación.",
+          "tools": "No se pudieron descargar las herramientas de dibujo. Comprueba la conexión a internet e inténtalo de nuevo.",
+          "internet": "GitHub no respondió. Comprueba la conexión a internet e inténtalo de nuevo.",
+          "no_code": "No se encontró el código del plugin en su lugar de origen.",
+          "too_large": "Este plugin es demasiado grande para dibujarlo aquí.",
+          "code": "No se pudo compilar el código del plugin para el editor. El registro indica dónde se detuvo; a su autor le sirve.",
+          "unfit": "Este plugin usa algo que el editor no puede mostrar. El mosaico sí funciona en la pantalla.",
+          "refused": "El dibujo no pasó la comprobación de Tessera y no se muestra.",
+          "slow": "El dibujo tardó demasiado y se detuvo. Inténtalo de nuevo cuando haya menos en marcha."
+        }
       },
       "extras": {
         "request": "Este cambio de un extra no es posible en esta pantalla."
@@ -1161,7 +1186,9 @@
         "mismatch": "Este servidor de compilación respondió con otra huella distinta de la que comprobaste. Búscalo de nuevo.",
         "not_paired": "Empareja antes un servidor de compilación.",
         "unknown": "El servidor de compilación ya no conoce a Tessera. Vuelve a emparejarlo.",
-        "pending": "El servidor de compilación aún no ha aceptado a Tessera."
+        "pending": "El servidor de compilación aún no ha aceptado a Tessera.",
+        "gone": "Ese servidor de compilación ya no está en la lista.",
+        "last_on": "Al menos uno tiene que seguir activado, o no se puede compilar nada."
       },
       "build_files": {
         "automatic": "La limpieza automática solo puede estar activada o desactivada.",
@@ -1244,10 +1271,16 @@
         "slow": "Leer la placa tardó demasiado. Inténtalo de nuevo.",
         "in_use": "Estas pantallas todavía usan esta placa: {screens}.",
         "unknown": "Tessera no tiene esta placa (o ya no la tiene).",
+        "rate_not_here": "Las estrellas son para quien tiene una pantalla con esta placa.",
         "not_listed": "Esta placa ya no está en la lista de placas de la comunidad.",
         "blocked": "Esta placa se ha detenido: {why}",
         "waits": "El nuevo Tessera aún no se compila para esta placa. {maker}, que se ocupa de ella, ya está al tanto. Tu pantalla sigue funcionando, y la actualización aparecerá aquí cuando la placa esté lista.",
         "together": "Este Tessera va con la versión {version} de tu placa. Actualiza la placa y llegarán las dos cosas juntas."
+      },
+      "lock": {
+        "digits": "El código tiene cuatro cifras.",
+        "no_code": "Primero pon un código a esta pantalla.",
+        "unreachable": "No se pudo contactar con la pantalla, así que su código no ha cambiado. Inténtalo de nuevo cuando esté en línea."
       }
     },
     "status": {
@@ -1286,8 +1319,6 @@
     "notify": {
       "update_stopped": "La actualización automática se detuvo en {name}: {reason} Las demás pantallas no se han modificado.",
       "plugin_failed": "{names} no se compiló en {screen}: {reason} La pantalla sigue con lo que tenía. Abre Tessera y la pestaña Plugins de la pantalla para ver el motivo y el registro.",
-      "updates": "Hay actualizaciones listas para tus pantallas. Abre Tessera para instalarlas.",
-      "updates_firmware": "firmware {version}",
       "plugin_waits": "{names} está compilado para {screen}, pero {screen} no estaba disponible. Se instala solo en cuanto la pantalla vuelva."
     },
     "labels": {
@@ -2449,7 +2480,7 @@
       "intro": "Extras para tus pantallas: mosaicos para una página, algo más que puede hacer toda la pantalla o hardware en la placa. Un plugin se integra en el firmware de una pantalla, así que eliges por pantalla cuáles recibe.",
       "risk": {
         "title": "Los plugins son bajo tu propio riesgo",
-        "text": "Cada plugin usa parte de la memoria y del tiempo de procesador de una pantalla. Unos pocos funcionan bien juntos, pero muchos a la vez (por ejemplo un asistente de voz, un proxy Bluetooth y una cámara) pueden llenar la memoria y hacer que una pantalla vaya lenta, se congele o se reinicie. Puedes probarlo, pero añade uno o dos a la vez y comprueba que la pantalla sigue estable. Si empieza a fallar, quita primero los más nuevos.",
+        "text": "Cada plugin usa parte de la memoria y del tiempo de procesador de una pantalla. Unos pocos funcionan bien juntos, pero muchos a la vez (por ejemplo un asistente de voz, un proxy Bluetooth y una cámara) pueden llenar la memoria y hacer que una pantalla vaya lenta, se congele o se reinicie. Puedes probarlo: comprueba después que la pantalla sigue estable. Si empieza a fallar, quita primero los más nuevos.",
         "many": "{screen} tendrá {n} plugins tras esta compilación. Tantos pueden hacer inestable una pantalla: si falla, quita algunos."
       },
       "search": "Busca por nombre, autor o lo que hace",
@@ -2457,8 +2488,6 @@
       "from_tessera": "De Tessera",
       "by": "Por {maker}",
       "label": {
-        "tessera": "De Tessera",
-        "community": "Comunidad",
         "test": "Prueba"
       },
       "state": {
@@ -2543,14 +2572,16 @@
       },
       "may": {
         "title": "Qué puede hacer",
-        "ha": "Usa estos comandos de Home Assistant",
         "ha_none": "No ejecuta acciones en Home Assistant",
         "network": "Se conecta a {hosts}",
         "network_none": "No se conecta a nada fuera de Home Assistant",
-        "read": "Lee estas entidades de Home Assistant",
         "sends": "Envía a {host}: {what}",
         "sends_option": "{attributes} de la entidad que elijas para {option}",
-        "sends_state": "estado"
+        "sends_state": "estado",
+        "operates": "Controla en tu casa: {what}",
+        "asks": "Lee datos de Home Assistant",
+        "nothing_else": "Y nada más",
+        "exact": "Los permisos exactos"
       },
       "warning": "Un plugin se ejecuta en tu pantalla con acceso total a ella, incluidas su Wi-Fi y las acciones que puede realizar en Home Assistant, y su compilación se ejecuta en esta app, donde puede acceder a tu configuración de Home Assistant. Añade solo plugins de autores en los que confíes, o lee antes el código.",
       "room": {
@@ -2601,11 +2632,10 @@
       },
       "update_all": "Actualizar {n} pantalla a {version} | Actualizar {n} pantallas a {version}",
       "tab": {
-        "intro": "Los plugins que usa {screen}, y lo que se le puede añadir. Cada cambio compila un firmware nuevo para esta pantalla.",
         "all": "Todos los plugins",
-        "here": "En esta pantalla",
-        "add": "Añadir",
         "misfits": "No es compatible con esta pantalla ({n}) | No son compatibles con esta pantalla ({n})",
+        "fitting_only": "Solo lo que es compatible con esta pantalla",
+        "none_more": "No hay nada más de este tipo que añadir.",
         "updates_rights": "{names} pide otros permisos que antes. | {names} piden otros permisos que antes.",
         "update_all": "Actualizar todo en esta pantalla"
       },
@@ -2621,7 +2651,8 @@
         "part_needs": "Necesita un {what} en la pantalla"
       },
       "readme": {
-        "title": "Léeme"
+        "title": "Léeme",
+        "more": "Leer más"
       },
       "english_only": "Solo en inglés",
       "build_note": "Instalar vuelve a compilar el firmware de esta pantalla y lo envía por wifi, unos minutos por pantalla. El plugin está en el YAML de la pantalla, así que una compilación en ESPHome Device Builder también lo incluye.",
@@ -2902,6 +2933,48 @@
       "back": {
         "button": "Volver a {version}",
         "not_running": "{screen} volvió sin {name} tras la actualización. Volver a la versión anterior suele ayudar."
+      },
+      "store": {
+        "examples": "Tren, basura, solar, música",
+        "try": "Prueba con:",
+        "wish": "¿Aún no existe? Pídelo en la lista de deseos",
+        "on": "En {screen}",
+        "suits": "Para tu casa",
+        "suits_note": "Según lo que hay en tu Home Assistant",
+        "used": "Los más usados",
+        "homes": "en {n} casa | en {n} casas",
+        "fresh": "Nuevos y actualizados",
+        "all": "Todos los plugins",
+        "back": "atrás",
+        "more": "siguiente",
+        "why": {
+          "works": "Funciona con {name}",
+          "device": "Encaja con: {name}",
+          "entity": "Puede mostrar {name}",
+          "country": "Para {name}"
+        }
+      },
+      "space": {
+        "plenty": "Queda mucho espacio",
+        "left": "Quedan {kb} KB",
+        "tight": "Casi lleno: quedan {kb} KB",
+        "many": "Son muchos para una pantalla"
+      },
+      "after": {
+        "plenty": "Cabe en {screen} y queda mucho espacio",
+        "left": "Cabe en {screen}, quedan {kb} KB",
+        "tight": "Cabe en {screen}, pero quedará casi lleno: {kb} KB"
+      },
+      "shots": {
+        "label": "Imágenes de {name}",
+        "large": "ampliar",
+        "tiles": "En una página",
+        "page": "La página entera",
+        "card": "Su ventana",
+        "saver": "Salvapantallas",
+        "column": "En la barra lateral",
+        "bar": "En la barra superior",
+        "settings": "Sus ajustes"
       }
     },
     "plugin_tile": {
@@ -3002,6 +3075,8 @@
       "hourly": "previsión por horas",
       "glow": "llena de luz",
       "sky": "cielo",
+      "disc": "colores en el icono",
+      "colours": "llena de colores",
       "graph": "gráfico",
       "meter": "medidor",
       "digital": "reloj digital",
@@ -3055,8 +3130,12 @@
         "hourly": "Previsión por horas",
         "glow": "Llena de luz",
         "sky": "Cielo",
+        "disc": "Colores en el icono",
+        "colours": "Llena de colores",
         "glow_hint": "Toda la tarjeta es la luz de la lámpara, según su intensidad. Desliza el dedo para atenuarla, toca para encenderla o apagarla y mantén pulsado para abrir su ficha.",
         "sky_hint": "La tarjeta es el cielo de fuera: nubes que se mueven, lluvia, nieve y estrellas, con la temperatura encima.",
+        "disc_hint": "El disco detrás del icono toma los colores de las lámparas de esta escena. Home Assistant conoce los colores de las escenas creadas en el propio Home Assistant; otra escena, como la de un puente Hue, conserva la tarjeta normal.",
+        "colours_hint": "Toda la tarjeta toma los colores de las lámparas de esta escena y se ilumina cuando la escena se activa. Home Assistant conoce los colores de las escenas creadas en el propio Home Assistant; otra escena, como la de un puente Hue, conserva la tarjeta normal.",
         "scene_needs_board": "Esta pantalla no tiene memoria suficiente para dibujarlo y muestra la tarjeta estándar.",
         "graph": "Gráfico",
         "meter": "Medidor",
@@ -4131,6 +4210,9 @@
           "off": "Sin reposo",
           "night": "Noche de {start} a {end}"
         },
+        "lock": {
+          "title": "Código y bloqueo"
+        },
         "navigation": {
           "title": "Navegación",
           "home_after": "Volver a Inicio tras {time}"
@@ -4149,6 +4231,33 @@
         "night": "Noche",
         "pages": "De página en página",
         "home": "Volver a Inicio"
+      },
+      "lock": {
+        "off": "Desactivado",
+        "set_idle": "Código definido, nada bloqueado",
+        "code": "Código",
+        "intro": "Elige un código de 4 cifras. Después bloquea la pantalla, o solo las páginas que elijas.",
+        "new_code": "Elige un código nuevo de 4 cifras.",
+        "digit": "Cifra {n}",
+        "set_up": "Definir",
+        "set": "Definido",
+        "change": "Cambiar",
+        "forgot": "¿Olvidaste el código? Define uno nuevo aquí. La pantalla guarda el código y no lo muestra en ningún sitio.",
+        "update_first": "Actualiza primero esta pantalla. Después podrás definir un código aquí.",
+        "offline": "Esta pantalla está sin conexión. Un código nuevo va directo a la pantalla, así que habrá que esperar a que vuelva a estar en línea.",
+        "screen_title": "Toda la pantalla",
+        "screen_label": "Bloquear tras el reposo",
+        "after": "Tras {time} sin tocarla, y tras un reinicio. Ves la página, pero para usarla hace falta el código.",
+        "after_standby": "Tras el tiempo de reposo sin tocarla, y tras un reinicio. Ves la página, pero para usarla hace falta el código.",
+        "above": "El timbre, las llamadas, los avisos y la alarma siempre aparecen por encima.",
+        "pages_title": "Páginas sueltas",
+        "pages_hint": "Una página así pide el código al abrirla, y se bloquea de nuevo en cuanto sales de ella.",
+        "choose_now": "Elige ahora qué se bloquea: toda la pantalla, o solo algunas páginas.",
+        "cable": "El bloqueo frena a la gente de casa y a las visitas, no a quien conecte la pantalla con un cable USB.",
+        "remove_title": "¿Quitar el código?",
+        "remove_detail": "Esto ya no pedirá código: {names}. Cualquiera podrá usarlo todo.",
+        "remove_idle": "Ahora no hay nada bloqueado. Puedes definir uno nuevo cuando quieras.",
+        "standby_note": "Con un código, estos dos ya no están en la propia pantalla: deciden cuándo se bloquea."
       }
     },
     "update": {
@@ -4286,41 +4395,52 @@
         "cancel": "Cancelar",
         "wait_title": "Acepta a Tessera en {name}",
         "wait_text": "Abre Pairing requests en el servidor de compilación, comprueba que muestra estos emoji para Tessera y acéptala.",
-        "paired": "Emparejado con {name}. A partir de ahora las pantallas se compilan allí.",
+        "paired": "Emparejado con {name}.",
         "status": {
           "connecting": "Conectando…",
-          "online": "Listo",
+          "online": "En línea",
           "busy": "Ocupado con otra compilación",
-          "offline": "No accesible",
+          "offline": "Sin conexión",
           "pending": "Esperando a que aceptes",
           "update": "Necesita una actualización",
           "refused": "Ya no emparejado",
-          "mismatch": "La huella cambió"
+          "mismatch": "La huella cambió",
+          "building": "Compilando"
         },
-        "offline_text": "Las compilaciones se hacen aquí hasta que vuelva.",
+        "offline_text": "Se une de nuevo por sí solo en cuanto esté encendido.",
         "refused_text": "{name} ya no conoce a Tessera, o nadie la aceptó a tiempo. Vuelve a emparejarlo para compilar allí.",
         "mismatch_text": "{name} respondió con otra huella distinta de la que comprobaste. Si lo reinstalaste, vuelve a emparejarlo.",
         "send": "Compilar pantallas en este servidor",
-        "send_hint": "Desactivado, o si no se puede llegar al servidor: se compila aquí.",
         "symbols": "Conservar la información de depuración",
         "symbols_hint": "Para encontrar la causa de un fallo. Actívalo y actualiza la pantalla: el archivo para leer el próximo fallo se guarda aquí. Las descargas tardan más.",
         "symbols_kept": "Guardado de la última compilación. Estos archivos contienen tu contraseña de Wi-Fi y las claves de la pantalla: compártelos solo con alguien de confianza.",
         "symbols_file": "{name}.elf, {mb} MB",
         "version_same": "Compila con ESPHome {version}, el mismo que Tessera.",
         "version_other": "Compila con ESPHome {ours}, el que usa Tessera. El servidor lo instala una vez, junto a su propio {theirs}.",
-        "update_text": "{name} no pudo instalar ESPHome {ours}, la versión con la que compila Tessera. Por eso cada pantalla se compila aquí, lo que tarda mucho más. Actualiza ESPHome en el servidor de compilación a {ours} o posterior y vuelve a compilar. Abajo está lo que dijo el servidor: si no puede instalar este ESPHome de ningún modo, usa otro ordenador como servidor de compilación.",
+        "update_text": "{name} no pudo instalar ESPHome {ours}, la versión con la que compila Tessera. Por eso no recibe compilaciones. Actualiza ESPHome en el servidor de compilación a {ours} o posterior y vuelve a compilar. Abajo está lo que dijo el servidor: si no puede instalar este ESPHome de ningún modo, usa otro ordenador como servidor de compilación.",
         "update_how": "Cómo actualizarlo",
         "building": "Compilando {file} · {step}",
         "last_server": "Última compilación: {file} en este servidor en {time}.",
-        "last_here": "Última compilación: {file} se compiló aquí, {reason}.",
+        "last_here": "Última compilación: {file} no se compiló en este servidor, {reason}.",
         "last_failed": "Última compilación: {file} falló en este servidor. Su registro dice por qué.",
         "minutes": "{m} min {s} s",
         "seconds": "{s} s",
         "pair_again": "Volver a emparejar",
         "forget": "Olvidar",
-        "forget_confirm": "¿Olvidar {name}? Las pantallas vuelven a compilarse aquí. Para quitar también a Tessera allí, quítala de los dispositivos emparejados del servidor de compilación.",
+        "forget_confirm": "¿Olvidar {name}? Para quitar también a Tessera allí, quítala de los dispositivos emparejados del servidor de compilación.",
         "forget_go": "Olvidar",
-        "unavailable": "Este Tessera no puede hablar con un servidor de compilación."
+        "unavailable": "Este Tessera no puede hablar con un servidor de compilación.",
+        "another": "Conectar otro",
+        "order_hint": "Una compilación va al primero que esté activado, en línea y libre. Arrastra una fila para cambiar el orden.",
+        "first": "Primero",
+        "then": "Después",
+        "here_name": "El propio Home Assistant",
+        "here_on": "Compila cuando ninguno de estos puede.",
+        "here_off": "Desactivado: las compilaciones esperan a que uno de estos esté disponible.",
+        "off": "Desactivado: no recibe compilaciones nuevas.",
+        "waiting": "Compilaciones que lo esperan: {n}",
+        "last_on": "Es el único activado, así que sigue activado.",
+        "move": "{name}, puesto {n}. Las teclas de flecha lo mueven hacia arriba o abajo."
       },
       "build_files": {
         "title": "Archivos de compilación",
@@ -4359,7 +4479,8 @@
           "server": "En el servidor de compilación {name}",
           "server_update": "Hay que actualizar el servidor de compilación {name}",
           "server_pending": "El servidor de compilación {name} espera aprobación",
-          "no_server": "Compilado en esta app"
+          "no_server": "Compilado en esta app",
+          "servers": "Compilado en {names}"
         },
         "language": {
           "auto": "{name}, de Home Assistant",
@@ -5146,7 +5267,17 @@
       "allow_actions": "Permitir acciones",
       "actions_allowed": "{name} ya puede controlar tus dispositivos.",
       "home_control_hint": "Pone el botón de inicio a la izquierda de la barra superior de esta página. Lleva a la página de inicio.",
-      "place_on_new_page": "En una página nueva"
+      "place_on_new_page": "En una página nueva",
+      "lock": {
+        "title": "Bloqueo",
+        "locked": "Bloqueada",
+        "hint": "La pantalla pide el código al abrir esta página, y la bloquea de nuevo en cuanto sales de ella.",
+        "page": "Bloquear esta página",
+        "first": "Primero define un código",
+        "put_on": "Bloquear página",
+        "take_off": "Desbloquear página",
+        "copied_open": "Diseño copiado de {name}. Sus páginas bloqueadas están abiertas aquí: bloquéalas en los ajustes de cada página."
+      }
     },
     "feedback": {
       "question": "¿Tu pantalla funciona como esperas?",
@@ -5454,6 +5585,12 @@
           "cancelled": "se detuvo en el servidor de compilación",
           "fetch": "el firmware no volvió",
           "bundle": "no se pudo empaquetar el YAML"
+        },
+        "waits": {
+          "offline": "Espera a {name}, que está sin conexión",
+          "refused": "Espera a {name}, que hay que emparejar de nuevo",
+          "provision": "Espera a {name}, que necesita actualizar ESPHome",
+          "busy": "Espera a {name}, que está ocupado"
         }
       },
       "icons": "Compilando con sus iconos",
@@ -5963,7 +6100,8 @@
       "offer_text": "Tessera puede organizar esta pantalla con tus áreas y dispositivos de Home Assistant. Después puedes cambiarlo todo.",
       "offer_room": "Tessera empieza por {room}, donde está esta pantalla, y sigue con el resto de tu casa. Después puedes cambiarlo todo.",
       "offer_make": "Crear un primer diseño",
-      "offer_empty": "Empezar vacío"
+      "offer_empty": "Elegir yo",
+      "send": "Poner en la pantalla"
     },
     "layoutbot": {
       "name": "Layoutbot",
@@ -6056,6 +6194,16 @@
       "send_off": "Tecla OK",
       "send_off_hint": "El código se envía al tocar OK. Home Assistant no dice cuántas cifras tiene un código.",
       "send_on_hint": "El código se envía solo tras {digits} cifras, sin OK. Elige esto solo si todos los códigos de esta alarma tienen {digits} cifras: un código enviado demasiado pronto cuenta como erróneo.",
+      "after_label": "Tras el código correcto",
+      "after_back": "La página que había",
+      "after_page": "Una página a tu elección",
+      "after_standby": "El salvapantallas",
+      "after_stay": "La alarma sigue abierta",
+      "after_back_hint": "La pantalla en la que escribes el código muestra un momento que la alarma está apagada y después la página que había.",
+      "after_page_hint": "La pantalla en la que escribes el código abre la página que eliges aquí, por ejemplo la de tus luces. Sigue siendo esa página aunque cambies el orden de tus páginas.",
+      "after_standby_hint": "La pantalla en la que escribes el código pasa a su salvapantallas, o se apaga si no tiene.",
+      "after_stay_hint": "La pantalla en la que escribes el código deja la alarma abierta, con las teclas para volver a activarla.",
+      "after_others": "Tus otras pantallas vuelven solas a lo que mostraban.",
       "saved": "Guardado. Tus pantallas lo tendrán en un momento.",
       "how_title": "Cómo funciona en la pantalla",
       "how_wake": "Cuando la alarma cuenta hacia atrás porque alguien ha entrado, o cuando salta, las pantallas elegidas se encienden y abren el teclado. Mientras cuenta hacia atrás para armarse, la tarjeta de la alarma muestra en su lugar una tecla Desarmar.",
@@ -6533,6 +6681,30 @@
           "text": "El asistente también le dice a la IA cómo poner tu placa en esta lista. Después, cada versión que publiques aparece aquí sola. Dile a la IA:",
           "say": "Comparte mi placa con todos."
         }
+      },
+      "like_ask": "Tu me gusta cuenta en un número público por placa. Solo el número es público: no se envía nada sobre ti, Home Assistant ni tus pantallas.",
+      "like_hint": "Dale me gusta, aunque no tengas ninguna: un agradecimiento a quien la hizo.",
+      "counting": {
+        "label": "Contar mis placas de la comunidad",
+        "hint": "Una vez al día, los nombres y versiones de las placas de la comunidad que tienes. Nada más.",
+        "on_hint": "Activado: una vez al día los nombres y versiones de tus placas de la comunidad van a Tessera. Al desactivarlo se borran allí."
+      }
+    },
+    "drawing": {
+      "go": "Dibujar este mosaico",
+      "again": "Reintentar",
+      "about": "Tessera puede dibujar aquí el mosaico de este plugin. Lo hace en el equipo donde funciona Home Assistant y tarda uno o dos minutos.",
+      "tools_once": "La primera vez descarga las herramientas de dibujo. Se guardan para el siguiente dibujo.",
+      "ready": "{name} ya está dibujado en el editor",
+      "failed": "Sin dibujar",
+      "first_drawing": "Primero se dibuja {name}",
+      "first_screen": "Primero se compila {name}",
+      "step": {
+        "start": "Empezando",
+        "tools": "Descargando las herramientas de dibujo",
+        "code": "Descargando el código del plugin",
+        "build": "Dibujando",
+        "check": "Casi listo"
       }
     }
   }

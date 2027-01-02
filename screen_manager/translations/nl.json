@@ -215,7 +215,15 @@
       "call_voice_switching": "Stemschakeling",
       "echo_cancellation": "Echo-onderdrukking",
       "loop_pages": "Pagina's rondlopen",
-      "dock_standing": "Dock altijd zichtbaar"
+      "dock_standing": "Dock altijd zichtbaar",
+      "connection": "Verbinding",
+      "speed": "Snelheid",
+      "connected_for": "Al verbonden",
+      "cable": "Netwerkkabel",
+      "cable_out": "Niet aangesloten",
+      "cable_silent": "Router antwoordt niet",
+      "cable_stranger": "Home Assistant niet bereikbaar",
+      "wifi_ready": "Klaar om over te nemen"
     },
     "doorbell": {
       "sound_on": "Geluid aan",
@@ -1143,7 +1151,24 @@
         "rate_failed": "De sterren zijn niet verstuurd. Probeer het zo nog eens.",
         "count_failed": "Meetellen kon niet uit: Tessera was niet bereikbaar. Probeer het zo nog eens.",
         "forget_running": "Een scherm gebruikt deze plugin nog. Haal hem eerst van het scherm.",
-        "no_before": "Er is geen eerdere versie van deze plugin om naar terug te gaan."
+        "no_before": "Er is geen eerdere versie van deze plugin om naar terug te gaan.",
+        "draw": {
+          "gone": "Deze plugin is hier niet meer.",
+          "other_editor": "De app is bijgewerkt sinds deze pagina openging. Laad de pagina opnieuw en probeer het nog eens.",
+          "hardware": "Deze plugin heeft de onderdelen van een scherm nodig en is daarom alleen op het scherm zelf te zien.",
+          "machine": "Op dit soort apparaat kunnen geen plugins worden getekend. Op het scherm werkt de tegel wel.",
+          "memory": "Er is nu te weinig geheugen vrij om dit te tekenen: {free} MB, en er is {need} MB nodig. Probeer het later nog eens.",
+          "memory_out": "Het geheugen raakte vol tijdens het tekenen. Probeer het nog eens als er minder draait.",
+          "disk": "De schijf is te vol om dit te tekenen. Bij Instellingen kun je bouwbestanden opruimen.",
+          "tools": "Het tekengereedschap kon niet worden opgehaald. Controleer de internetverbinding en probeer het nog eens.",
+          "internet": "GitHub gaf geen antwoord. Controleer de internetverbinding en probeer het nog eens.",
+          "no_code": "De code van de plugin is niet gevonden op de plek waar hij vandaan kwam.",
+          "too_large": "Deze plugin is te groot om hier te tekenen.",
+          "code": "De code van de plugin kon niet voor de editor worden gebouwd. In het logboek staat waar het stopte; de maker kan daar iets mee.",
+          "unfit": "Deze plugin gebruikt iets dat de editor niet kan laten zien. Op het scherm werkt de tegel wel.",
+          "refused": "De tekening kwam niet door de controle van Tessera en wordt niet getoond.",
+          "slow": "Het tekenen duurde te lang en is gestopt. Probeer het nog eens als er minder draait."
+        }
       },
       "extras": {
         "request": "Deze extra kan op dit scherm niet zo worden gewijzigd."
@@ -1161,7 +1186,9 @@
         "mismatch": "Deze buildserver antwoordde met een andere vingerafdruk dan die je hebt gecontroleerd. Zoek hem opnieuw op.",
         "not_paired": "Koppel eerst een buildserver.",
         "unknown": "De buildserver kent Tessera niet meer. Koppel hem opnieuw.",
-        "pending": "De buildserver heeft Tessera nog niet geaccepteerd."
+        "pending": "De buildserver heeft Tessera nog niet geaccepteerd.",
+        "gone": "Die buildserver staat niet meer in de lijst.",
+        "last_on": "Er moet er minstens één aan blijven, anders kan er niets gebouwd worden."
       },
       "build_files": {
         "automatic": "Automatisch opruimen kan alleen aan of uit staan.",
@@ -1244,10 +1271,16 @@
         "slow": "Het lezen van het bord duurde te lang. Probeer het opnieuw.",
         "in_use": "Deze schermen gebruiken dit bord nog: {screens}.",
         "unknown": "Tessera heeft dit bord niet (meer).",
+        "rate_not_here": "Sterren geef je als je een scherm met dit bord hebt.",
         "not_listed": "Dit bord staat niet meer in de lijst met communityborden.",
         "blocked": "Dit bord is stopgezet: {why}",
         "waits": "De nieuwe Tessera werkt nog niet met dit bord. {maker}, die het bijhoudt, weet ervan. Je scherm blijft werken, en de update verschijnt hier zodra het bord klaar is.",
         "together": "Deze Tessera hoort bij versie {version} van je bord. Werk het bord bij, dan komen ze samen."
+      },
+      "lock": {
+        "digits": "De code is vier cijfers.",
+        "no_code": "Stel eerst een pincode in voor dit scherm.",
+        "unreachable": "Het scherm was niet te bereiken, dus de pincode is niet veranderd. Probeer het opnieuw als het online is."
       }
     },
     "status": {
@@ -1286,8 +1319,6 @@
     "notify": {
       "update_stopped": "Automatisch bijwerken is gestopt bij {name}: {reason} De overige schermen zijn niet aangeraakt.",
       "plugin_failed": "{names} bouwde niet op {screen}: {reason} Het scherm draait nog wat het draaide. Open Tessera en dan de Plugins-tab van het scherm voor de reden en het log.",
-      "updates": "Er staan updates klaar voor je schermen. Open Tessera om ze te installeren.",
-      "updates_firmware": "firmware {version}",
       "plugin_waits": "{names} is gebouwd voor {screen}, maar {screen} was niet bereikbaar. Het installeert vanzelf zodra het scherm terug is."
     },
     "labels": {
@@ -2505,6 +2536,8 @@
       "hourly": "verwachting per uur",
       "glow": "gevuld met licht",
       "sky": "lucht",
+      "disc": "kleuren op het icoon",
+      "colours": "gevuld met kleuren",
       "graph": "grafiek",
       "meter": "meter",
       "digital": "digitale klok",
@@ -2558,8 +2591,12 @@
         "hourly": "Verwachting per uur",
         "glow": "Gevuld met licht",
         "sky": "Lucht",
+        "disc": "Kleuren op het icoon",
+        "colours": "Gevuld met kleuren",
         "glow_hint": "De hele tegel is het licht van de lamp, zo ver als hij gedimd is. Sleep met je vinger om te dimmen, tik om te schakelen, houd vast voor de kaart.",
         "sky_hint": "De tegel is de lucht buiten: wolken die drijven, regen, sneeuw en sterren, met de temperatuur erop.",
+        "disc_hint": "Het rondje achter het icoon krijgt de kleuren van de lampen in deze scène. Home Assistant kent de kleuren van scènes die in Home Assistant zelf zijn gemaakt; een andere scène, zoals een van een Hue-bridge, houdt de gewone tegel.",
+        "colours_hint": "De hele tegel krijgt de kleuren van de lampen in deze scène en licht op als de scène aangaat. Home Assistant kent de kleuren van scènes die in Home Assistant zelf zijn gemaakt; een andere scène, zoals een van een Hue-bridge, houdt de gewone tegel.",
         "scene_needs_board": "Dit scherm heeft niet genoeg geheugen om dit te tekenen en toont de standaardtegel.",
         "graph": "Grafiek",
         "meter": "Meter",
@@ -3634,6 +3671,9 @@
           "off": "Geen stand-by",
           "night": "Nacht {start} tot {end}"
         },
+        "lock": {
+          "title": "Pincode en slot"
+        },
         "navigation": {
           "title": "Navigatie",
           "home_after": "Terug naar Thuis na {time}"
@@ -3652,6 +3692,33 @@
         "night": "Nacht",
         "pages": "Van pagina naar pagina",
         "home": "Terug naar Thuis"
+      },
+      "lock": {
+        "off": "Uit",
+        "set_idle": "Pincode ingesteld, niets op slot",
+        "code": "Pincode",
+        "intro": "Kies een code van 4 cijfers. Daarna zet je het scherm op slot, of alleen de pagina's die je kiest.",
+        "new_code": "Kies een nieuwe code van 4 cijfers.",
+        "digit": "Cijfer {n}",
+        "set_up": "Instellen",
+        "set": "Ingesteld",
+        "change": "Wijzigen",
+        "forgot": "Code vergeten? Stel hier een nieuwe in. Het scherm bewaart de code en laat hem nergens zien.",
+        "update_first": "Werk eerst dit scherm bij. Daarna kun je hier een pincode instellen.",
+        "offline": "Dit scherm is offline. Een nieuwe pincode gaat rechtstreeks naar het scherm, dus dat kan pas als het weer online is.",
+        "screen_title": "Hele scherm",
+        "screen_label": "Op slot na stand-by",
+        "after": "Na {time} zonder aanraking, en na een herstart. Je ziet de pagina, maar bedienen kan pas na de code.",
+        "after_standby": "Na de standby-tijd zonder aanraking, en na een herstart. Je ziet de pagina, maar bedienen kan pas na de code.",
+        "above": "De deurbel, gesprekken, meldingen en het alarm komen er altijd overheen.",
+        "pages_title": "Losse pagina's",
+        "pages_hint": "Zo'n pagina vraagt de code als je hem opent, en gaat weer op slot zodra je hem verlaat.",
+        "choose_now": "Kies nu wat er op slot gaat: het hele scherm, of alleen een paar pagina's.",
+        "cable": "Het slot houdt huisgenoten en bezoek tegen, niet iemand die het scherm met een USB-kabel aansluit.",
+        "remove_title": "Pincode verwijderen?",
+        "remove_detail": "Dit gaat van het slot: {names}. Iedereen kan dan alles bedienen.",
+        "remove_idle": "Er staat nu niets op slot. Je kunt altijd een nieuwe instellen.",
+        "standby_note": "Met een pincode staan deze twee niet meer op het scherm zelf: ze bepalen wanneer het op slot gaat."
       }
     },
     "update": {
@@ -3789,41 +3856,52 @@
         "cancel": "Annuleren",
         "wait_title": "Accepteer Tessera op {name}",
         "wait_text": "Open Pairing requests op de buildserver, controleer dat die deze emoji voor Tessera toont en accepteer.",
-        "paired": "Gekoppeld met {name}. Schermen worden voortaan daar gebouwd.",
+        "paired": "Gekoppeld met {name}.",
         "status": {
           "connecting": "Verbinden…",
-          "online": "Klaar",
+          "online": "Online",
           "busy": "Bezig met een andere build",
-          "offline": "Niet bereikbaar",
+          "offline": "Offline",
           "pending": "Wacht op jouw akkoord",
           "update": "Moet bijgewerkt worden",
           "refused": "Niet meer gekoppeld",
-          "mismatch": "Vingerafdruk veranderd"
+          "mismatch": "Vingerafdruk veranderd",
+          "building": "Bouwt"
         },
-        "offline_text": "Tot hij terug is, wordt hier gebouwd.",
+        "offline_text": "Hij doet vanzelf weer mee zodra hij aan staat.",
         "refused_text": "{name} kent Tessera niet meer, of niemand heeft op tijd geaccepteerd. Koppel opnieuw om daar te bouwen.",
         "mismatch_text": "{name} antwoordde met een andere vingerafdruk dan die je hebt gecontroleerd. Heb je hem opnieuw geïnstalleerd, koppel dan opnieuw.",
         "send": "Schermen op deze server bouwen",
-        "send_hint": "Uit, of als de server onbereikbaar is: dan wordt hier gebouwd.",
         "symbols": "Debug-informatie bewaren",
         "symbols_hint": "Om de oorzaak van een crash te vinden. Zet dit aan en werk het scherm bij: het bestand om de volgende crash mee te lezen blijft dan hier bewaard. Downloads duren langer.",
         "symbols_kept": "Bewaard van de laatste build. Deze bestanden bevatten je wifi-wachtwoord en de sleutels van het scherm: deel ze alleen met iemand die je vertrouwt.",
         "symbols_file": "{name}.elf, {mb} MB",
         "version_same": "Bouwt met ESPHome {version}, dezelfde als Tessera.",
         "version_other": "Bouwt met ESPHome {ours}, die Tessera gebruikt. De server installeert die één keer, naast zijn eigen {theirs}.",
-        "update_text": "{name} kon ESPHome {ours} niet installeren, de versie waarmee Tessera bouwt. Daarom wordt elk scherm hier gebouwd, wat veel langer duurt. Werk ESPHome op de buildserver bij naar {ours} of nieuwer en bouw dan opnieuw. Hieronder staat wat de server zelf meldde: kan hij deze ESPHome helemaal niet installeren, gebruik dan een andere computer als buildserver.",
+        "update_text": "{name} kon ESPHome {ours} niet installeren, de versie waarmee Tessera bouwt. Daarom krijgt hij geen builds. Werk ESPHome op de buildserver bij naar {ours} of nieuwer en bouw dan opnieuw. Hieronder staat wat de server zelf meldde: kan hij deze ESPHome helemaal niet installeren, gebruik dan een andere computer als buildserver.",
         "update_how": "Zo werk je hem bij",
         "building": "{file} bouwen · {step}",
         "last_server": "Laatste build: {file} op deze server in {time}.",
-        "last_here": "Laatste build: {file} hier gebouwd, {reason}.",
+        "last_here": "Laatste build: {file} is niet op deze server gebouwd, {reason}.",
         "last_failed": "Laatste build: {file} mislukte op deze server. Het log zegt waarom.",
         "minutes": "{m} min {s} s",
         "seconds": "{s} s",
         "pair_again": "Opnieuw koppelen",
         "forget": "Vergeten",
-        "forget_confirm": "{name} vergeten? Schermen worden dan weer hier gebouwd. Om Tessera ook daar te verwijderen, haal je het weg uit de gekoppelde apparaten van de buildserver.",
+        "forget_confirm": "{name} vergeten? Om Tessera ook daar te verwijderen, haal je het weg uit de gekoppelde apparaten van de buildserver.",
         "forget_go": "Vergeten",
-        "unavailable": "Deze Tessera kan niet met een buildserver praten."
+        "unavailable": "Deze Tessera kan niet met een buildserver praten.",
+        "another": "Nog een koppelen",
+        "order_hint": "Een build gaat naar de eerste die aan staat, online is en vrij is. Sleep een rij om de volgorde te veranderen.",
+        "first": "Eerst",
+        "then": "Daarna",
+        "here_name": "Home Assistant zelf",
+        "here_on": "Bouwt als geen van deze kan.",
+        "here_off": "Uit: builds wachten tot een van deze er is.",
+        "off": "Uit: krijgt geen nieuwe builds.",
+        "waiting": "Builds die hierop wachten: {n}",
+        "last_on": "De enige die aan staat, dus die blijft aan.",
+        "move": "{name}, plek {n}. De pijltjestoetsen verplaatsen hem omhoog of omlaag."
       },
       "build_files": {
         "title": "Buildbestanden",
@@ -3862,7 +3940,8 @@
           "server": "Op buildserver {name}",
           "server_update": "Buildserver {name} moet bijgewerkt worden",
           "server_pending": "Buildserver {name} wacht op goedkeuring",
-          "no_server": "Gebouwd in deze app"
+          "no_server": "Gebouwd in deze app",
+          "servers": "Gebouwd op {names}"
         },
         "language": {
           "auto": "{name}, van Home Assistant",
@@ -4649,7 +4728,17 @@
       "allow_actions": "Acties toestaan",
       "actions_allowed": "{name} mag je apparaten nu bedienen.",
       "home_control_hint": "Zet de thuisknop links in de bovenbalk van deze pagina. Hij gaat naar de thuispagina.",
-      "place_on_new_page": "Op een nieuwe pagina"
+      "place_on_new_page": "Op een nieuwe pagina",
+      "lock": {
+        "title": "Slot",
+        "locked": "Op slot",
+        "hint": "Het scherm vraagt de pincode als je deze pagina opent, en doet hem weer op slot zodra je hem verlaat.",
+        "page": "Pagina op slot",
+        "first": "Stel eerst een pincode in",
+        "put_on": "Op slot zetten",
+        "take_off": "Van het slot halen",
+        "copied_open": "Indeling overgenomen van {name}. De pagina's die daar op slot zijn, zijn hier open: zet ze op slot bij de instellingen van elke pagina."
+      }
     },
     "feedback": {
       "question": "Werkt je scherm zoals je verwacht?",
@@ -4932,7 +5021,7 @@
       "intro": "Extra's voor je schermen: tegels voor op een pagina, iets wat het hele scherm extra kan, of hardware op het bordje. Een plugin wordt in de firmware van een scherm gebouwd, dus je kiest per scherm welke het krijgt.",
       "risk": {
         "title": "Plugins zijn op eigen risico",
-        "text": "Elke plugin kost een deel van het geheugen en de rekentijd van een scherm. Een paar gaan goed samen, maar veel tegelijk (bijvoorbeeld een spraakassistent, een Bluetooth-proxy en een camera) kunnen het geheugen vullen en een scherm traag maken, laten vastlopen of herstarten. Je kunt het proberen, maar voeg er een of twee tegelijk toe en kijk of het scherm stabiel blijft. Doet het vreemd, haal dan eerst de nieuwste eraf.",
+        "text": "Elke plugin kost een deel van het geheugen en de rekentijd van een scherm. Een paar gaan goed samen, maar veel tegelijk (bijvoorbeeld een spraakassistent, een Bluetooth-proxy en een camera) kunnen het geheugen vullen en een scherm traag maken, laten vastlopen of herstarten. Je kunt het proberen: kijk daarna of het scherm stabiel blijft. Doet het vreemd, haal dan eerst de nieuwste eraf.",
         "many": "{screen} draait na deze build {n} plugins. Zoveel kan een scherm instabiel maken: doet het vreemd, haal er dan een paar af."
       },
       "search": "Zoek op naam, maker of wat hij doet",
@@ -4940,8 +5029,6 @@
       "from_tessera": "Van Tessera",
       "by": "Door {maker}",
       "label": {
-        "tessera": "Van Tessera",
-        "community": "Community",
         "test": "Test"
       },
       "state": {
@@ -5027,14 +5114,16 @@
       },
       "may": {
         "title": "Wat hij mag",
-        "ha": "Gebruikt deze Home Assistant-commando's",
         "ha_none": "Voert geen acties uit in Home Assistant",
         "network": "Maakt verbinding met {hosts}",
         "network_none": "Maakt geen verbindingen buiten Home Assistant",
-        "read": "Leest deze entiteiten uit Home Assistant",
         "sends": "Stuurt naar {host}: {what}",
         "sends_option": "{attributes} van de entiteit die je kiest voor {option}",
-        "sends_state": "status"
+        "sends_state": "status",
+        "operates": "Bedient in je huis: {what}",
+        "asks": "Leest gegevens uit Home Assistant",
+        "nothing_else": "En verder niets",
+        "exact": "De precieze rechten"
       },
       "warning": "Een plugin draait op je scherm met volledige toegang ertoe, ook tot de Wi-Fi en de acties die het scherm in Home Assistant mag uitvoeren, en zijn build draait in deze app, waar hij bij je Home Assistant-configuratie kan. Voeg alleen plugins toe van makers die je vertrouwt, of lees eerst de code.",
       "room": {
@@ -5085,11 +5174,10 @@
       },
       "update_all": "{n} scherm bijwerken naar {version} | {n} schermen bijwerken naar {version}",
       "tab": {
-        "intro": "De plugins die {screen} draait, en wat er nog bij kan. Wat je toevoegt wordt samen geïnstalleerd, in één build van dit scherm.",
         "all": "Alle plugins",
-        "here": "Op dit scherm",
-        "add": "Toevoegen",
         "misfits": "Past niet op dit scherm ({n}) | Passen niet op dit scherm ({n})",
+        "fitting_only": "Alleen wat op dit scherm past",
+        "none_more": "Niets meer van deze soort om toe te voegen.",
         "updates_rights": "{names} vraagt om andere rechten dan eerst. | {names} vragen om andere rechten dan eerst.",
         "update_all": "Alles bijwerken op dit scherm"
       },
@@ -5105,7 +5193,8 @@
         "part_needs": "Heeft een {what} op het scherm nodig"
       },
       "readme": {
-        "title": "Lees mij"
+        "title": "Lees mij",
+        "more": "Meer lezen"
       },
       "english_only": "Alleen in het Engels",
       "build_note": "Installeren bouwt de firmware van dit scherm opnieuw en stuurt die via wifi, een paar minuten per scherm. De plugin staat in de YAML van het scherm, dus een build in ESPHome Device Builder heeft hem ook.",
@@ -5385,6 +5474,48 @@
       "back": {
         "button": "Terug naar {version}",
         "not_running": "{screen} kwam na de update terug zonder {name}. Terug naar de vorige versie helpt meestal."
+      },
+      "store": {
+        "examples": "Trein, afval, zonnepanelen, muziek",
+        "try": "Probeer eens:",
+        "wish": "Is het er nog niet? Vraag erom op de wensenlijst",
+        "on": "Op {screen}",
+        "suits": "Past bij jouw huis",
+        "suits_note": "Op basis van wat er in je Home Assistant zit",
+        "used": "Meest gebruikt",
+        "homes": "in {n} huis | in {n} huizen",
+        "fresh": "Nieuw en bijgewerkt",
+        "all": "Alle plugins",
+        "back": "terug",
+        "more": "verder",
+        "why": {
+          "works": "Werkt met {name}",
+          "device": "Past bij je {name}",
+          "entity": "Kan {name} tonen",
+          "country": "Voor {name}"
+        }
+      },
+      "space": {
+        "plenty": "Nog ruim plaats",
+        "left": "Nog {kb} KB plaats",
+        "tight": "Bijna vol: nog {kb} KB",
+        "many": "Dat is veel voor één scherm"
+      },
+      "after": {
+        "plenty": "Past op {screen}, met daarna nog ruim plaats",
+        "left": "Past op {screen}, daarna is er nog {kb} KB",
+        "tight": "Past op {screen}, maar daarna is het bijna vol: nog {kb} KB"
+      },
+      "shots": {
+        "label": "Beelden van {name}",
+        "large": "groot tonen",
+        "tiles": "Op een pagina",
+        "page": "De hele pagina",
+        "card": "Zijn venster",
+        "saver": "Screensaver",
+        "column": "In de zijbalk",
+        "bar": "In de bovenbalk",
+        "settings": "De instellingen"
       }
     },
     "plugin_tile": {
@@ -5454,6 +5585,12 @@
           "cancelled": "hij is op de buildserver gestopt",
           "fetch": "de firmware kwam niet terug",
           "bundle": "de YAML kon niet worden ingepakt"
+        },
+        "waits": {
+          "offline": "Wacht op {name}, die offline is",
+          "refused": "Wacht op {name}, die opnieuw gekoppeld moet worden",
+          "provision": "Wacht op {name}, die een ESPHome-update nodig heeft",
+          "busy": "Wacht op {name}, die bezig is"
         }
       },
       "icons": "Bouwt met zijn iconen",
@@ -5963,7 +6100,8 @@
       "offer_text": "Tessera kan dit scherm indelen met je ruimtes en apparaten uit Home Assistant. Daarna kun je alles aanpassen.",
       "offer_room": "Tessera begint met {room}, waar dit scherm staat, en neemt daarna de rest van je huis. Daarna kun je alles aanpassen.",
       "offer_make": "Eerste indeling maken",
-      "offer_empty": "Leeg beginnen"
+      "offer_empty": "Zelf kiezen",
+      "send": "Zet op het scherm"
     },
     "layoutbot": {
       "name": "Layoutbot",
@@ -6056,6 +6194,16 @@
       "send_off": "OK-knop",
       "send_off_hint": "De code gaat als je op OK tikt. Home Assistant zegt niet hoeveel cijfers een code heeft.",
       "send_on_hint": "De code gaat vanzelf na {digits} cijfers, zonder OK. Kies dit alleen als elke code van dit alarm {digits} cijfers heeft: een code die te vroeg gaat telt als een foute.",
+      "after_label": "Na de juiste code",
+      "after_back": "De pagina die er stond",
+      "after_page": "Een pagina naar keuze",
+      "after_standby": "De screensaver",
+      "after_stay": "Het alarm blijft open",
+      "after_back_hint": "Het scherm waarop je de code intikt laat even zien dat het alarm uit is, en daarna de pagina die er stond.",
+      "after_page_hint": "Het scherm waarop je de code intikt opent de pagina die je hier kiest, bijvoorbeeld die met je lampen. Het blijft die pagina, ook als je de volgorde van je pagina's verandert.",
+      "after_standby_hint": "Het scherm waarop je de code intikt gaat naar zijn screensaver, of op zwart als het er geen heeft.",
+      "after_stay_hint": "Het scherm waarop je de code intikt houdt het alarm open, met de knoppen om het weer aan te zetten.",
+      "after_others": "Je andere schermen gaan vanzelf terug naar wat ze deden.",
       "saved": "Opgeslagen. Je schermen hebben het zo.",
       "how_title": "Hoe het werkt op het scherm",
       "how_wake": "Telt het alarm af omdat er iemand binnenkwam, of gaat het af, dan worden de gekozen schermen wakker en openen ze het toetsenblok. Telt het af naar inschakelen, dan toont de kaart van het alarm een knop Uitschakelen.",
@@ -6533,6 +6681,30 @@
           "text": "De hulp vertelt de AI ook hoe je bord in deze lijst komt. Daarna verschijnt elke versie die je publiceert hier vanzelf. Zeg tegen de AI:",
           "say": "Deel mijn bord met iedereen."
         }
+      },
+      "like_ask": "Je like telt mee in een openbaar aantal per bord. Alleen het aantal is openbaar: er gaat niets mee over jou, Home Assistant of je schermen.",
+      "like_hint": "Geef een hartje, ook als je er geen hebt: een bedankje aan de maker.",
+      "counting": {
+        "label": "Tel mijn communityborden mee",
+        "hint": "Eén keer per dag de namen en versies van de communityborden die je hebt. Niets anders.",
+        "on_hint": "Aan: één keer per dag gaan de namen en versies van je communityborden naar Tessera. Uitzetten haalt ze daar weg."
+      }
+    },
+    "drawing": {
+      "go": "Teken deze tegel",
+      "again": "Opnieuw proberen",
+      "about": "Tessera kan de tegel van deze plugin hier tekenen. Dat gebeurt op het apparaat waar Home Assistant op draait en duurt een minuut of twee.",
+      "tools_once": "De eerste keer haalt Tessera het tekengereedschap op. Dat blijft bewaard voor de volgende tekening.",
+      "ready": "{name} is nu getekend in de editor",
+      "failed": "Niet getekend",
+      "first_drawing": "Eerst wordt {name} getekend",
+      "first_screen": "Eerst wordt {name} gebouwd",
+      "step": {
+        "start": "Begint",
+        "tools": "Haalt het tekengereedschap op",
+        "code": "Haalt de code van de plugin op",
+        "build": "Wordt getekend",
+        "check": "Bijna klaar"
       }
     }
   }

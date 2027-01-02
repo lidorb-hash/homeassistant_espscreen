@@ -161,6 +161,37 @@ What proves the card's look, without eyes:
 - `web/wasm/test_state_look.mjs` in the firmware preview: an entity that is off is Home Assistant's grey (its icon and
   its circle), one that is on is not, every domain alike, and a light that is off shows the crossed-out bulb.
 
+## Words on a drawing
+
+Words and icons that stand on a picture, a gradient or a plugin's drawing cannot take a role's colour: the ground under
+them is anything. One rule says what reads there, `components/smart_display/ground_ink.h`, for the bars over a page that
+is one drawing (`bar_ink.h`, docs/PLUGINS.md) and for a scene in its lamps' colours (docs/SCENES.md). Who draws gives the
+points behind the words; the rule measures by tone (L*), the lightness an eye sees.
+
+- `read` and `choose`: dark or white, whichever stands out; where neither does, how far the drawing gives way, into the
+  dark (a cover) or into the light (`Way::LIGHTER`, a drawing that is light itself). `SMALL` is for small words, `LARGE`
+  for large ones and signs.
+- `deep`: on a light drawing, a deep tint of the drawing's own colour, as deep as it takes to read (`DEEP_SIGN` for an
+  icon, `DEEP_WORDS` for small words).
+
+Something new that puts words on a drawing uses these, not a rule of its own (`tests/test_ground_ink.cpp`). What was
+learned making the scene's tile, for the next one:
+
+- **The ground first, then the ink.** A ground is light all over or dark all over, with its calmest part under the words.
+  Where it is light it is colours and white, and a shade in it is less of the same colour, never black laid over it.
+- **On a light ground `deep`, not near black.** Near black passes every contrast and is still hard to look at. The two
+  numbers are a floor: the ink goes no deeper than it takes.
+- **Measure behind the words themselves**, at the worst twentieth, and by tone; not over the whole card, and not by HSL.
+- **An icon keeps its disc**, as glass over the colours (white, or a light shade on a ground that is almost white): the tile
+  stays one of the family. On a disc that is in colours itself, soft light in its middle does the same.
+- **Words that do not read: the whole ground gives way**, over its full height or width, never a patch, an outline or a
+  shadow around them.
+- **Judge on real data**, the hard cases first (almost white, one deep colour, every hue at once), on a light and a dark
+  page. For one open question, draw that one thing in a few ways side by side and leave the rest as it was.
+
+The same for the makers of plugins: `design/ground.md` in the plugins' repository. The plugin API has no call for this ink
+yet, so a plugin reckons it itself.
+
 ## Adding a colour
 
 1. **A role**: one line in `enum Role` and one row in `ROLES`, in the same order (the tests read

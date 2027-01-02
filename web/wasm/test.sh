@@ -23,6 +23,7 @@ node web/wasm/test_face_parts.mjs
 node web/wasm/test_card_paint.mjs
 node web/wasm/test_card_labels.mjs
 node web/wasm/test_page_keys.mjs
+node web/wasm/test_lock.mjs
 node web/wasm/test_covered_swipe.mjs
 node web/wasm/test_keys_held.mjs
 node web/wasm/test_tile_presses.mjs
@@ -92,6 +93,14 @@ PREVIEW_WIDTH=720 PREVIEW_HEIGHT=720 PREVIEW_DPI=254 node web/wasm/test_images.m
 PREVIEW_WIDTH=720 PREVIEW_HEIGHT=720 PREVIEW_DPI=254 node web/wasm/test_runtime.mjs
 PREVIEW_WIDTH=800 PREVIEW_HEIGHT=480 PREVIEW_COLUMNS=3 node web/wasm/test_runtime.mjs
 PREVIEW_WIDTH=480 PREVIEW_HEIGHT=800 node web/wasm/test_runtime.mjs
+
+# The preview at a board's pace, and the simulator on it (docs/SIMULATOR.md).
+node web/wasm/test_pace.mjs
+node simulator/test_conditions.mjs
+node simulator/test_serve.mjs
+node simulator/test_compare.mjs
+node simulator/test_engine.mjs
+node simulator/test_start.mjs
 
 # A plugin's own code in the preview (docs/EMULATOR_ARCHITECTURE.md, "Plugins"): the preview probe built into a module,
 # loaded into the preview and read back. Building the probe needs Emscripten; where em++ is not on the PATH the test

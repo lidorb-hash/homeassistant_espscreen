@@ -52,6 +52,13 @@ cyd9342:
   status: experimental
   # The same board with an ILI9342 display controller (GitHub #50): the CYD's own file with only the display changed.
 
+cyd32:
+  file: cyd-2432s032c.yaml
+  name: CYD
+  model: ESP32-2432S032C
+  status: new
+  # Only the C, with the GT911 touch panel (docs/CYD32.md): the R and the N carry the same print on the board.
+
 guition:
   file: guition-4848s040.yaml
   name: Guition
@@ -329,6 +336,7 @@ waveshare101:
   # one (website wish 125). Its speaker and microphones are the Waveshare P4 86 panel's audio, not yet tried on it.
   # Its extras under Screen settings, in this order (docs/SETTINGS.md, "A board's own settings").
   settings: [media_player, microphone, call_ringtone, do_not_disturb, call_voice_switching, microphone_gain, automatic_gain, echo_cancellation]
+  prebuilt: {full: [voice_assist, tap_sound]}
 
 waveshare101v3:
   file: waveshare101-v3.yaml
@@ -340,6 +348,7 @@ waveshare101v3:
   # with the repository's display driver (docs/WAVESHARE101.md). Tested at length by the project on its own glass.
   # Its extras under Screen settings, in this order (docs/SETTINGS.md, "A board's own settings").
   settings: [media_player, microphone, call_ringtone, do_not_disturb, call_voice_switching, microphone_gain, automatic_gain, echo_cancellation]
+  prebuilt: {full: [voice_assist, tap_sound]}
 
 waveshare43c:
   file: waveshare43c.yaml

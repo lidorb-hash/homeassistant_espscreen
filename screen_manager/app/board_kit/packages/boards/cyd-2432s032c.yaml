@@ -1,0 +1,62 @@
+############################################################
+# ESP Screens - CYD ESP32-2432S032C (the 3.2-inch "Cheap Yellow Display" with capacitive touch)
+# A 320x240 ST7789V display and a GT911 touch panel, on an ESP32 with 4 MB of flash and no PSRAM.
+#
+# The board says only "ESP32-2432S032" on its back. Three boards carry that name: this one has a GT911 on the small
+# flat cable of its glass; the R has an XPT2046 resistive touch panel and the N has no touch, and neither is this file's.
+#
+# Its hardware is packages/hardware/cyd-2432s032c.yaml, which shares packages/hardware/sunton-cyd.yaml with the
+# 2.8-inch CYD. docs/CYD32.md says what has been tried on the glass.
+############################################################
+packages:
+  # The ESP32, the display and its bus, the backlight, the LED and the touch panel.
+  hardware: !include ../hardware/cyd-2432s032c.yaml
+  # How every board's firmware is built (ESP-IDF, as ESPHome recommends it).
+  build: !include ../hardware/esp-idf.yaml
+  # Wide update slots for 4 MB of flash, and the way a screen that is out there gets them.
+  flash: !include ../hardware/flash-4mb.yaml
+  # Every size of the compact look; LOOK_SCALE below keeps them as they were drawn.
+  look: !include ../looks/compact.yaml
+  touch: !include ../features/capacitive-touch.yaml
+  backlight: !include ../features/backlight.yaml
+  self_test: !include ../features/self-test.yaml
+  # The light on the RGB LED beside the glass (the outputs are in the hardware file).
+  led: !include ../features/rgb-led.yaml
+  # The BOOT key, GPIO0, as the standby key: a press puts the screen in standby or wakes it.
+  standby_key: !include ../features/standby-key.yaml
+
+substitutions:
+  # The key of this board file; the firmware reports it so ESP Screens knows what board a screen is.
+  BOARD_ID: "cyd32"
+  DEVICE_NAME: "cyd32-new"
+  DEVICE_FRIENDLY_NAME: "My CYD"
+  STANDBY_KEY_PIN: GPIO0                        # the standby key (features/standby-key.yaml)
+  # The bedside clock draws with the display step this board has anyway, as on the other boards with 4 MB of flash
+  # (looks/shared/digits.yaml).
+  BEDSIDE_OWN_DIGITS: "0"
+
+  # The glass: the panel's own pixels and its density, 400 diagonal pixels over 3.2 inches.
+  PANEL_W: "240"
+  PANEL_H: "320"
+  DISPLAY_DPI: "125"
+  # The look's sizes as they were drawn on the 2.8-inch CYD, chosen on this glass: it has the same pixels on a larger
+  # panel, and scaled to its density the letters came out smaller still (10 px) in cards with room to spare. A tile's
+  # words are a step larger than the look's own 11 px, and a wide card's name keeps that same letter.
+  LOOK_SCALE: "1.0"
+  FONT_LABEL_SIZE: "14"
+  FONT_SUBLABEL_SIZE: "12"
+  WIDE_NAME_FONT: "label"
+  # The LVGL angle that lays this panel out lying down (320 x 240). Standing up is a quarter further.
+  ROTATION_LANDSCAPE: "90"
+  # The tile grid: columns and rows of cells lying down, and standing up.
+  GRID_COLS: "2"
+  GRID_ROWS: "3"
+  GRID_COLS_PORTRAIT: "1"
+  GRID_ROWS_PORTRAIT: "4"
+  LVGL_BUFFER_SIZE: "12%"                       # LVGL's draw buffer as a share of the screen
+
+  # Hardware a screen's own YAML may change (docs/EASY_SETUP.md, "Hardware-specific YAML overrides").
+  DISPLAY_MODEL: "ST7789V"                      # ESPHome's mipi_spi model of the display controller
+  DISPLAY_DATA_RATE: "40MHz"                    # the display's SPI clock, as on the 2.8-inch CYD
+  DISPLAY_INVERT_COLORS: "true"                 # an IPS panel: without it every colour is its opposite
+  BACKLIGHT_FREQUENCY: "1000Hz"                 # the backlight's PWM; see the output block of the hardware file

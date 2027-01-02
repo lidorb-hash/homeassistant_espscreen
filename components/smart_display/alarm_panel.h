@@ -24,9 +24,11 @@
 //   and every wrong code after that doubles the time, up to 15 minutes. A code that works starts the count again.
 // Also held by tests/test_alarm_panel.py: the tile and the card with its keypad, from the app to the firmware.
 #include <cstdint>
+#include <cstdlib>
 #include <string>
 #include <vector>
 #include "climate_card.h"
+#include "code_lockout.h"
 #include "theme.h"
 #include "tile_catalogue.h"
 #include "ui_scale.h"
@@ -176,6 +178,64 @@ struct Attempt {
   }
 };
 
+// ---- What a screen does once the alarm is off ----
+// The choice of the Events page (the app's alarm_screens, a tile's `alarm_after`) is for the screen the code was typed
+// on: back to the page it was on, a page, standby with its screensaver, or its card stays. The app keeps a page by its
+// id and sends the place it has in the layout that this very option comes with, as for a Go to page tile.
+constexpr uint8_t AFTER_BACK = 0, AFTER_PAGES = 99, AFTER_STAY = 254, AFTER_STANDBY = 255;
+inline uint8_t after(const std::string &option) {
+  if (option == "stay") return AFTER_STAY;
+  if (option == "standby") return AFTER_STANDBY;
+  const int page = std::atoi(option.c_str());
+  return page >= 1 && page <= AFTER_PAGES ? (uint8_t) page : AFTER_BACK;
+}
+
+// How long the screen the code was typed on shows that the alarm is off, before it goes on. A finger in that time keeps
+// the card.
+constexpr uint16_t OFF_SHOWN_MS = 1500;
+
+enum class Next : uint8_t { STAY, BACK, REST, PAGE, STANDBY };
+// One time an alarm had this screen: from the keypad that came by itself, or the code that was typed, until the panel
+// is off or armed again. A screen that only woke along goes back to what it did, whatever the choice is: its card
+// closes, and where it was in standby and no finger touched it since, it rests again (REST).
+struct Visit {
+  bool on = false;                       // the card came by itself
+  bool rested = false, by_hand = false;  // the screen was in standby then, and one asked for by hand
+  bool here = false;                     // the code was typed on this screen, and it was right
+  bool leaving = false;                  // the alarm is off or armed again
+  uint16_t shown = 0;                    // how long the card still says so
+  uint32_t since = 0, off_at = 0;
+
+  // The card comes by itself; for a second time in one visit (it counted, now it goes off), what was before stays.
+  void came(bool standby, bool hand, uint32_t now) {
+    if (!on) {
+      on = true;
+      rested = standby;
+      by_hand = hand;
+      since = now;
+    }
+    here = leaving = false;
+  }
+  // A state of the panel arrived. `shown_ms`: how long the card of a code typed here still says that it is off.
+  void state(const std::string &now_is, uint32_t now, uint16_t shown_ms) {
+    if (leaving || !(on || here) || !(now_is == "disarmed" || armed(now_is))) return;
+    leaving = true;
+    off_at = now;
+    shown = here ? shown_ms : 0;
+  }
+  bool due(uint32_t now) const { return leaving && now - off_at >= shown; }
+  // The finger that came down `pressed_ago` ms ago did so while the card said that the alarm is off: the card is
+  // theirs.
+  bool kept(uint32_t pressed_ago, uint32_t now) const { return here && leaving && pressed_ago < now - off_at; }
+  Next next(uint8_t choice, bool touched) const {
+    if (!here) return rested && !touched ? Next::REST : Next::BACK;
+    return choice == AFTER_STAY      ? Next::STAY
+           : choice == AFTER_STANDBY ? Next::STANDBY
+           : choice                  ? Next::PAGE
+                                     : Next::BACK;
+  }
+};
+
 // The keypad's lock after wrong codes: FREE_TRIES wrong codes lock it for FIRST_LOCK_S, every wrong code after that
 // doubles the time, up to MAX_LOCK_S. It counts on the screen's clock (millis), and what is left is saved, so a
 // restart does not open it (remaining_s and resume).
@@ -188,30 +248,9 @@ inline uint32_t lock_seconds(unsigned failures) {
   return seconds < MAX_LOCK_S ? seconds : MAX_LOCK_S;
 }
 
-struct Lockout {
-  uint32_t failures = 0, until = 0;  // until: millis() when the lock ends, while `closed`
-  bool closed = false;
-  bool locked(uint32_t now) const { return closed && (int32_t) (until - now) > 0; }
-  uint32_t remaining_s(uint32_t now) const { return locked(now) ? (until - now + 999) / 1000 : 0; }
-  // A wrong code; returns the seconds the keypad is now locked for (0: still open).
-  uint32_t fail(uint32_t now) {
-    ++failures;
-    const uint32_t seconds = lock_seconds(failures);
-    closed = seconds > 0;
-    until = now + seconds * 1000;
-    return seconds;
-  }
-  void success() {
-    failures = 0;
-    until = 0;
-    closed = false;
-  }
-  // After a restart: the failures and the seconds that were left when it was saved.
-  void resume(uint32_t saved_failures, uint32_t seconds_left, uint32_t now) {
-    failures = saved_failures;
-    closed = seconds_left > 0;
-    until = now + (seconds_left > MAX_LOCK_S ? MAX_LOCK_S : seconds_left) * 1000;
-  }
+// Counts on the screen's clock and outlives a restart: code_lockout.h.
+struct Lockout : code_lockout::Lockout {
+  Lockout() : code_lockout::Lockout{lock_seconds} {}
 };
 
 // Seconds left of an exit or entry delay, from the moment it ends (epoch) and the screen's clock; 0 when unknown.

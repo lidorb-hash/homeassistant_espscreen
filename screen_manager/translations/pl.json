@@ -215,7 +215,15 @@
       "call_voice_switching": "Przełączanie głosu",
       "echo_cancellation": "Usuwanie echa",
       "loop_pages": "Strony w pętli",
-      "dock_standing": "Dock zawsze widoczny"
+      "dock_standing": "Dock zawsze widoczny",
+      "connection": "Połączenie",
+      "speed": "Prędkość",
+      "connected_for": "Połączono od",
+      "cable": "Kabel sieciowy",
+      "cable_out": "Niepodłączony",
+      "cable_silent": "Router nie odpowiada",
+      "cable_stranger": "Home Assistant nieosiągalny",
+      "wifi_ready": "Gotowe do przejęcia"
     },
     "doorbell": {
       "sound_on": "Dźwięk wł.",
@@ -1143,7 +1151,24 @@
         "rate_failed": "Gwiazdki nie zostały wysłane. Spróbuj za chwilę.",
         "count_failed": "Nie udało się wyłączyć liczenia: Tessera była nieosiągalna. Spróbuj za chwilę.",
         "forget_running": "Ekran nadal używa tej wtyczki. Najpierw zdejmij ją z ekranu.",
-        "no_before": "Nie ma wcześniejszej wersji tej wtyczki, do której można wrócić."
+        "no_before": "Nie ma wcześniejszej wersji tej wtyczki, do której można wrócić.",
+        "draw": {
+          "gone": "Tej wtyczki już tu nie ma.",
+          "other_editor": "Aplikacja została zaktualizowana po otwarciu tej strony. Odśwież stronę i spróbuj ponownie.",
+          "hardware": "Ta wtyczka potrzebuje podzespołów ekranu, więc widać ją tylko na samym ekranie.",
+          "machine": "Na tego typu urządzeniu nie można rysować wtyczek. Na ekranie kafelek działa.",
+          "memory": "Jest teraz za mało wolnej pamięci, aby rysować: {free} MB, a potrzeba {need} MB. Spróbuj później.",
+          "memory_out": "Podczas rysowania zabrakło pamięci. Spróbuj ponownie, gdy mniej rzeczy będzie działać.",
+          "disk": "Dysk jest zbyt pełny, aby rysować. W ustawieniach można wyczyścić pliki kompilacji.",
+          "tools": "Nie udało się pobrać narzędzi do rysowania. Sprawdź połączenie z internetem i spróbuj ponownie.",
+          "internet": "GitHub nie odpowiedział. Sprawdź połączenie z internetem i spróbuj ponownie.",
+          "no_code": "Nie znaleziono kodu wtyczki w miejscu, z którego pochodzi.",
+          "too_large": "Ta wtyczka jest za duża, aby narysować ją tutaj.",
+          "code": "Nie udało się zbudować kodu wtyczki dla edytora. Dziennik pokazuje, gdzie się zatrzymało; przyda się to autorowi.",
+          "unfit": "Ta wtyczka używa czegoś, czego edytor nie może pokazać. Na ekranie kafelek działa.",
+          "refused": "Rysunek nie przeszedł kontroli Tessery i nie jest pokazywany.",
+          "slow": "Rysowanie trwało zbyt długo i zostało zatrzymane. Spróbuj ponownie, gdy mniej rzeczy będzie działać."
+        }
       },
       "extras": {
         "request": "Tej zmiany dodatku nie można wprowadzić na tym ekranie."
@@ -1161,7 +1186,9 @@
         "mismatch": "Ten serwer kompilacji odpowiedział innym odciskiem niż ten, który sprawdzono. Wyszukaj go ponownie.",
         "not_paired": "Najpierw sparuj serwer kompilacji.",
         "unknown": "Serwer kompilacji nie zna już Tessera. Sparuj go ponownie.",
-        "pending": "Serwer kompilacji jeszcze nie zaakceptował Tessera."
+        "pending": "Serwer kompilacji jeszcze nie zaakceptował Tessera.",
+        "gone": "Tego serwera kompilacji nie ma już na liście.",
+        "last_on": "Co najmniej jeden musi pozostać włączony, inaczej niczego nie da się skompilować."
       },
       "build_files": {
         "automatic": "Automatyczne czyszczenie może być tylko włączone albo wyłączone.",
@@ -1244,10 +1271,16 @@
         "slow": "Wczytywanie płytki trwało zbyt długo. Spróbuj ponownie.",
         "in_use": "Te ekrany nadal używają tej płytki: {screens}.",
         "unknown": "Tessera nie ma (już) tej płytki.",
+        "rate_not_here": "Gwiazdki może dać każdy, kto ma ekran z tą płytką.",
         "not_listed": "Tej płytki nie ma już na liście płytek społeczności.",
         "blocked": "Ta płytka została wstrzymana: {why}",
         "waits": "Nowa Tessera nie buduje się jeszcze dla tej płytki. {maker}, kto o nią dba, już o tym wie. Twój ekran działa dalej, a aktualizacja pojawi się tutaj, gdy płytka będzie gotowa.",
         "together": "Ta Tessera wymaga wersji {version} twojej płytki. Zaktualizuj płytkę, a obie przyjdą razem."
+      },
+      "lock": {
+        "digits": "Kod ma cztery cyfry.",
+        "no_code": "Najpierw ustaw kod dla tego ekranu.",
+        "unreachable": "Nie udało się połączyć z ekranem, więc kod się nie zmienił. Spróbuj ponownie, gdy będzie online."
       }
     },
     "status": {
@@ -1286,8 +1319,6 @@
     "notify": {
       "update_stopped": "Automatyczna aktualizacja zatrzymała się na ekranie {name}: {reason} Pozostałe ekrany pozostały bez zmian.",
       "plugin_failed": "{names} nie skompilowała się na {screen}: {reason} Ekran działa dalej tak jak wcześniej. Otwórz Tessera, a potem kartę Wtyczki ekranu, aby zobaczyć powód i dziennik.",
-      "updates": "Są gotowe aktualizacje dla twoich ekranów. Otwórz Tessera, aby je zainstalować.",
-      "updates_firmware": "firmware {version}",
       "plugin_waits": "{names} jest skompilowane dla {screen}, ale {screen} był nieosiągalny. Zainstaluje się samo, gdy ekran wróci."
     },
     "labels": {
@@ -2449,7 +2480,7 @@
       "intro": "Dodatki do ekranów: kafelki na stronę, coś więcej dla całego ekranu albo sprzęt na płytce. Wtyczka jest wbudowywana w firmware ekranu, więc dla każdego ekranu wybierasz, które dostaje.",
       "risk": {
         "title": "Wtyczki na własne ryzyko",
-        "text": "Każda wtyczka zajmuje część pamięci i czasu procesora ekranu. Kilka dobrze działa razem, ale wiele naraz (na przykład asystent głosowy, proxy Bluetooth i kamera) może zapełnić pamięć i sprawić, że ekran zwolni, zawiesi się lub uruchomi ponownie. Możesz spróbować, ale dodawaj jedną lub dwie naraz i sprawdzaj, czy ekran działa stabilnie. Gdy zacznie sprawiać problemy, najpierw usuń najnowsze.",
+        "text": "Każda wtyczka zajmuje część pamięci i czasu procesora ekranu. Kilka dobrze działa razem, ale wiele naraz (na przykład asystent głosowy, proxy Bluetooth i kamera) może zapełnić pamięć i sprawić, że ekran zwolni, zawiesi się lub uruchomi ponownie. Możesz spróbować: sprawdź potem, czy ekran działa stabilnie. Gdy zacznie sprawiać problemy, najpierw usuń najnowsze.",
         "many": "Liczba wtyczek na ekranie {screen} po tej kompilacji: {n}. Tak wiele może sprawić, że ekran będzie niestabilny: jeśli sprawia problemy, usuń kilka."
       },
       "search": "Szukaj po nazwie, autorze lub funkcji",
@@ -2457,8 +2488,6 @@
       "from_tessera": "Od Tessera",
       "by": "Autor: {maker}",
       "label": {
-        "tessera": "Od Tessera",
-        "community": "Społeczność",
         "test": "Test"
       },
       "state": {
@@ -2543,14 +2572,16 @@
       },
       "may": {
         "title": "Co może robić",
-        "ha": "Używa tych poleceń Home Assistant",
         "ha_none": "Nie wykonuje żadnych akcji w Home Assistant",
         "network": "Łączy się z {hosts}",
         "network_none": "Nie łączy się z niczym poza Home Assistant",
-        "read": "Odczytuje te encje z Home Assistant",
         "sends": "Wysyła do {host}: {what}",
         "sends_option": "{attributes} encji, którą wybierzesz dla {option}",
-        "sends_state": "stan"
+        "sends_state": "stan",
+        "operates": "Steruje w twoim domu: {what}",
+        "asks": "Odczytuje dane z Home Assistant",
+        "nothing_else": "I nic więcej",
+        "exact": "Dokładne uprawnienia"
       },
       "warning": "Wtyczka działa na Twoim ekranie z pełnym dostępem do niego, także do jego Wi-Fi i akcji, które ekran może wykonywać w Home Assistant, a jej kompilacja działa w tej aplikacji, gdzie ma dostęp do Twojej konfiguracji Home Assistant. Dodawaj tylko wtyczki od autorów, którym ufasz, albo najpierw przeczytaj kod.",
       "room": {
@@ -2601,11 +2632,10 @@
       },
       "update_all": "Zaktualizuj {n} ekran do {version} | Zaktualizuj {n} ekrany do {version} | Zaktualizuj {n} ekranów do {version}",
       "tab": {
-        "intro": "Wtyczki, których używa {screen}, i co jeszcze można dodać. Każda zmiana kompiluje nowy firmware dla tego ekranu.",
         "all": "Wszystkie wtyczki",
-        "here": "Na tym ekranie",
-        "add": "Dodaj",
         "misfits": "Nie pasuje do tego ekranu ({n}) | Nie pasują do tego ekranu ({n}) | Nie pasują do tego ekranu ({n})",
+        "fitting_only": "Tylko to, co pasuje do tego ekranu",
+        "none_more": "Nie ma nic więcej tego rodzaju do dodania.",
         "updates_rights": "{names} prosi o inne uprawnienia niż wcześniej. | {names} proszą o inne uprawnienia niż wcześniej. | {names} proszą o inne uprawnienia niż wcześniej.",
         "update_all": "Zaktualizuj wszystko na tym ekranie"
       },
@@ -2621,7 +2651,8 @@
         "part_needs": "Potrzebuje na ekranie: {what}"
       },
       "readme": {
-        "title": "Przeczytaj"
+        "title": "Przeczytaj",
+        "more": "Czytaj dalej"
       },
       "english_only": "Tylko po angielsku",
       "build_note": "Instalacja ponownie kompiluje firmware tego ekranu i wysyła go przez Wi-Fi, kilka minut na ekran. Wtyczka jest w YAML ekranu, więc kompilacja w ESPHome Device Builder też ją zawiera.",
@@ -2902,6 +2933,48 @@
       "back": {
         "button": "Wróć do {version}",
         "not_running": "{screen} wrócił po aktualizacji bez {name}. Powrót do poprzedniej wersji zwykle pomaga."
+      },
+      "store": {
+        "examples": "Pociąg, śmieci, solar, muzyka",
+        "try": "Spróbuj:",
+        "wish": "Jeszcze tego nie ma? Poproś o to na liście życzeń",
+        "on": "Na {screen}",
+        "suits": "Pasuje do twojego domu",
+        "suits_note": "Na podstawie tego, co masz w Home Assistant",
+        "used": "Najczęściej używane",
+        "homes": "w {n} domu | w {n} domach | w {n} domach",
+        "fresh": "Nowe i zaktualizowane",
+        "all": "Wszystkie wtyczki",
+        "back": "wstecz",
+        "more": "dalej",
+        "why": {
+          "works": "Działa z: {name}",
+          "device": "Pasuje do: {name}",
+          "entity": "Może pokazać: {name}",
+          "country": "Kraj: {name}"
+        }
+      },
+      "space": {
+        "plenty": "Jeszcze dużo miejsca",
+        "left": "Zostało {kb} KB",
+        "tight": "Prawie pełny: zostało {kb} KB",
+        "many": "To dużo jak na jeden ekran"
+      },
+      "after": {
+        "plenty": "Mieści się na {screen}, zostaje dużo miejsca",
+        "left": "Mieści się na {screen}, zostaje {kb} KB",
+        "tight": "Mieści się na {screen}, ale będzie prawie pełny: {kb} KB"
+      },
+      "shots": {
+        "label": "Obrazy: {name}",
+        "large": "powiększ",
+        "tiles": "Na stronie",
+        "page": "Cała strona",
+        "card": "Jej okno",
+        "saver": "Wygaszacz ekranu",
+        "column": "Na pasku bocznym",
+        "bar": "Na górnym pasku",
+        "settings": "Ustawienia"
       }
     },
     "plugin_tile": {
@@ -3002,6 +3075,8 @@
       "hourly": "prognoza godzinowa",
       "glow": "wypełniony światłem",
       "sky": "niebo",
+      "disc": "kolory na ikonie",
+      "colours": "wypełniony kolorami",
       "graph": "wykres",
       "meter": "wskaźnik",
       "digital": "zegar cyfrowy",
@@ -3055,8 +3130,12 @@
         "hourly": "Prognoza godzinowa",
         "glow": "Wypełniony światłem",
         "sky": "Niebo",
+        "disc": "Kolory na ikonie",
+        "colours": "Wypełniony kolorami",
         "glow_hint": "Cały kafelek jest światłem lampy, zależnie od jasności. Przeciągnij palcem, aby ściemnić, dotknij, aby przełączyć, przytrzymaj, aby otworzyć kartę.",
         "sky_hint": "Kafelek jest niebem za oknem: płynące chmury, deszcz, śnieg i gwiazdy, a na nim temperatura.",
+        "disc_hint": "Krążek za ikoną przyjmuje kolory lamp z tej sceny. Home Assistant zna kolory scen utworzonych w samym Home Assistant; inna scena, na przykład z mostka Hue, zachowuje zwykły kafelek.",
+        "colours_hint": "Cały kafelek przyjmuje kolory lamp z tej sceny i rozświetla się, gdy scena zostaje włączona. Home Assistant zna kolory scen utworzonych w samym Home Assistant; inna scena, na przykład z mostka Hue, zachowuje zwykły kafelek.",
         "scene_needs_board": "Ten ekran nie ma dość pamięci, aby to narysować, i pokazuje zwykły kafelek.",
         "graph": "Wykres",
         "meter": "Wskaźnik",
@@ -4131,6 +4210,9 @@
           "off": "Bez czuwania",
           "night": "Noc od {start} do {end}"
         },
+        "lock": {
+          "title": "Kod i blokada"
+        },
         "navigation": {
           "title": "Nawigacja",
           "home_after": "Powrót do ekranu głównego po {time}"
@@ -4149,6 +4231,33 @@
         "night": "Noc",
         "pages": "Ze strony na stronę",
         "home": "Powrót do strony głównej"
+      },
+      "lock": {
+        "off": "Wył.",
+        "set_idle": "Kod ustawiony, nic nie jest zablokowane",
+        "code": "Kod",
+        "intro": "Wybierz kod z 4 cyfr. Potem zablokuj ekran albo tylko wybrane strony.",
+        "new_code": "Wybierz nowy kod z 4 cyfr.",
+        "digit": "Cyfra {n}",
+        "set_up": "Ustaw",
+        "set": "Ustawiony",
+        "change": "Zmień",
+        "forgot": "Nie pamiętasz kodu? Ustaw tu nowy. Ekran przechowuje kod i nigdzie go nie pokazuje.",
+        "update_first": "Najpierw zaktualizuj ten ekran. Potem ustawisz tu kod.",
+        "offline": "Ten ekran jest offline. Nowy kod trafia prosto do ekranu, więc trzeba poczekać, aż znów będzie online.",
+        "screen_title": "Cały ekran",
+        "screen_label": "Blokuj po czuwaniu",
+        "after": "Po {time} bez dotyku i po restarcie. Stronę widać, ale żeby jej użyć, trzeba podać kod.",
+        "after_standby": "Po czasie czuwania bez dotyku i po restarcie. Stronę widać, ale żeby jej użyć, trzeba podać kod.",
+        "above": "Dzwonek, połączenia, powiadomienia i alarm zawsze pojawiają się na wierzchu.",
+        "pages_title": "Pojedyncze strony",
+        "pages_hint": "Taka strona pyta o kod przy otwarciu i blokuje się ponownie, gdy tylko ją opuścisz.",
+        "choose_now": "Teraz wybierz, co ma być zablokowane: cały ekran czy tylko kilka stron.",
+        "cable": "Blokada zatrzymuje domowników i gości, ale nie kogoś, kto podłączy ekran kablem USB.",
+        "remove_title": "Usunąć kod?",
+        "remove_detail": "To nie będzie już pytać o kod: {names}. Każdy będzie mógł używać wszystkiego.",
+        "remove_idle": "Teraz nic nie jest zablokowane. Nowy kod możesz ustawić w każdej chwili.",
+        "standby_note": "Gdy jest kod, tych dwóch ustawień nie ma już na samym ekranie: decydują, kiedy się blokuje."
       }
     },
     "update": {
@@ -4286,41 +4395,52 @@
         "cancel": "Anuluj",
         "wait_title": "Zaakceptuj Tessera na {name}",
         "wait_text": "Otwórz Pairing requests na serwerze kompilacji, sprawdź, czy pokazuje te emoji dla Tessera, i zaakceptuj.",
-        "paired": "Sparowano z {name}. Od teraz ekrany kompilują się tam.",
+        "paired": "Sparowano z {name}.",
         "status": {
           "connecting": "Łączenie…",
-          "online": "Gotowy",
+          "online": "Online",
           "busy": "Zajęty inną kompilacją",
-          "offline": "Nieosiągalny",
+          "offline": "Offline",
           "pending": "Czeka na akceptację",
           "update": "Wymaga aktualizacji",
           "refused": "Już nie sparowany",
-          "mismatch": "Odcisk się zmienił"
+          "mismatch": "Odcisk się zmienił",
+          "building": "Kompiluje"
         },
-        "offline_text": "Kompilacje działają tutaj, dopóki nie wróci.",
+        "offline_text": "Wróci sam, gdy będzie włączony.",
         "refused_text": "{name} nie zna już Tessera albo nikt nie zaakceptował go na czas. Sparuj ponownie, aby tam kompilować.",
         "mismatch_text": "{name} odpowiedział innym odciskiem niż ten, który sprawdzono. Jeśli zainstalowano go ponownie, sparuj go ponownie.",
         "send": "Kompiluj ekrany na tym serwerze",
-        "send_hint": "Wyłączone lub gdy serwer jest nieosiągalny: kompilacje działają tutaj.",
         "symbols": "Zachowaj informacje debugowania",
         "symbols_hint": "Pomaga znaleźć przyczynę awarii. Włącz i zaktualizuj ekran: plik potrzebny do odczytania następnej awarii zostanie tutaj. Pobieranie trwa dłużej.",
         "symbols_kept": "Zachowane z ostatniej kompilacji. Te pliki zawierają hasło do Wi-Fi i klucze ekranu: udostępniaj je tylko zaufanej osobie.",
         "symbols_file": "{name}.elf, {mb} MB",
         "version_same": "Kompiluje z ESPHome {version}, tym samym co Tessera.",
         "version_other": "Kompiluje z ESPHome {ours}, którego używa Tessera. Serwer instaluje go raz, obok własnego {theirs}.",
-        "update_text": "{name} nie mógł zainstalować ESPHome {ours}, wersji, którą kompiluje Tessera. Dlatego każdy ekran jest kompilowany tutaj, co trwa znacznie dłużej. Zaktualizuj ESPHome na serwerze kompilacji do {ours} lub nowszej wersji i skompiluj ponownie. Poniżej jest to, co zgłosił serwer: jeśli w ogóle nie może zainstalować tego ESPHome, użyj innego komputera jako serwera kompilacji.",
+        "update_text": "{name} nie mógł zainstalować ESPHome {ours}, wersji, którą kompiluje Tessera. Dlatego nie dostaje kompilacji. Zaktualizuj ESPHome na serwerze kompilacji do {ours} lub nowszej wersji i skompiluj ponownie. Poniżej jest to, co zgłosił serwer: jeśli w ogóle nie może zainstalować tego ESPHome, użyj innego komputera jako serwera kompilacji.",
         "update_how": "Jak go zaktualizować",
         "building": "Kompilowanie {file} · {step}",
         "last_server": "Ostatnia kompilacja: {file} na tym serwerze w {time}.",
-        "last_here": "Ostatnia kompilacja: {file} działała tutaj, {reason}.",
+        "last_here": "Ostatnia kompilacja: {file} nie skompilowano na tym serwerze, {reason}.",
         "last_failed": "Ostatnia kompilacja: {file} nie powiodła się na tym serwerze. Log mówi dlaczego.",
         "minutes": "{m} min {s} s",
         "seconds": "{s} s",
         "pair_again": "Sparuj ponownie",
         "forget": "Zapomnij",
-        "forget_confirm": "Zapomnieć {name}? Ekrany znów kompilują się tutaj. Aby usunąć tam także Tessera, usuń ją ze sparowanych urządzeń serwera kompilacji.",
+        "forget_confirm": "Zapomnieć {name}? Aby usunąć tam także Tessera, usuń ją ze sparowanych urządzeń serwera kompilacji.",
         "forget_go": "Zapomnij",
-        "unavailable": "Ta Tessera nie może rozmawiać z serwerem kompilacji."
+        "unavailable": "Ta Tessera nie może rozmawiać z serwerem kompilacji.",
+        "another": "Połącz kolejny",
+        "order_hint": "Kompilacja trafia do pierwszego, który jest włączony, online i wolny. Przeciągnij wiersz, aby zmienić kolejność.",
+        "first": "Najpierw",
+        "then": "Potem",
+        "here_name": "Sam Home Assistant",
+        "here_on": "Kompiluje, gdy żaden z nich nie może.",
+        "here_off": "Wyłączony: kompilacje czekają, aż któryś z nich będzie dostępny.",
+        "off": "Wyłączony: nie dostaje nowych kompilacji.",
+        "waiting": "Kompilacje, które na niego czekają: {n}",
+        "last_on": "To jedyny włączony, więc pozostaje włączony.",
+        "move": "{name}, miejsce {n}. Klawisze strzałek przesuwają go w górę lub w dół."
       },
       "build_files": {
         "title": "Pliki kompilacji",
@@ -4359,7 +4479,8 @@
           "server": "Na serwerze kompilacji {name}",
           "server_update": "Serwer kompilacji {name} wymaga aktualizacji",
           "server_pending": "Serwer kompilacji {name} czeka na akceptację",
-          "no_server": "Kompilowane w tej aplikacji"
+          "no_server": "Kompilowane w tej aplikacji",
+          "servers": "Kompilowane na: {names}"
         },
         "language": {
           "auto": "{name}, z Home Assistant",
@@ -5146,7 +5267,17 @@
       "allow_actions": "Zezwól na akcje",
       "actions_allowed": "{name} może teraz sterować twoimi urządzeniami.",
       "home_control_hint": "Umieszcza przycisk Home po lewej stronie górnego paska tej strony. Prowadzi do strony głównej.",
-      "place_on_new_page": "Na nowej stronie"
+      "place_on_new_page": "Na nowej stronie",
+      "lock": {
+        "title": "Blokada",
+        "locked": "Zablokowana",
+        "hint": "Ekran pyta o kod, gdy otwierasz tę stronę, i blokuje ją ponownie, gdy tylko ją opuścisz.",
+        "page": "Zablokuj tę stronę",
+        "first": "Najpierw ustaw kod",
+        "put_on": "Zablokuj stronę",
+        "take_off": "Odblokuj stronę",
+        "copied_open": "Układ skopiowany z {name}. Zablokowane tam strony są tu otwarte: zablokuj je w ustawieniach każdej strony."
+      }
     },
     "feedback": {
       "question": "Czy ekran działa tak, jak oczekujesz?",
@@ -5454,6 +5585,12 @@
           "cancelled": "zatrzymano ją na serwerze kompilacji",
           "fetch": "firmware nie wrócił",
           "bundle": "nie udało się spakować YAML"
+        },
+        "waits": {
+          "offline": "Czeka na {name}, który jest offline",
+          "refused": "Czeka na {name}, który trzeba sparować ponownie",
+          "provision": "Czeka na {name}, który wymaga aktualizacji ESPHome",
+          "busy": "Czeka na {name}, który jest zajęty"
         }
       },
       "icons": "Kompiluje z ikonami",
@@ -5963,7 +6100,8 @@
       "offer_text": "Tessera może ułożyć ten ekran na podstawie obszarów i urządzeń z Home Assistant. Potem możesz wszystko zmienić.",
       "offer_room": "Tessera zaczyna od: {room}, gdzie jest ten ekran, a potem układa resztę domu. Potem możesz wszystko zmienić.",
       "offer_make": "Utwórz pierwszy układ",
-      "offer_empty": "Zacznij od pustego"
+      "offer_empty": "Wybiorę samodzielnie",
+      "send": "Umieść na ekranie"
     },
     "layoutbot": {
       "name": "Layoutbot",
@@ -6056,6 +6194,16 @@
       "send_off": "Przycisk OK",
       "send_off_hint": "Kod zostaje wysłany po dotknięciu OK. Home Assistant nie podaje, ile cyfr ma kod.",
       "send_on_hint": "Kod wysyła się sam po {digits} cyfrach, bez OK. Wybierz to tylko wtedy, gdy każdy kod tego alarmu ma {digits} cyfr: kod wysłany za wcześnie liczy się jako błędny.",
+      "after_label": "Po poprawnym kodzie",
+      "after_back": "Poprzednia strona",
+      "after_page": "Wybrana strona",
+      "after_standby": "Wygaszacz ekranu",
+      "after_stay": "Alarm zostaje otwarty",
+      "after_back_hint": "Ekran, na którym wpisujesz kod, przez chwilę pokazuje, że alarm jest wyłączony, a potem poprzednią stronę.",
+      "after_page_hint": "Ekran, na którym wpisujesz kod, otwiera stronę wybraną tutaj, na przykład tę ze światłami. Pozostaje to ta strona, nawet gdy zmienisz kolejność stron.",
+      "after_standby_hint": "Ekran, na którym wpisujesz kod, przechodzi do wygaszacza albo gaśnie, jeśli go nie ma.",
+      "after_stay_hint": "Ekran, na którym wpisujesz kod, zostawia alarm otwarty, z przyciskami do ponownego włączenia.",
+      "after_others": "Pozostałe ekrany same wracają do tego, co pokazywały.",
       "saved": "Zapisano. Twoje ekrany dostaną to za chwilę.",
       "how_title": "Jak to działa na ekranie",
       "how_wake": "Gdy alarm odlicza, bo ktoś wszedł, albo się włącza, wybrane ekrany budzą się i otwierają klawiaturę. Podczas odliczania do uzbrojenia karta alarmu pokazuje zamiast tego przycisk Rozbrój.",
@@ -6533,6 +6681,30 @@
           "text": "Pomocnik mówi też AI, jak umieścić płytkę na tej liście. Potem każda opublikowana wersja pojawia się tu sama. Powiedz AI:",
           "say": "Udostępnij moją płytkę wszystkim."
         }
+      },
+      "like_ask": "Twoje polubienie liczy się w publicznej liczbie dla płytki. Publiczna jest tylko liczba: nic o tobie, Home Assistant ani twoich ekranach nie jest wysyłane.",
+      "like_hint": "Polub ją, nawet jeśli jej nie masz: to podziękowanie dla twórcy.",
+      "counting": {
+        "label": "Licz moje płytki społeczności",
+        "hint": "Raz dziennie nazwy i wersje płytek społeczności, które masz. Nic więcej.",
+        "on_hint": "Włączone: raz dziennie nazwy i wersje twoich płytek społeczności trafiają do Tessery. Wyłączenie usuwa je tam."
+      }
+    },
+    "drawing": {
+      "go": "Narysuj ten kafelek",
+      "again": "Spróbuj ponownie",
+      "about": "Tessera może narysować tutaj kafelek tej wtyczki. Robi to na urządzeniu, na którym działa Home Assistant, i trwa to minutę lub dwie.",
+      "tools_once": "Za pierwszym razem pobiera narzędzia do rysowania. Zostają zachowane na następny raz.",
+      "ready": "{name} jest już narysowany w edytorze",
+      "failed": "Nie narysowano",
+      "first_drawing": "Najpierw rysowanie: {name}",
+      "first_screen": "Najpierw budowanie: {name}",
+      "step": {
+        "start": "Rozpoczynanie",
+        "tools": "Pobieranie narzędzi do rysowania",
+        "code": "Pobieranie kodu wtyczki",
+        "build": "Rysowanie",
+        "check": "Prawie gotowe"
       }
     }
   }

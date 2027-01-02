@@ -1,7 +1,9 @@
 """Build the browser platform adapter with pinned LVGL/ArduinoJson dependencies."""
+import ast
 import hashlib
 import json
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
@@ -39,22 +41,26 @@ def compile_c(path):
     return obj
 
 
+# What the preview at a board's pace counts of LVGL's work, by the same wraps as a measuring firmware (components/speed_probe).
+WRAPS = ast.literal_eval(re.search(r'^WRAPS = (\(.*?\))$', (ROOT / 'components/speed_probe/__init__.py').read_text(), re.M | re.S)[1])
 COMPONENT, GENERATED = ROOT / 'components/smart_display', ROOT / 'web/wasm/generated'
 EXPORTS = ['fonts', 'init', 'receive', 'next_action', 'action_response', 'time', 'touch', 'cancel', 'render', 'frame', 'page', 'diagnostics', 'layout',
            'next_image', 'image_buffer', 'image_ready', 'pictures', 'card', 'card_builds', 'dark', 'language',
            'settings', 'extras', 'settings_controls', 'next_setting', 'keep_pages',
-           'plugin', 'plugin_abi', 'show', 'still', 'cards', 'glass', 'inks', 'saver']
+           'plugin', 'plugin_abi', 'show', 'still', 'cards', 'glass', 'inks', 'saver', 'lock_code', 'standby', 'code_first',
+           'pace', 'run', 'now', 'frames', 'start']
 
 
 def sources(tier):
     """What a tier's preview is made of beside LVGL: the host's adapter, ESPHome's font and picture code, and the
     component's files, its modules' as its screens have them."""
     units = [unit for name in toolchain.preview_modules(tier) for unit in toolchain.modules().units_of(name)]
-    return [ROOT / 'web/wasm/firmware_preview.cpp', GENERATED / 'font.cpp',
+    return [ROOT / 'web/wasm/firmware_preview.cpp', ROOT / 'web/wasm/pace.cpp', ROOT / 'components/speed_probe/draw_counts.cpp',
+            GENERATED / 'font.cpp',
             GENERATED / 'image/bmp_decoder.cpp', GENERATED / 'image/image_decoder.cpp',
             *[COMPONENT / f'{name}.cpp' for name in ('kit', 'page_receiver', 'picture_loader', 'media_library', 'tile_panel', 'clock_tile', 'energy_view',
                                                      'calendar_view', 'meter_view', 'button_view', 'weather_view', 'cover_view', 'vacuum_view',
-                                                     'spot_view', 'spot_modes', 'settings_screen', 'plugin_host', 'plugin_parts', 'dissolve', 'screen_hooks')],
+                                                     'spot_view', 'spot_modes', 'settings_screen', 'plugin_host', 'plugin_parts', 'dissolve', 'screen_hooks', 'lock_view')],
             *[path for unit in units for path in [COMPONENT / f'module_{unit}.cpp'] if path.is_file()]]
 
 
@@ -75,7 +81,7 @@ for tier, name in toolchain.TIERS.items():
     # library in it, whatever it calls. The browser writes a plugin's module into the preview's own file system (FS) and
     # loads it from there (loadDynamicLibrary): the editor fetched the bytes itself, once for every preview on the page.
     run(['em++', '-O2', *shared, *[obj for built_for, obj in made if built_for == tier], '-sWASM=1', '-sASSERTIONS=1',
-         '-sSTACK_SIZE=1048576', '-sALLOW_MEMORY_GROWTH=1', '-sMAIN_MODULE=1',
+         '-sSTACK_SIZE=1048576', *[f'-Wl,--wrap={name}' for name in WRAPS], '-sALLOW_MEMORY_GROWTH=1', '-sMAIN_MODULE=1',
          '-sEXPORTED_FUNCTIONS=' + json.dumps(['_preview_' + export for export in EXPORTS]),
          '-sEXPORTED_RUNTIME_METHODS=["ccall","HEAPU8","loadDynamicLibrary","FS"]',
          '-sINCOMING_MODULE_JS_API=["wasmBinary","locateFile","instantiateWasm"]',

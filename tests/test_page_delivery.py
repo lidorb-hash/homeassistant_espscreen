@@ -1,14 +1,18 @@
 import asyncio
 from copy import deepcopy
+import inspect
 from pathlib import Path
 import sys
+import tempfile
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "screen_manager/app"))
+from alarm_screens import AlarmScreens
 from core import Grid
 from layout_migrations import migrate_legacy
 import tile_icons
-from page_delivery import Sender, DeliveryError, Refused, Superseded, configuration, bar_value_messages, grids_of, page_message, short_value
+from page_layout import APPEARANCE, INTERACTION, compile_tiles
+from page_delivery import Sender, DeliveryError, Refused, Superseded, configuration, appearance_configuration, bar_value_messages, grids_of, page_message, short_value
 
 
 class Screen:
@@ -85,10 +89,10 @@ class Screen:
 
 
 class DeliveryTests(unittest.IsolatedAsyncioTestCase):
-    async def enable_appearance_updates(self):
+    async def enable_appearance_updates(self, features=()):
         async def newer(message):
             answer = await self.screen.send(message)
-            if message['op'] == 'hello': answer['appearance_updates'] = 1
+            if message['op'] == 'hello': answer.update(appearance_updates=1, features=list(features))
             return answer
         self.sender = Sender(newer)
         await self.sync()
@@ -124,6 +128,68 @@ class DeliveryTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn('begin', [m['op'] for m in self.screen.messages])
         self.assertNotIn('appearance', [m['op'] for m in self.screen.messages])
 
+    async def test_every_option_of_a_tile_sends_the_layout_and_arrives(self):
+        """The short edit carries a tile's name and background. Each other option, changed alone, comes with the layout."""
+        await self.enable_appearance_updates()
+        saved, options = self.record['layout']['pages'][0]['tiles'][0], {
+            **{('appearance', key): wire for key, wire in APPEARANCE.items() if key != 'background'},
+            **{('interaction', key): wire for key, wire in INTERACTION.items()}}
+        self.assertGreater(len(options), 20)
+        for (part, key), wire in options.items():
+            with self.subTest(option=wire):
+                value = {'style': 'tile', 'keys': []} if key == 'button' else f'new {wire}'
+                saved[part][key] = value
+                compiled = compile_tiles(self.record['layout'], Grid(2, 3))[0]['options']
+                self.values[0]['o'] = compiled
+                self.screen.messages.clear()
+                await self.sync()
+                ops = [m['op'] for m in self.screen.messages]
+                self.assertIn('begin', ops)
+                self.assertNotIn('appearance', ops)
+                self.assertIn(wire, compiled)
+                self.assertEqual(self.screen.initial[0]['o'][wire], compiled[wire])
+
+    def test_whatever_makes_a_revision_is_structure(self):
+        """A new argument of configuration() has to be tried here, and is then structure by itself."""
+        names = [{'name': 'Desk'}, {'name': 'Home'}]
+        structure = lambda record=self.record, region=self.region, **choices: appearance_configuration(record, region, names, **choices)[0]
+        tried = {'bar': [{'entity': 'switch.coffee'}], 'sections': 2, 'alarms': {'alarm_control_panel.house': {'send_after': '4'}}}
+        self.assertEqual(set(inspect.signature(configuration).parameters), {'record', 'region', *tried})
+        record = deepcopy(self.record)
+        record['layout']['pages'][0]['sections'] = [{'placement': {'row': 0, 'column': 0, 'rows': 1, 'columns': 1}}]
+        for name, value in tried.items():
+            with self.subTest(argument=name):
+                self.assertNotEqual(structure(record), structure(record, **{name: value}))
+        self.assertNotEqual(structure(), structure(region={**self.region, 'clock_24h': False}))
+
+    async def test_an_alarms_choice_goes_with_the_layout_it_was_made_for(self):
+        """The Events page's choices travel in a tile's options (alarm_screens), which the paint-only edit does not carry.
+        A page after the right code goes as its place, so an order of pages and that place always arrive together."""
+        await self.enable_appearance_updates(['bar_cards'])
+        store, house = AlarmScreens(tempfile.mkdtemp()), 'alarm_control_panel.house'
+        pages, bar = self.record['layout']['pages'], [{'entity': house, 'name': '', 'bar': True}]
+        plain = self.values
+
+        async def sent():
+            self.screen.messages.clear()
+            options = store.options(house, 'hall', self.record['layout'])
+            value = {'v': 1, 'op': 'state', 'i': len(plain), 'entity': house, 'name': 'House', 'state': 'disarmed', 'a': {}, 'o': options}
+            await self.sender.synchronize('hall', self.record, self.region, [*plain, value], [[] for _ in pages], bar=bar,
+                                          alarms={house: options} if options else None)
+            ops = [m['op'] for m in self.screen.messages]
+            self.assertIn('begin', ops)
+            self.assertNotIn('appearance', ops)
+            return [m['id'] for m in self.screen.pages], self.screen.initial[-1]['o'].get('alarm_after')
+
+        first, second = (page['id'] for page in pages)
+        self.assertEqual(await sent(), ([first, second], None))
+        store.set(house, 'all', 'off', 'page', {'hall': second})
+        self.assertEqual(await sent(), ([first, second], '2'))
+        pages.reverse()
+        self.assertEqual(await sent(), ([second, first], '1'))
+        store.set(house, 'all', 'off', 'standby')
+        self.assertEqual(await sent(), ([second, first], 'standby'))
+
     async def test_interrupted_cosmetic_save_recovers_the_saved_document(self):
         await self.enable_appearance_updates()
         self.record['layout']['title'] = 'Retry title'
@@ -134,7 +200,6 @@ class DeliveryTests(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(self.screen.active)
 
     def test_cosmetic_tile_indexes_follow_wire_placement_order(self):
-        from page_delivery import appearance_configuration
         doc = deepcopy(self.record)
         tile = doc['layout']['pages'][0]['tiles'][0]
         other = deepcopy(tile)

@@ -30,6 +30,7 @@ SOME_BOARDS = {'backlight_line': 'waveshare-ch422g.yaml'}
 # The substitutions a screen's own YAML may set, per board that offers them (docs/EASY_SETUP.md).
 KNOBS = {
     'cyd': ('DISPLAY_MODEL', 'DISPLAY_DATA_RATE', 'DISPLAY_INVERT_COLORS', 'BACKLIGHT_FREQUENCY'),
+    'cyd32': ('DISPLAY_MODEL', 'DISPLAY_DATA_RATE', 'DISPLAY_INVERT_COLORS', 'BACKLIGHT_FREQUENCY'),
     'guition': ('BACKLIGHT_FREQUENCY',),
     'waveshare4b': ('BACKLIGHT_FREQUENCY',),
     'tab5': ('DISPLAY_MODEL',),
@@ -93,7 +94,7 @@ class Overrides(unittest.TestCase):
     def test_the_knobs_a_board_offers_reach_its_hardware(self):
         for board, knobs in KNOBS.items():
             values = profiles.board_values(board)
-            # Its board file or a file that includes (the CYD's knobs are read in hardware/cyd-2432s028.yaml).
+            # Its board file or a file that includes (the CYD's knobs are read in hardware/sunton-cyd.yaml).
             own = '\n'.join(path.read_text() for path in profiles.chain(profiles.BOARDS[board]))
             for knob in knobs:
                 self.assertIn(knob, values, f'{board} does not offer {knob}')

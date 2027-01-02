@@ -11,6 +11,7 @@
 #include "../../components/smart_display/screen_text_direction.h"
 #include "../../components/smart_display/renderer_host_api.h"
 #include "../../components/smart_display/plugin_host.h"
+#include "../../components/smart_display/screen_standby.h"
 #include "../../components/smart_display/still_glass_lvgl.h"
 #include "../../components/paper_glass/paper.h"
 #include "../../components/paper_glass/paper_ink.h"
@@ -18,6 +19,7 @@
 #include "generated/profiles.h"
 #include "generated/text.h"
 #include "image_transport.h"
+#include "pace.h"
 #include "settings_transport.h"
 
 static_assert(ESP_SCREEN_RENDERER_ABI == 3, "Update the host adapter for the renderer ABI change");
@@ -118,6 +120,17 @@ void flush(lv_display_t *d, const lv_area_t *area, uint8_t *pixels) {
   lv_display_flush_ready(d);
 }
 
+// A strip as the board's own buffer has it (pace.h): RGB565, so the glass shows the steps in a gradient that a screen does.
+void show_strip(const lv_area_t &area, const uint16_t *pixels) {
+  const int columns = lv_area_get_width(&area);
+  for (int y = area.y1; y <= area.y2; ++y)
+    for (int x = area.x1; x <= area.x2; ++x) {
+      if (x >= width || y >= height) continue;
+      const uint32_t p = pixels[size_t(y - area.y1) * columns + x - area.x1], r = p >> 11, g = p >> 5 & 63, b = p & 31;
+      framebuffer[size_t(y) * width + x] = (r << 3 | r >> 2) | (g << 2 | g >> 4) << 8 | (b << 3 | b >> 2) << 16 | 0xFF000000u;
+    }
+}
+
 // After a frame was drawn: which cards look different now.
 void note_cards() {
   for (auto &w : runtime_tiles::widgets) {
@@ -165,6 +178,35 @@ void hold_lines(lv_obj_t *part) {
 }
 
 void show_page() { runtime_tiles::show_page(page, firmware.prev, firmware.next, firmware.number); dirty = true; came = 3; }
+// The lock and the standby it follows, bound as packages/core.yaml binds them. Without a code the standby stays away: a
+// preview never goes dark by itself.
+void bind_lock() {
+  runtime_tiles::glass_owner_bind();
+  auto &glass = screen_standby::the().glass;
+  glass.owned = []() -> uint8_t {
+    return glass_owner::the().held(glass_owner::View::ALARM) ? screen_standby::ALARM : 0;
+  };
+  glass.lock = [] { return lock_view::lock(); };
+  glass.overlay = [](bool) { lock_view::arrange(); };
+  glass.close_settings = [] { settings_screen::close(); };
+  glass.close_cards = [] { runtime_tiles::dismiss(); };
+  glass.page_1 = [] { runtime_tiles::back_home(); };
+  glass.apply = [] { screen_standby::the().show(); };
+  runtime_tiles::touch_input::swipe_blocked = []() -> const char * {
+    return lock_view::screen_closed() ? "screen locked" : nullptr;
+  };
+  settings_screen::may_open = [] { return !lock_view::screen_closed(); };
+  lock_view::start();
+}
+void lock_step() {
+  static uint32_t at = 0;
+  if (!lock_view::has_code() || esphome::millis() - at < 250) return;
+  at = esphome::millis();
+  lock_view::tick(at);
+  screen_standby::the().tick(at);
+  screen_standby::the().due(at);
+  dirty = true;
+}
 void nav(lv_event_t *event) {
   int step = static_cast<int>(reinterpret_cast<intptr_t>(lv_event_get_user_data(event)));
   if (screen_input::touch_guard.accept_repeat(esphome::millis(), step < 0 ? 11 : 12)) {
@@ -215,12 +257,16 @@ int preview_init(int w, int h, int display_dpi, int columns, int rows) {
   draw_buffer.resize(size_t(width) * height);
   framebuffer.resize(draw_buffer.size());
   display = lv_display_create(width, height);
-  lv_display_set_color_format(display, LV_COLOR_FORMAT_XRGB8888);
-  lv_display_set_flush_cb(display, flush);
-  // A lit glass keeps its picture and draws what changed into it, as a board with a frame buffer does: a name that rolls
-  // by costs its own strip, not the glass. A glass of ink is printed whole, as its rasters run through the page.
-  lv_display_set_buffers(display, draw_buffer.data(), nullptr, draw_buffer.size() * sizeof(uint32_t),
-                         paper::is() ? LV_DISPLAY_RENDER_MODE_FULL : LV_DISPLAY_RENDER_MODE_DIRECT);
+  if (pace::on()) {
+    pace::display(display, width, height, show_strip);
+  } else {
+    lv_display_set_color_format(display, LV_COLOR_FORMAT_XRGB8888);
+    lv_display_set_flush_cb(display, flush);
+    // A lit glass keeps its picture and draws what changed into it, as a board with a frame buffer does: a name that rolls
+    // by costs its own strip, not the glass. A glass of ink is printed whole, as its rasters run through the page.
+    lv_display_set_buffers(display, draw_buffer.data(), nullptr, draw_buffer.size() * sizeof(uint32_t),
+                           paper::is() ? LV_DISPLAY_RENDER_MODE_FULL : LV_DISPLAY_RENDER_MODE_DIRECT);
+  }
   // The kind of glass, as packages/core.yaml's boot tells the settings and the still glass before anything is drawn.
   settings_screen::lit = glass_kind::lit();
   still_glass::watch();
@@ -249,6 +295,7 @@ int preview_init(int w, int h, int display_dpi, int columns, int rows) {
     effects_page::restyle();
     group_page::restyle();
     settings_screen::restyle();
+    lock_view::restyle();
     dirty = true;
   };
   runtime_tiles::screen_awake = [] { return true; };
@@ -267,10 +314,27 @@ int preview_init(int w, int h, int display_dpi, int columns, int rows) {
   lv_indev_set_display(pointer, display);
   lv_indev_set_read_cb(pointer, read_pointer);
   runtime_tiles::touch_input::listen();
+  bind_lock();
   show_page();
   return 1;
 }
 
+// The code of the screen's lock (docs/LOCK.md), as the action set_lock_code hands it over: a salt and the hash, or both
+// empty for none. The editor never gives one, so nothing ever locks there; the tests do. 1 while the screen has a code.
+int preview_lock_code(const char *salt, const char *hash) {
+  lock_view::set_code(salt ? salt : "", hash ? hash : "");
+  return lock_view::has_code() ? 1 : 0;
+}
+// 1: the screen goes to standby, as by Home Assistant's Sleep; 0: a finger wakes it.
+void preview_standby(int on) {
+  auto &standby = screen_standby::the();
+  if (on) standby.standby_by_hand("the preview", esphome::millis());
+  else { standby.touch(esphome::millis()); standby.wake(esphome::millis()); }
+  dirty = true;
+}
+// The way out of a view that ranks above the lock, as the key of it asks (a doorbell's door, an alert's choice): 1 when
+// the code comes first.
+int preview_code_first() { return lock_view::code_first() ? 1 : 0; }
 const char *preview_receive(const char *message) {
   last_result = runtime_tiles::receive(message ? message : "");
   // A browser has no HA inbox entity, but firmware image events need an address.
@@ -321,11 +385,11 @@ int preview_saver(int on) {
   dirty = true;
   return runtime_tiles::saver_on() ? 1 : 0;
 }
-// What a hold on tile `index` opens (runtime_tiles::hold_card): 2 for a light's colour card, else the runtime card
+// What a hold on tile `index` opens (runtime_tiles::show_card): 2 for a light's colour card, else the runtime card
 // built anew and 1 when it paints itself (docs/CARD_PARTS.md).
 int preview_card(int index) {
   if (index < 0 || index >= (int) runtime_tiles::model.count) return -1;
-  runtime_tiles::hold_card(index);
+  runtime_tiles::show_card(index);
   dirty = true;
   if (runtime_tiles::colour_shown()) return 2;
   return runtime_tiles::card_shape_of ? 1 : 0;
@@ -343,7 +407,7 @@ void preview_action_response(unsigned call_id, int success, const char *error) {
   dirty = true;
 }
 void preview_time(uint32_t milliseconds, uint32_t unix_seconds, int offset_seconds) {
-  esphome::host_millis = milliseconds + 1000;
+  if (!pace::on()) esphome::host_millis = milliseconds + 1000;  // at a board's pace the drawings move the clock
   // The browser's own distance from UTC: every time of day the firmware writes is the wall clock's (host_shims.h).
   epoch = unix_seconds; epoch_at = esphome::host_millis; esphome::host_utc_offset = offset_seconds;
 }
@@ -351,6 +415,7 @@ void preview_touch(int x, int y, int down) {
   const bool was_pressed = pressed;
   position = {std::clamp(x, 0, width - 1), std::clamp(y, 0, height - 1)};
   pressed = down != 0;
+  screen_standby::the().contact(pressed, esphome::millis());
   if (pressed && !was_pressed) runtime_tiles::touch_input::pressed(position.x, position.y, 0, false);
   else if (was_pressed) runtime_tiles::touch_input::moved(position.x, position.y, 0, 1);
   lv_indev_read(pointer);
@@ -398,6 +463,41 @@ void preview_still(int on) {
   }
   lines_held = hold;
 }
+// The preview at a board's pace (pace.h, docs/SIMULATOR.md): its prices before preview_init, then preview_run() in place
+// of preview_time() and preview_render().
+int preview_pace(const char *prices) { return !display && pace::begin(prices); }
+int preview_run(unsigned until_ms) {
+  return pace::run(until_ms, [] {
+    // The firmware's own timers, as packages/core.yaml has them: a quarter of a second, and the cards' second.
+    static uint32_t quarter = 0, second = 0;
+    static bool ready = false;
+    const uint32_t now = esphome::millis();
+    if (!ready) { ready = true; plugin_host::ready(); }
+    if (now - quarter >= 250) {
+      quarter = now;
+      runtime_tiles::tick();
+      plugin_host::tick(now, false);
+      runtime_tiles::camera_tick();
+    }
+    if (now - second >= 1000) { second = now; plugin_host::tick_cards(runtime_tiles::now_epoch()); }
+    if (dirty) { dirty = false; runtime_tiles::render(firmware.room); }
+  });
+}
+// How far the screen is on its way to its app (boot_view_lvgl.h, BootStep): 0 it looks for its Wi-Fi, 1 it asks for an
+// address, 2 it waits for Home Assistant, 3 Home Assistant is there and the app is not yet. A preview starts past all
+// of it, at 3; the simulator walks through them (docs/SIMULATOR.md, "Scenarios").
+void preview_start(const char *json) {
+  JsonDocument doc;
+  if (deserializeJson(doc, json ? json : "")) return;
+  const int step = doc["step"] | 3;
+  auto &link = wifi_status::host_link;
+  link.joined = step >= 1;
+  link.connected = step >= 2;
+  runtime_tiles::host_ha = step >= 3 ? -1 : 0;
+  dirty = true;
+}
+double preview_now() { return pace::now_us(); }
+const char *preview_frames() { return pace::frames(); }
 // One step of the firmware. 1 when something on the glass was drawn anew, so its owner copies a frame only then.
 int preview_render() {
   // The plugins' moments, as packages/core.yaml gives them: ready once the interface is up, then every 250 ms.
@@ -408,6 +508,7 @@ int preview_render() {
     plugin_tick = esphome::millis(); plugin_host::tick(esphome::millis(), false);
   }
   runtime_tiles::tick();
+  lock_step();
   static uint32_t image_tick = 0;
   if (esphome::millis() - image_tick >= 250) {
     image_tick = esphome::millis(); runtime_tiles::camera_tick();
@@ -606,6 +707,7 @@ const char *preview_layout() {
     for (uint32_t i = 0; i < lv_obj_get_child_count(object); ++i) walk(lv_obj_get_child(object, i), id, card);
   };
   walk(lv_screen_active(), -1, -1);
+  walk(lv_layer_top(), -1, -1);  // what stands over the page: a locked screen's keypad (lock_view.cpp)
   diagnostics.clear(); serializeJson(doc, diagnostics);
   return diagnostics.c_str();
 }

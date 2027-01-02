@@ -20,6 +20,15 @@
       ]
     },
     {
+      "key": "cyd32",
+      "dpi": 125,
+      "look": "compact",
+      "tier": "lite",
+      "boards": [
+        "cyd32"
+      ]
+    },
+    {
       "key": "waveshare7",
       "dpi": 133,
       "look": "standard",
@@ -213,7 +222,7 @@
       ]
     }
   ],
-  "plugin_abi": "af3d1dcd21651646",
+  "plugin_abi": "7da241ebdff9b3fc",
   "most": {
     "pages": 24,
     "tiles": 256

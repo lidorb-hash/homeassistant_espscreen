@@ -216,7 +216,8 @@ function onCanvasClick(e: MouseEvent) {
       <!-- One click instead of Home Assistant's Configure dialog (app 0.4.73). -->
       <button type="button" class="btn primary mini" id="allow-actions" :disabled="Boolean(scr.allowing)" @click="scr.allowActions(scr.currentScreen)"><span v-if="scr.allowing === scr.currentScreen.id" class="spin small"></span>{{ t('editor.pages.allow_actions') }}</button>
     </div>
-    <div v-if="scr.currentScreen?.page_capability === 'offline'" class="notice" role="status"><Icon name="information-outline" /><span class="notice-text">{{ t('editor.pages.offline_notice') }}</span></div>
+    <!-- Not while the app only greets a screen that is there anew: the page would jump under a tile being dragged. -->
+    <div v-if="scr.currentScreen?.page_capability === 'offline' && !(scr.currentScreen.online && scr.pageReady)" class="notice" role="status"><Icon name="information-outline" /><span class="notice-text">{{ t('editor.pages.offline_notice') }}</span></div>
     <div v-if="scr.currentScreen?.page_capability === 'update_screen'" class="notice" role="status">
       <Icon name="update" /><span class="notice-text">{{ t('editor.pages.update_notice') }}</span>
       <button v-if="scr.currentScreen?.online && scr.currentScreen.update?.profile" type="button" class="btn primary mini" @click="builds.startUpdate(scr.currentScreen)">{{ t('editor.screen_view.menu.update') }}</button>
@@ -297,7 +298,7 @@ function onCanvasClick(e: MouseEvent) {
   <!-- Layoutbot (docs/LAYOUTBOT.md): on every page width; on a phone its key stands in the dock (ScreenView.vue). -->
   <LayoutBot v-if="doc.layout" />
   <PreviewDialog v-if="ui.previewOpen && doc.document" :key="scr.selected || ''" />
-  <AutoLayoutDialog v-if="ui.autoLayoutOpen && doc.document" :key="scr.selected || ''" @close="ui.autoLayoutOpen = false" />
+  <AutoLayoutDialog v-if="ui.autoLayoutOpen && doc.document" :key="scr.selected || ''" @close="ui.autoLayoutOpen = false" @own="ui.autoLayoutOpen = false; skipOffer()" />
   <PageWizard v-if="ui.pageWizardOpen" :key="scr.selected || ''" @close="ui.pageWizardOpen = false" />
   <PhonePages v-if="ui.phone && ui.pagesSheet && doc.document" @add="ui.pagesSheet = false; ui.pageWizardOpen = true" />
   <GridReview v-if="doc.gridReview" />

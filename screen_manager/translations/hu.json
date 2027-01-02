@@ -215,7 +215,15 @@
       "call_voice_switching": "Hangváltás",
       "echo_cancellation": "Visszhangszűrés",
       "loop_pages": "Körbelapozás",
-      "dock_standing": "Dock mindig látható"
+      "dock_standing": "Dock mindig látható",
+      "connection": "Kapcsolat",
+      "speed": "Sebesség",
+      "connected_for": "Kapcsolódva",
+      "cable": "Hálózati kábel",
+      "cable_out": "Nincs csatlakoztatva",
+      "cable_silent": "A router nem válaszol",
+      "cable_stranger": "A Home Assistant nem érhető el",
+      "wifi_ready": "Készen áll az átvételre"
     },
     "doorbell": {
       "sound_on": "Hang be",
@@ -1143,7 +1151,24 @@
         "rate_failed": "A csillagok nem mentek el. Próbáld újra egy kicsit később.",
         "count_failed": "A számolást nem sikerült kikapcsolni: a Tessera nem volt elérhető. Próbáld újra egy kicsit később.",
         "forget_running": "Egy képernyő még használja ezt a bővítményt. Előbb vedd le a képernyőről.",
-        "no_before": "Ennek a bővítménynek nincs korábbi verziója, amelyre vissza lehetne állni."
+        "no_before": "Ennek a bővítménynek nincs korábbi verziója, amelyre vissza lehetne állni.",
+        "draw": {
+          "gone": "Ez a bővítmény már nincs itt.",
+          "other_editor": "Az alkalmazás frissült az oldal megnyitása óta. Töltsd újra az oldalt, és próbáld újra.",
+          "hardware": "Ennek a bővítménynek egy képernyő hardvere kell, ezért csak magán a képernyőn látszik.",
+          "machine": "Ilyen gépen nem lehet bővítményeket rajzolni. A képernyőn a csempe működik.",
+          "memory": "Most kevés a szabad memória a rajzoláshoz: {free} MB, és {need} MB kell. Próbáld később.",
+          "memory_out": "Rajzolás közben elfogyott a memória. Próbáld újra, amikor kevesebb dolog fut.",
+          "disk": "A lemez túl tele van a rajzoláshoz. A beállításokban törölheted a fordítási fájlokat.",
+          "tools": "Nem sikerült letölteni a rajzoló eszközöket. Ellenőrizd az internetkapcsolatot, és próbáld újra.",
+          "internet": "A GitHub nem válaszolt. Ellenőrizd az internetkapcsolatot, és próbáld újra.",
+          "no_code": "A bővítmény kódja nem található az eredeti helyén.",
+          "too_large": "Ez a bővítmény túl nagy ahhoz, hogy itt meg lehessen rajzolni.",
+          "code": "A bővítmény kódját nem sikerült lefordítani a szerkesztőhöz. A napló megmutatja, hol állt meg; ez a készítőnek segít.",
+          "unfit": "Ez a bővítmény olyasmit használ, amit a szerkesztő nem tud megmutatni. A képernyőn a csempe működik.",
+          "refused": "A rajz nem ment át a Tessera ellenőrzésén, ezért nem látszik.",
+          "slow": "A rajzolás túl sokáig tartott, ezért leállt. Próbáld újra, amikor kevesebb dolog fut."
+        }
       },
       "extras": {
         "request": "Ez a módosítás ezen a kijelzőn nem lehetséges."
@@ -1161,7 +1186,9 @@
         "mismatch": "Ez a fordítószerver más ujjlenyomattal válaszolt, mint amit ellenőriztél. Keresd meg újra.",
         "not_paired": "Előbb párosíts egy fordítószervert.",
         "unknown": "A fordítószerver már nem ismeri a Tesserát. Párosítsd újra.",
-        "pending": "A fordítószerver még nem fogadta el a Tesserát."
+        "pending": "A fordítószerver még nem fogadta el a Tesserát.",
+        "gone": "Ez a fordítószerver már nincs a listán.",
+        "last_on": "Legalább egynek bekapcsolva kell maradnia, különben semmi sem fordítható."
       },
       "build_files": {
         "automatic": "Az automatikus takarítás csak be- vagy kikapcsolt lehet.",
@@ -1244,10 +1271,16 @@
         "slow": "A panel beolvasása túl sokáig tartott. Próbáld újra.",
         "in_use": "Ezek a képernyők még használják ezt a panelt: {screens}.",
         "unknown": "A Tesserában nincs (már) meg ez a panel.",
+        "rate_not_here": "Csillagot az adhat, akinek van kijelzője ezzel a panellel.",
         "not_listed": "Ez a panel már nincs a közösségi panelek listáján.",
         "blocked": "Ezt a panelt leállították: {why}",
         "waits": "Az új Tessera még nem készíthető el ehhez a panelhez. {maker}, aki gondozza, már tud róla. A kijelződ tovább működik, és a frissítés itt jelenik meg, amikor a panel elkészült.",
         "together": "Ez a Tessera a paneled {version} verziójához való. Frissítsd a panelt, és a kettő együtt érkezik."
+      },
+      "lock": {
+        "digits": "A kód négy számjegy.",
+        "no_code": "Először állíts be kódot ehhez a képernyőhöz.",
+        "unreachable": "A képernyő nem volt elérhető, ezért a kódja nem változott. Próbáld újra, amikor online."
       }
     },
     "status": {
@@ -1286,8 +1319,6 @@
     "notify": {
       "update_stopped": "Az automatikus frissítés megállt ennél: {name}: {reason} A többi kijelzőhöz nem nyúltunk.",
       "plugin_failed": "{names} nem fordult le ezen: {screen}: {reason} A kijelző továbbra is azt futtatja, amit eddig. Nyisd meg a Tesserát, majd a kijelző Bővítmények lapját az okért és a naplóért.",
-      "updates": "Frissítések várnak a kijelzőidre. Nyisd meg a Tesserát a telepítésükhöz.",
-      "updates_firmware": "firmware {version}",
       "plugin_waits": "{names} elkészült ehhez: {screen}, de {screen} nem volt elérhető. Magától települ, amint a kijelző visszatér."
     },
     "labels": {
@@ -2449,7 +2480,7 @@
       "intro": "Extrák a kijelzőidhez: csempék egy oldalra, valami plusz, amit az egész kijelző tud, vagy hardver a lapkán. A bővítmény a kijelző firmware-ébe épül, ezért kijelzőnként választod ki, melyiket kapja.",
       "risk": {
         "title": "A bővítmények saját felelősségre",
-        "text": "Minden bővítmény elvesz a kijelző memóriájából és processzoridejéből. Néhány jól megfér egymással, de sok egyszerre (például egy hangasszisztens, egy Bluetooth-proxy és egy kamera) megtöltheti a memóriát, és lelassíthatja, lefagyaszthatja vagy újraindíthatja a kijelzőt. Kipróbálhatod, de egyszerre egyet vagy kettőt adj hozzá, és nézd meg, stabil marad-e a kijelző. Ha furcsán kezd viselkedni, először a legújabbakat vedd le.",
+        "text": "Minden bővítmény elvesz a kijelző memóriájából és processzoridejéből. Néhány jól megfér egymással, de sok egyszerre (például egy hangasszisztens, egy Bluetooth-proxy és egy kamera) megtöltheti a memóriát, és lelassíthatja, lefagyaszthatja vagy újraindíthatja a kijelzőt. Kipróbálhatod: utána nézd meg, stabil marad-e a kijelző. Ha furcsán kezd viselkedni, először a legújabbakat vedd le.",
         "many": "A(z) {screen} ezután a fordítás után {n} bővítményt futtat. Ennyi instabillá teheti a kijelzőt: ha furcsán viselkedik, vegyél le néhányat."
       },
       "search": "Keresés név, készítő vagy funkció szerint",
@@ -2457,8 +2488,6 @@
       "from_tessera": "A Tesserától",
       "by": "Készítő: {maker}",
       "label": {
-        "tessera": "A Tesserától",
-        "community": "Közösség",
         "test": "Teszt"
       },
       "state": {
@@ -2543,14 +2572,16 @@
       },
       "may": {
         "title": "Mit tehet",
-        "ha": "Ezeket a Home Assistant-parancsokat használja",
         "ha_none": "Nem futtat Home Assistant-műveleteket",
         "network": "Csatlakozik ide: {hosts}",
         "network_none": "A Home Assistanton kívül semmihez nem csatlakozik",
-        "read": "Ezeket az entitásokat olvassa a Home Assistantból",
         "sends": "Ide küld: {host}: {what}",
         "sends_option": "a(z) {option} mezőhöz választott entitás {attributes} értéke",
-        "sends_state": "állapot"
+        "sends_state": "állapot",
+        "operates": "Ezt vezérli az otthonodban: {what}",
+        "asks": "Adatokat olvas a Home Assistantból",
+        "nothing_else": "És semmi mást",
+        "exact": "A pontos jogosultságok"
       },
       "warning": "A bővítmény teljes hozzáféréssel fut a kijelződön, beleértve a Wi-Fi-t és azokat a műveleteket, amelyeket a kijelző a Home Assistantban végrehajthat, a fordítása pedig ebben az alkalmazásban fut, ahol hozzáfér a Home Assistant konfigurációdhoz. Csak megbízható készítőktől adj hozzá bővítményt, vagy előbb olvasd el a kódot.",
       "room": {
@@ -2601,11 +2632,10 @@
       },
       "update_all": "{n} kijelző frissítése erre: {version} | {n} kijelző frissítése erre: {version}",
       "tab": {
-        "intro": "A(z) {screen} bővítményei, és amit még kaphat. Minden módosítás új firmware-t fordít ehhez a kijelzőhöz.",
         "all": "Összes bővítmény",
-        "here": "Ezen a kijelzőn",
-        "add": "Hozzáadás",
         "misfits": "Nem jó ehhez a kijelzőhöz ({n}) | Nem jók ehhez a kijelzőhöz ({n})",
+        "fitting_only": "Csak ami ehhez a kijelzőhöz jó",
+        "none_more": "Ebből a fajtából nincs több hozzáadható.",
         "updates_rights": "{names} más jogosultságot kér, mint korábban. | {names} más jogosultságot kérnek, mint korábban.",
         "update_all": "Minden frissítése ezen a kijelzőn"
       },
@@ -2621,7 +2651,8 @@
         "part_needs": "A kijelzőn kell: {what}"
       },
       "readme": {
-        "title": "Olvass el"
+        "title": "Olvass el",
+        "more": "Tovább olvasom"
       },
       "english_only": "Csak angolul",
       "build_note": "A telepítés újrafordítja a kijelző firmware-ét, és Wi-Fin küldi át, kijelzőnként néhány perc alatt. A bővítmény a kijelző YAML-jében van, így az ESPHome Device Builderben fordított firmware-ben is benne lesz.",
@@ -2902,6 +2933,48 @@
       "back": {
         "button": "Vissza erre: {version}",
         "not_running": "{screen} a frissítés után {name} nélkül tért vissza. Általában segít visszaállni az előző verzióra."
+      },
+      "store": {
+        "examples": "Vonat, szemét, napelem, zene",
+        "try": "Próbáld ezt:",
+        "wish": "Még nincs ilyen? Kérd a kívánságlistán",
+        "on": "Itt: {screen}",
+        "suits": "Illik az otthonodhoz",
+        "suits_note": "A Home Assistantod tartalma alapján",
+        "used": "A legtöbbet használt",
+        "homes": "{n} otthonban | {n} otthonban",
+        "fresh": "Új és frissített",
+        "all": "Minden bővítmény",
+        "back": "vissza",
+        "more": "tovább",
+        "why": {
+          "works": "Ezzel működik: {name}",
+          "device": "Ehhez illik: {name}",
+          "entity": "Meg tudja jeleníteni: {name}",
+          "country": "Ország: {name}"
+        }
+      },
+      "space": {
+        "plenty": "Még bőven van hely",
+        "left": "Még {kb} KB hely",
+        "tight": "Majdnem tele: még {kb} KB",
+        "many": "Ez sok egy kijelzőnek"
+      },
+      "after": {
+        "plenty": "Elfér itt: {screen}, és marad még bőven hely",
+        "left": "Elfér itt: {screen}, marad {kb} KB",
+        "tight": "Elfér itt: {screen}, de majdnem megtelik: {kb} KB marad"
+      },
+      "shots": {
+        "label": "Képek: {name}",
+        "large": "nagyítás",
+        "tiles": "Egy oldalon",
+        "page": "A teljes oldal",
+        "card": "Az ablaka",
+        "saver": "Képernyővédő",
+        "column": "Az oldalsávban",
+        "bar": "A felső sávban",
+        "settings": "A beállításai"
       }
     },
     "plugin_tile": {
@@ -3002,6 +3075,8 @@
       "hourly": "óránkénti előrejelzés",
       "glow": "fénnyel kitöltve",
       "sky": "égbolt",
+      "disc": "színek az ikonon",
+      "colours": "színekkel kitöltve",
       "graph": "grafikon",
       "meter": "mérő",
       "digital": "digitális óra",
@@ -3055,8 +3130,12 @@
         "hourly": "Óránkénti előrejelzés",
         "glow": "Fénnyel kitöltve",
         "sky": "Égbolt",
+        "disc": "Színek az ikonon",
+        "colours": "Színekkel kitöltve",
         "glow_hint": "Az egész csempe a lámpa fénye, a fényerő mértékéig. Húzd az ujjad a fényerőhöz, koppints a kapcsoláshoz, tartsd nyomva a kártyához.",
         "sky_hint": "A csempe a kinti égbolt: vonuló felhők, eső, hó és csillagok, rajta a hőmérséklettel.",
+        "disc_hint": "Az ikon mögötti korong a jelenet lámpáinak színeit veszi fel. A Home Assistant a benne készített jelenetek színeit ismeri; más jelenet, például egy Hue Bridge jelenete, a normál csempét tartja meg.",
+        "colours_hint": "Az egész csempe a jelenet lámpáinak színeit veszi fel, és felragyog, amikor a jelenet bekapcsol. A Home Assistant a benne készített jelenetek színeit ismeri; más jelenet, például egy Hue Bridge jelenete, a normál csempét tartja meg.",
         "scene_needs_board": "Ennek a kijelzőnek nincs elég memóriája ehhez, ezért a normál csempét mutatja.",
         "graph": "Grafikon",
         "meter": "Mérő",
@@ -4131,6 +4210,9 @@
           "off": "Nincs készenlét",
           "night": "Éjszaka {start} és {end} között"
         },
+        "lock": {
+          "title": "Kód és zár"
+        },
         "navigation": {
           "title": "Navigáció",
           "home_after": "Vissza a kezdőlapra {time} után"
@@ -4149,6 +4231,33 @@
         "night": "Éjszaka",
         "pages": "Oldalról oldalra",
         "home": "Vissza a kezdőlapra"
+      },
+      "lock": {
+        "off": "Ki",
+        "set_idle": "Kód beállítva, semmi sincs zárolva",
+        "code": "Kód",
+        "intro": "Válassz 4 számjegyű kódot. Utána zárold a képernyőt, vagy csak a kiválasztott oldalakat.",
+        "new_code": "Válassz új, 4 számjegyű kódot.",
+        "digit": "{n}. számjegy",
+        "set_up": "Beállítás",
+        "set": "Beállítva",
+        "change": "Módosítás",
+        "forgot": "Elfelejtetted a kódot? Állíts be itt egy újat. A képernyő megőrzi a kódot, és sehol sem mutatja meg.",
+        "update_first": "Először frissítsd ezt a képernyőt. Utána itt állíthatsz be kódot.",
+        "offline": "Ez a képernyő offline. Az új kód közvetlenül a képernyőre megy, ezért ezzel várni kell, amíg újra online lesz.",
+        "screen_title": "Teljes képernyő",
+        "screen_label": "Zárolás készenlét után",
+        "after": "{time} érintés nélküli idő és újraindítás után. Az oldal látszik, de a használatához kell a kód.",
+        "after_standby": "A készenléti idő érintés nélkül és újraindítás után. Az oldal látszik, de a használatához kell a kód.",
+        "above": "A kapucsengő, a hívások, az értesítések és a riasztó mindig megjelennek fölötte.",
+        "pages_title": "Egyes oldalak",
+        "pages_hint": "Az ilyen oldal megnyitáskor kéri a kódot, és újra zárolódik, amint elhagyod.",
+        "choose_now": "Most válaszd ki, mi legyen zárolva: a teljes képernyő, vagy csak néhány oldal.",
+        "cable": "A zár a lakótársakat és a vendégeket tartja távol, nem azt, aki USB-kábellel csatlakoztatja a képernyőt.",
+        "remove_title": "Eltávolítod a kódot?",
+        "remove_detail": "Ez többé nem kér kódot: {names}. Ezután bárki mindent használhat.",
+        "remove_idle": "Most semmi sincs zárolva. Bármikor beállíthatsz újat.",
+        "standby_note": "Kóddal ez a kettő már nincs magán a képernyőn: ezek döntik el, mikor zárolódik."
       }
     },
     "update": {
@@ -4286,41 +4395,52 @@
         "cancel": "Mégse",
         "wait_title": "Fogadd el a Tesserát itt: {name}",
         "wait_text": "Nyisd meg a fordítószerveren a Pairing requests részt, ellenőrizd, hogy ezeket az emojikat mutatja-e a Tesserához, és fogadd el.",
-        "paired": "Párosítva: {name}. A kijelzők mostantól ott fordulnak.",
+        "paired": "Párosítva: {name}.",
         "status": {
           "connecting": "Csatlakozás…",
-          "online": "Kész",
+          "online": "Online",
           "busy": "Másik fordítással foglalt",
-          "offline": "Nem érhető el",
+          "offline": "Offline",
           "pending": "Elfogadásra vár",
           "update": "Frissítésre szorul",
           "refused": "Már nincs párosítva",
-          "mismatch": "Az ujjlenyomat változott"
+          "mismatch": "Az ujjlenyomat változott",
+          "building": "Fordít"
         },
-        "offline_text": "Amíg vissza nem tér, a fordítások itt futnak.",
+        "offline_text": "Magától újra csatlakozik, amint be van kapcsolva.",
         "refused_text": "{name} már nem ismeri a Tesserát, vagy senki sem fogadta el időben. Párosítsd újra, hogy ott fordíthass.",
         "mismatch_text": "{name} más ujjlenyomattal válaszolt, mint amit ellenőriztél. Ha újratelepítetted, párosítsd újra.",
         "send": "Kijelzők fordítása ezen a szerveren",
-        "send_hint": "Kikapcsolva, vagy ha a szerver nem érhető el: a fordítások itt futnak.",
         "symbols": "Hibakeresési adatok megőrzése",
         "symbols_hint": "Egy összeomlás okának megtalálásához. Kapcsold be, és frissítsd a kijelzőt: a következő összeomlás olvasásához szükséges fájl itt marad. A letöltés tovább tart.",
         "symbols_kept": "A legutóbbi fordításból megőrizve. Ezek a fájlok tartalmazzák a Wi-Fi-jelszavadat és a kijelző kulcsait: csak olyannal oszd meg, akiben megbízol.",
         "symbols_file": "{name}.elf, {mb} MB",
         "version_same": "ESPHome {version} verzióval fordít, ugyanazzal, mint a Tessera.",
         "version_other": "ESPHome {ours} verzióval fordít, amit a Tessera használ. A szerver egyszer telepíti a saját {theirs} verziója mellé.",
-        "update_text": "{name} nem tudta telepíteni az ESPHome {ours} verzióját, amellyel a Tessera fordít. Ezért minden kijelző itt fordul le, ami sokkal tovább tart. Frissítsd az ESPHome-ot a fordítószerveren {ours} vagy újabb verzióra, majd fordíts újra. Lent látható, mit jelzett a szerver: ha egyáltalán nem tudja telepíteni ezt az ESPHome-ot, használj másik számítógépet fordítószerverként.",
+        "update_text": "{name} nem tudta telepíteni az ESPHome {ours} verzióját, amellyel a Tessera fordít. Ezért nem kap fordítást. Frissítsd az ESPHome-ot a fordítószerveren {ours} vagy újabb verzióra, majd fordíts újra. Lent látható, mit jelzett a szerver: ha egyáltalán nem tudja telepíteni ezt az ESPHome-ot, használj másik számítógépet fordítószerverként.",
         "update_how": "Így frissítheted",
         "building": "{file} fordítása · {step}",
         "last_server": "Utolsó fordítás: {file} ezen a szerveren, {time} alatt.",
-        "last_here": "Utolsó fordítás: {file} itt futott, mert {reason}.",
+        "last_here": "Utolsó fordítás: a(z) {file} nem ezen a szerveren készült, {reason}.",
         "last_failed": "Utolsó fordítás: {file} sikertelen ezen a szerveren. A naplója megmondja, miért.",
         "minutes": "{m} perc {s} mp",
         "seconds": "{s} mp",
         "pair_again": "Újrapárosítás",
         "forget": "Elfelejtés",
-        "forget_confirm": "Elfelejted ezt: {name}? A kijelzők újra itt fordulnak. Hogy ott is eltávolítsd a Tesserát, töröld a fordítószerver párosított eszközei közül.",
+        "forget_confirm": "Elfelejted ezt: {name}? Hogy ott is eltávolítsd a Tesserát, töröld a fordítószerver párosított eszközei közül.",
         "forget_go": "Elfelejtés",
-        "unavailable": "Ez a Tessera nem tud fordítószerverrel beszélni."
+        "unavailable": "Ez a Tessera nem tud fordítószerverrel beszélni.",
+        "another": "Másik csatlakoztatása",
+        "order_hint": "A fordítás az elsőhöz kerül, amelyik be van kapcsolva, online és szabad. Húzz el egy sort a sorrend módosításához.",
+        "first": "Először",
+        "then": "Aztán",
+        "here_name": "Maga a Home Assistant",
+        "here_on": "Akkor fordít, ha ezek egyike sem tud.",
+        "here_off": "Kikapcsolva: a fordítások várnak, amíg ezek egyike elérhető lesz.",
+        "off": "Kikapcsolva: nem kap új fordítást.",
+        "waiting": "Rá váró fordítások: {n}",
+        "last_on": "Csak ez van bekapcsolva, ezért bekapcsolva marad.",
+        "move": "{name}, {n}. hely. A nyílbillentyűk fel vagy le mozgatják."
       },
       "build_files": {
         "title": "Fordítási fájlok",
@@ -4359,7 +4479,8 @@
           "server": "A(z) {name} fordítószerveren",
           "server_update": "A(z) {name} fordítószervert frissíteni kell",
           "server_pending": "A(z) {name} fordítószerver jóváhagyásra vár",
-          "no_server": "Ebben az alkalmazásban fordítva"
+          "no_server": "Ebben az alkalmazásban fordítva",
+          "servers": "Fordítás itt: {names}"
         },
         "language": {
           "auto": "{name}, a Home Assistantből",
@@ -5146,7 +5267,17 @@
       "allow_actions": "Műveletek engedélyezése",
       "actions_allowed": "{name} mostantól vezérelheti az eszközeidet.",
       "home_control_hint": "A Kezdőlap gombot az oldal felső sávjának bal szélére teszi. A kezdőlapra visz.",
-      "place_on_new_page": "Új oldalra"
+      "place_on_new_page": "Új oldalra",
+      "lock": {
+        "title": "Zár",
+        "locked": "Zárolva",
+        "hint": "A képernyő kéri a kódot, amikor megnyitod ezt az oldalt, és újra zárolja, amint elhagyod.",
+        "page": "Oldal zárolása",
+        "first": "Először állíts be kódot",
+        "put_on": "Oldal zárolása",
+        "take_off": "Zárolás feloldása",
+        "copied_open": "Elrendezés átvéve innen: {name}. Az ott zárolt oldalak itt nyitva vannak: zárold őket az egyes oldalak beállításainál."
+      }
     },
     "feedback": {
       "question": "Úgy működik a kijelződ, ahogy várod?",
@@ -5454,6 +5585,12 @@
           "cancelled": "leállították a fordítószerveren",
           "fetch": "a firmware nem jött vissza",
           "bundle": "a YAML-t nem sikerült becsomagolni"
+        },
+        "waits": {
+          "offline": "Erre vár: {name}, most nem érhető el",
+          "refused": "Erre vár: {name}, újra párosítani kell",
+          "provision": "Erre vár: {name}, ESPHome-frissítés kell hozzá",
+          "busy": "Erre vár: {name}, most foglalt"
         }
       },
       "icons": "Fordítás az ikonjaival",
@@ -5963,7 +6100,8 @@
       "offer_text": "A Tessera elrendezheti ezt a kijelzőt a Home Assistant területeid és eszközeid alapján. Utána mindent módosíthatsz.",
       "offer_room": "A Tessera ezzel kezdi: {room}, ahol ez a kijelző van, majd az otthonod többi részével folytatja. Utána mindent módosíthatsz.",
       "offer_make": "Első elrendezés készítése",
-      "offer_empty": "Üres kezdés"
+      "offer_empty": "Magam választok",
+      "send": "Mehet a képernyőre"
     },
     "layoutbot": {
       "name": "Layoutbot",
@@ -6056,6 +6194,16 @@
       "send_off": "OK gomb",
       "send_off_hint": "A kód az OK megérintésekor megy el. A Home Assistant nem mondja meg, hány számjegyű egy kód.",
       "send_on_hint": "A kód {digits} számjegy után magától elmegy, OK nélkül. Csak akkor válaszd, ha a riasztó minden kódja {digits} számjegyű: a túl korán elküldött kód hibásnak számít.",
+      "after_label": "A helyes kód után",
+      "after_back": "Az előző oldal",
+      "after_page": "Egy választott oldal",
+      "after_standby": "A képernyővédő",
+      "after_stay": "A riasztó nyitva marad",
+      "after_back_hint": "A kijelző, amelyen beírod a kódot, egy pillanatra mutatja, hogy a riasztó ki van kapcsolva, majd az előző oldalt.",
+      "after_page_hint": "A kijelző, amelyen beírod a kódot, az itt választott oldalt nyitja meg, például a lámpáidét. Akkor is az az oldal marad, ha megváltoztatod az oldalak sorrendjét.",
+      "after_standby_hint": "A kijelző, amelyen beírod a kódot, a képernyővédőjére vált, vagy elsötétül, ha nincs neki.",
+      "after_stay_hint": "A kijelző, amelyen beírod a kódot, nyitva tartja a riasztót, az újbóli bekapcsolás gombjaival.",
+      "after_others": "A többi kijelző magától visszatér ahhoz, amit mutatott.",
       "saved": "Mentve. A kijelzők egy pillanat múlva megkapják.",
       "how_title": "Hogyan működik a kijelzőn",
       "how_wake": "Amikor a riasztó visszaszámol, mert valaki belépett, vagy megszólal, a kiválasztott kijelzők felébrednek és megnyitják a billentyűzetet. Élesítés előtti visszaszámláláskor a riasztó kártyája inkább egy Hatástalanít gombot mutat.",
@@ -6533,6 +6681,30 @@
           "text": "A segéd azt is elmondja az MI-nek, hogyan kerül a paneled erre a listára. Utána minden közzétett verziód magától megjelenik itt. Mondd az MI-nek:",
           "say": "Oszd meg a panelemet mindenkivel."
         }
+      },
+      "like_ask": "A kedvelésed egy panelenkénti nyilvános számba számít bele. Csak a szám nyilvános: rólad, a Home Assistantról vagy a kijelzőidről semmi sem kerül át.",
+      "like_hint": "Kedveld, akkor is, ha neked nincs ilyen: egy köszönet a készítőnek.",
+      "counting": {
+        "label": "A közösségi paneljeim számolása",
+        "hint": "Naponta egyszer a meglévő közösségi paneljeid neve és verziója. Semmi más.",
+        "on_hint": "Be: naponta egyszer a közösségi paneljeid neve és verziója a Tesserához kerül. Kikapcsolva ott törlődnek."
+      }
+    },
+    "drawing": {
+      "go": "Csempe megrajzolása",
+      "again": "Újra",
+      "about": "A Tessera itt meg tudja rajzolni ennek a bővítménynek a csempéjét. Ezt azon a gépen végzi, amelyen a Home Assistant fut, és egy-két percig tart.",
+      "tools_once": "Első alkalommal letölti a rajzoló eszközöket. Ezek megmaradnak a következő rajzhoz.",
+      "ready": "{name} már látszik a szerkesztőben",
+      "failed": "Nincs megrajzolva",
+      "first_drawing": "Előbb ennek a rajza készül el: {name}",
+      "first_screen": "Előbb ennek a fordítása készül el: {name}",
+      "step": {
+        "start": "Indulás",
+        "tools": "Rajzoló eszközök letöltése",
+        "code": "A bővítmény kódjának letöltése",
+        "build": "Rajzolás",
+        "check": "Mindjárt kész"
       }
     }
   }

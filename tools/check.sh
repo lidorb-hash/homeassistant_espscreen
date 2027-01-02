@@ -195,6 +195,8 @@ shapes_current() { cd "$ROOT" && "$PYTHON" tools/generate_board_shapes.py --chec
 entries_current() { cd "$ROOT" && "$PYTHON" tools/generate_entries.py --check; }
 # What the app reads a board of someone's own with (screen_manager/app/board_kit, docs/OWN_BOARDS.md), a copy of this tree.
 board_kit_current() { cd "$ROOT" && "$PYTHON" tools/generate_board_kit.py --check; }
+# What the app builds a plugin's module for the preview with (screen_manager/app/draw_kit, docs/EMULATOR_ARCHITECTURE.md).
+draw_kit_current() { cd "$ROOT" && "$PYTHON" tools/generate_draw_kit.py --check; }
 # The board dropdown in the bug report and question issue templates (.github/ISSUE_TEMPLATE), from boards.yaml.
 issue_templates_current() { cd "$ROOT" && "$PYTHON" tools/generate_issue_templates.py --check; }
 # A firmware change with no higher number for the boards it reaches (docs/BOARD_RELEASES.md): those screens would
@@ -516,7 +518,17 @@ name = sys.argv[1]; print(max((b for b in profiles.BOARDS if name.startswith(b +
       continue
     fi
     profile="$config/override-$(basename "$fixture")"
-    cp "$fixture" "$config/overrides/" || return 1
+    # As the app hands it to a build (Firmware.prepare): a board with Ethernet built in orders its networks itself.
+    "$PYTHON" - "$ROOT" "$board" "$fixture" "$config/overrides/$(basename "$fixture")" <<'PY' || return 1
+import json, sys
+root, board, source, target = sys.argv[1:]
+sys.path.insert(0, root + '/screen_manager/app')
+from firmware.sidecars import without_network_order
+text = open(source).read()
+if json.load(open(root + '/screen_manager/app/boards.json'))[board].get('ethernet'):
+    text = without_network_order(text)
+open(target, 'w').write(text)
+PY
     # The board's check profile with the override as the last package, as a screen's own YAML has it.
     "$PYTHON" - "$config/check-$board.yaml" "$profile" "overrides/$(basename "$fixture")" <<'PY' || return 1
 import re, sys
@@ -545,6 +557,7 @@ if ((want_fast)); then
   run "Board shapes for the manager" shapes_current
   run "Entry files of every board" entries_current
   run "The app's kit for a board of one's own" board_kit_current
+  run "The app's kit for drawing a plugin" draw_kit_current
   run "Issue template boards" issue_templates_current
   run "Firmware numbers for what changed" firmware_numbers_raised
   run "Icons match tile_icons.py" icons_current

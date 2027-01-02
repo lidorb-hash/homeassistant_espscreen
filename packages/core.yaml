@@ -57,8 +57,9 @@ substitutions:
   ROTATION_LANDSCAPE: "0"                          # the LVGL angle that lays the panel out lying down
   LVGL_ROTATION: "${ROTATION_LANDSCAPE}"           # which way it is built to hang (New screen writes it for one standing
                                                    # up); the editor turns it later without a build (runtime_tiles::hang)
-  # How the camera's sensor sits against the glass: 0 as the glass, 180 upside down (the Tab5). Only those two; the
-  # camera turns its picture upright from this and the screen's rotation (camera_turn.h, plugin API 0.19).
+  # How the camera's sensor sits against the glass: how far its picture turns, clockwise, to stand upright while the
+  # screen lies down as built. 0 as the glass, 180 upside down (the Tab5), 90 or 270 a quarter turned (the Waveshare
+  # 10.1). The camera turns its picture from this and the screen's rotation (camera_turn.h, plugin API 0.19).
   CAMERA_ORIENTATION: "0"
   TOUCH_SWAP_XY: "false"                           # the touch panel's axes against the display's own pixels
   TOUCH_MIRROR_X: "false"
@@ -336,6 +337,7 @@ esphome:
             if (screen_standby::the().in_standby()) return "screen dimmed";
             if (id(calibration_active)) return "calibration";
             if (glass_owner::the().on(glass_owner::View::ALERT)) return "alert showing";
+            if (lock_view::screen_closed()) return "screen locked";
             return nullptr;
           };
           // The screen's standby (screen_standby.h): what only this file can answer or do for it. The state, its rules
@@ -372,6 +374,7 @@ esphome:
             // that wakes the screen (saver_lvgl.h, saver_cover).
             runtime_tiles::saver_wake_sheet = id(dim_wake_overlay);
             glass.overlay = [](bool shown) {
+              lock_view::arrange();  // the lock's own sheet makes way for this one, and comes back after the waking tap
               if (!shown) { lv_obj_set_hidden(id(dim_wake_overlay), true); return; }
               lv_obj_set_hidden(id(dim_wake_overlay), false);
               lv_obj_move_foreground(id(dim_wake_overlay));
@@ -386,6 +389,7 @@ esphome:
               if (lit && !was && runtime_tiles::saver_on()) glass_moment::whole(millis());
             };
             glass.saver_wake = []() { const bool was = runtime_tiles::saver_on(); runtime_tiles::saver_wake(); return was; };
+            glass.lock = []() { return lock_view::lock(); };
             glass.close_settings = []() { settings_screen::close(); };
             glass.close_cards = []() { id(close_cards).execute(); };
             glass.page_1 = []() {
@@ -402,6 +406,8 @@ esphome:
           // Who has the glass (glass_owner.h): the alarm's keypad, a doorbell's ring, a call, an alert, a popup. Its rules
           // are there, and what hides and shows each of them is glass_views_lvgl.h's.
           runtime_tiles::glass_owner_bind();
+          // The screen's lock (docs/LOCK.md), before the first page: a screen that locks starts locked.
+          lock_view::start();
           // An alert's life (alert_life.h): what only this file can do for it. When it is up, what ends it and what
           // Home Assistant hears is decided there; the actions, the card's keys and the scripts below call in.
           {
@@ -455,9 +461,6 @@ esphome:
           runtime_tiles::hold_home = []() { return screen_standby::the().hold_home(millis()); };
           // A button tile set to Standby (docs/BUTTON.md): standby by hand, as Home Assistant's Sleep.
           runtime_tiles::standby_now = []() { screen_standby::the().standby_by_hand("a button", millis()); };
-          // An alarm panel that someone comes in on, or that goes off, wakes the screen as a touch does and opens its
-          // card (firmware 0.3.3+): Back to page 1 counts from now.
-          runtime_tiles::alarm_wake = []() { screen_standby::the().use(millis()); screen_standby::the().wake(millis()); };
           // A plugin wakes the screen as Home Assistant's Wake button does (tessera::wake, plugin API 0.16): the one way
           // in for every wake that is not a finger, the script wake_from, with the plugin's name for the log.
           // A plugin's own wake senses someone (motion, a light); a call or a doorbell is no sensing (screen_standby.h).
@@ -560,13 +563,14 @@ esphome:
           };
           settings_screen::report = [](const char *key, int32_t value) { runtime_tiles::setting_event(key, value); };
           settings_screen::name_text = []() { return esphome::App.get_friendly_name().str(); };
-          settings_screen::address_text = []() { return id(wifi_ip).state.empty() ? std::string(screen_text::tr(screen_text::txt::status_no_network)) : id(wifi_ip).state; };
+          settings_screen::address_text = []() { const auto address = wifi_status::link().address; return address.empty() ? std::string(screen_text::tr(screen_text::txt::status_no_network)) : address; };
           settings_screen::firmware_text = []() { return std::string("${SCREEN_FIRMWARE_VERSION}"); };
           settings_screen::link_text = []() {
             return std::string(screen_text::tr(esphome::api_is_connected() ? screen_text::txt::settings_connected : screen_text::txt::settings_not_connected));
           };
           settings_screen::wifi_text = []() {
             const auto link = wifi_status::link();
+            if (link.cable) return std::string(screen_text::tr(screen_text::txt::settings_wifi_ready));
             if (!link.connected) return std::string(screen_text::tr(screen_text::txt::status_no_network));
             return link.ssid + " \u00B7 " + std::to_string(link.rssi) + " dBm";
           };
@@ -596,7 +600,7 @@ esphome:
           settings_screen::restart_device = []() { ESP_LOGI("settings", "restart from the screen"); App.safe_reboot(); };
           // A dimmed screen, a calibration or an alert owns the glass; the page waits.
           settings_screen::may_open = []() {
-            return runtime_tiles::enabled && !screen_standby::the().in_standby() && !id(calibration_active) && !alert_life::the().up() && !screen_hooks::settings_kept_closed();
+            return runtime_tiles::enabled && !screen_standby::the().in_standby() && !id(calibration_active) && !alert_life::the().up() && !lock_view::screen_closed() && !screen_hooks::settings_kept_closed();
           };
           settings_screen::drift = []() { return screen_input::touch_guard.distance(); };
           settings_screen::before_open = []() { id(close_cards).execute(); };
@@ -610,6 +614,7 @@ esphome:
             effects_page::restyle();
             group_page::restyle();
             settings_screen::restyle();
+            lock_view::restyle();
             if (alert_life::the().up()) lv_obj_set_style_bg_color(id(alert_card), lv_color_hex(theme::surface(alert_life::the().color())), LV_PART_MAIN);
             runtime_tiles::alert_pile_paint();
           };
@@ -710,7 +715,7 @@ api:
             if (index < 0) { runtime_tiles::hide_detail(); if (runtime_tiles::dismiss) runtime_tiles::dismiss(); return; }
             // Whatever a hold on the tile itself opens (runtime_tiles::hold_card): the runtime card for almost everything,
             // the colour card for a light with a colour.
-            if (index >= 0) runtime_tiles::hold_card(index);
+            runtime_tiles::show_card(index);
     # The settings page from Home Assistant: `page` 0 is its menu, 1-4 open a part straight away
     # (Display, Standby & night, Navigation, This screen) and a negative page closes it and goes back to page 1.
     # Handy for support ("look at Screen -> Rotation") and for the render tests.
@@ -723,6 +728,7 @@ api:
             // Opened for someone to look at: Back to page 1 counts from now, as after a touch.
             screen_standby::the().use(millis());
             screen_standby::the().wake(millis());
+            if (lock_view::screen_closed()) { ESP_LOGW("settings", "the screen is locked: its settings stay closed"); return; }
             settings_screen::open((uint8_t) page);
             if (settings_screen::offered((uint8_t) page)) ESP_LOGI("settings", "page %d open from Home Assistant", (int) page);
             else ESP_LOGI("settings", "no page %d on this screen: its first page open from Home Assistant", (int) page);
@@ -758,6 +764,20 @@ api:
             }
             runtime_tiles::wanted_page = {};
             id(open_page).execute(runtime_tiles::asked_page(ask));
+
+    # The code of the screen's lock (docs/LOCK.md), from Tessera over its own connection to the screen, never through
+    # Home Assistant: a salt and the slow hash of the code, in hex. Both empty: no code any more. The code itself never
+    # comes here, and nothing says what it is. The answer says whether the screen has one now.
+    - action: set_lock_code
+      variables:
+        salt: string
+        hash: string
+      supports_response: only
+      then:
+        - api.respond:
+            data: !lambda |-
+              root["ok"] = lock_view::set_code(salt, hash);
+              root["set"] = lock_view::has_code();
 
     # Diagnostics: a tile that waits, without touching the glass or Home Assistant.
     - action: preview_busy
@@ -920,6 +940,10 @@ api:
                     // option adds its name here. climate_range: a thermostat's range on its -/+, with the chip for its end.
                     auto features = root["features"].to<JsonArray>();
                     features.add("climate_range");
+                    // lock (docs/LOCK.md): a code of four digits for the whole screen after standby, and for pages (the op
+                    // "lock", the action set_lock_code). `lock_code`: whether the screen has one. Never which.
+                    features.add("lock");
+                    root["lock_code"] = lock_view::has_code() ? 1 : 0;
                     // media_library (firmware 0.24.0+, app 0.4.42+): a player's speaker menu, shuffle, repeat, seek, its
                     // cover's colours as the card's ground, and its library with covers and a tap that plays.
                     features.add("media_library");
@@ -1025,6 +1049,8 @@ api:
                     #ifdef SD_MOD_SCENE_TILES
                     if (!screen_motion::still()) features.add("light_glow");
                     if (!screen_motion::still()) features.add("weather_sky");
+                    // scene_colours: a scene's tile in the colours of its lamps, which the app reads from the scene.
+                    if (!screen_motion::still()) features.add("scene_colours");
                     #endif
                     // saver_menu (module saver_menu, tier full): the settings page has a card for the screensaver under
                     // Standby & night, so ESP Screens sends its rows (the op "saver_menu") and hears a tap on them
@@ -1155,6 +1181,7 @@ interval:
           runtime_tiles::tick();
           plugin_host::tick(millis(), screen_standby::the().in_standby());
           screen_hooks::run_tick(millis());
+          lock_view::tick(millis());
   - interval: 1s
     then:
       # The standby time and Back to page 1 (screen_standby.h).
@@ -1783,14 +1810,15 @@ font:
   # A font of their own, so the three fonts of the tile icons carry none of them. And the battery item's icons that the
   # tile icons lack (firmware 0.41.0, battery_status::icon): the charging ones per ten percent, the charging outline and
   # the alert outline. Its level icons, battery-unknown and the full charging one are tile icons already. And the mark of
-  # a squeezed live tile (speedometer-slow, runtime_tiles live_badge).
+  # a squeezed live tile (speedometer-slow, runtime_tiles live_badge), and the plug of a screen on its cable (ethernet).
   - file: "${FONT_DIR}/materialdesignicons-webfont.ttf"
     id: materialdesign_icons_status
     size: ${FONT_ICON_MINI_SIZE}
     bpp: ${FONT_ICON_BPP}
     glyphs: ["\U000F092E", "\U000F091F", "\U000F0922", "\U000F0925", "\U000F0928",
              "\U000F089C", "\U000F0086", "\U000F0087", "\U000F0088", "\U000F089D",
-             "\U000F0089", "\U000F089E", "\U000F008A", "\U000F008B", "\U000F089F", "\U000F10CD", "\U000F0F86"]
+             "\U000F0089", "\U000F089E", "\U000F008A", "\U000F008B", "\U000F089F", "\U000F10CD", "\U000F0F86",
+             "\U000F0200"]
 
   # The large icon of a card that takes the whole page (firmware 0.2.62+): the domain icons only,
   # so the flash stays free for other things; a chosen icon outside this set keeps its usual size.
@@ -2453,7 +2481,7 @@ lvgl:
                       on_click:
                         - if:
                             condition:
-                              lambda: 'return screen_input::touch_guard.accept(millis(), 13);'
+                              lambda: 'return screen_input::touch_guard.accept(millis(), 13) && (alert_life::the().only_tells() || !lock_view::code_first());'
                             then:
                               - script.execute:
                                   id: alert_dismiss
@@ -2487,7 +2515,7 @@ lvgl:
                       on_click:
                         - if:
                             condition:
-                              lambda: 'return screen_input::touch_guard.accept(millis(), 13);'
+                              lambda: 'return screen_input::touch_guard.accept(millis(), 13) && (alert_life::the().only_tells() || !lock_view::code_first());'
                             then:
                               - script.execute:
                                   id: alert_dismiss

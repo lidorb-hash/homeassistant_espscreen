@@ -64,6 +64,7 @@ class Updater:
         self.manager, self.path = manager, Path(path)
         self.auto, self.hosts, self.results, self.last_round = False, {}, {}, None
         self.hour = DEFAULT_HOUR
+        self.nightly = None   # the round of the last night, for put_off
         # Screens this app left on their bridge (app 0.4.56): {inbox: {'profile', 'host', 'since'}}, finished by the
         # next round however it ended, also after a restart of the app.
         self.bridging, self.bridge_tried = {}, 0.0
@@ -101,9 +102,8 @@ class Updater:
 
     @property
     def current(self):
-        """The screen whose update runs now, or None."""
-        running = self.line.running
-        return running.screen if running and running.by == 'update' else None
+        """The screen whose update runs now, or None; the first of them when build servers build several."""
+        return next((build.screen for build in self.line.running if build.by == 'update'), None)
 
     @property
     def queue(self):
@@ -385,15 +385,13 @@ class Updater:
         its round."""
         if build.verified is False or not build.stepped:
             return None   # its screen came back without the firmware, or it never built: that says something
-        # Its steps' lines are its own (BuildQueue.step); the memory of its last job is the slot's while it holds it.
-        memory = (getattr(self.manager.firmware, 'job', None) or {}).get('memory') if self.line.running is build else build.memory
-        kind = failure_kind(build.logs, memory)
+        kind = failure_kind(build.logs, build.memory)
         return kind if kind in PASSING else None
 
     async def build_and_install(self, inbox, profile, host, build):
-        """The screen's firmware built and installed. In a round the build is made ahead: the slot goes to the next build
-        while this one waits for every screen before it in the round to have passed its check, and its upload takes the
-        slot back. True when it went on, False when it did not, None when the round stopped before its turn (a screen
+        """The screen's firmware built and installed. In a round the build is made ahead: its place goes to the next build
+        while this one waits for every screen before it in the round to have passed its check, and its upload asks for
+        one again. True when it went on, False when it did not, None when the round stopped before its turn (a screen
         before it failed)."""
         # A screen alone (its own Update) builds and installs in one go: there is no next screen to build ahead for.
         if build.round is None or len(build.round.builds) < 2:
@@ -403,14 +401,16 @@ class Updater:
             return False
         if not await self.turn(build):
             return None
-        return await self.job(profile, 'upload', host)
+        # Its turn may come long after its build: to where the screen is now.
+        screen = self.screen(inbox)
+        return await self.job(profile, 'upload', (screen and self.resolve(screen)[1]) or host)
 
     async def turn(self, build):
         """A build made ahead in a round waits, beside the line, until every screen before it in the round has ended:
         it touches its screen only once those passed their check. False when one of them failed (the round stopped)."""
         before = self.ahead_of(build) if build.round is not None else []
         if any(not other.done.is_set() for other in before):
-            # Built: the slot goes to the next build while this one waits for its turn to install.
+            # Built: its place goes to the next build while this one waits for its turn to install.
             build.phase = 'ready'
             self.line.handoff(build)
             for other in before:
@@ -574,26 +574,37 @@ class Updater:
     async def notify(self, message):
         await ha_notice.show(self.manager.ha, 'esp_screens_update', message)
 
-    def firmware_waiting(self, screen):
-        """The firmware a screen has waiting that this app can install (it has the screen's YAML), or None
-        (update_notice.py)."""
-        try:
-            state = self.state_for(screen)
-        except Exception:   # a screen half known (no profile list yet) has nothing to say
-            return None
-        return state.get('target') if state.get('available') and state.get('profile') else None
-
     def round_day(self, now):
         """The day a round at `now` counts for: the day its window began, so a window past midnight (from 23:00) is one
         round, not two."""
         return (now - timedelta(hours=(now.hour - self.hour) % 24)).date().isoformat()
 
+    def at_night(self, now):
+        return (now.hour - self.hour) % 24 < WINDOW_HOURS
+
     def due(self, now):
-        return self.auto and (now.hour - self.hour) % 24 < WINDOW_HOURS and self.last_round != self.round_day(now)
+        return self.auto and self.at_night(now) and self.last_round != self.round_day(now)
+
+    def put_off(self, now):
+        """What the nightly round could not build leaves the line once the night is over: its build server is off, and this
+        machine does not build. Else the screen would restart by day, when that computer is opened. The next night has it
+        again. One that waits for a server that is only busy goes on."""
+        if self.nightly is None or self.at_night(now):
+            return
+        for build in self.nightly.builds:
+            waits = self.line.waits(build)
+            if waits and waits['why'] != 'busy':
+                LOG.info('Nightly round: %s waits for the next night, as %s is not there', build.file, waits['name'])
+                self.line.cancel(build.id)
 
     async def run(self):
+        # Up to 0.4.140 the app left a notification in Home Assistant of the updates that wait: taken away once.
+        told = True
         while True:
             await asyncio.sleep(60)
+            if told and self.manager.ha.online:
+                told = False
+                await ha_notice.dismiss(self.manager.ha, 'tessera_updates')
             try:
                 self.look()
             except Exception as error:
@@ -604,9 +615,10 @@ class Updater:
         update get it, as one round. Nothing while an update runs or waits. On the dev channel the firmware number stays
         the same from one dev to the next, so the round leaves a screen on that number alone, every night: it updates
         after a release raised the number, or for the language, and builds from dev. The round that started, or None."""
+        now = now or datetime.now(getattr(self.manager.ha, 'time_zone', None) or timezone.utc)
+        self.put_off(now)
         if self.busy() or not self.manager.ha.online:
             return None  # an update runs or waits: the next minute looks again
-        now = now or datetime.now(getattr(self.manager.ha, 'time_zone', None) or timezone.utc)
         # A screen left on its bridge is finished first, whatever the hour and with or without the nightly round.
         waiting = [inbox for inbox in self.bridging if self.screen(inbox)]
         if waiting and time.monotonic() - self.bridge_tried >= self.bridge_retry:
@@ -621,15 +633,5 @@ class Updater:
         if not pending:
             return None
         LOG.info('Nightly firmware round: %d screen(s)', len(pending))
-        return self.launch(pending, automatic=True)
-
-
-def entry_host(entries, entry_ids):
-    """The host of the ESPHome integration among `entry_ids` (a device's config entries) in Home Assistant's
-    .storage/core.config_entries, the address it connects to the screen at; None without one."""
-    for entry in ((entries or {}).get('data') or {}).get('entries') or ():
-        host = (entry.get('data') or {}).get('host') if isinstance(entry, dict) else None
-        if entry.get('domain') == 'esphome' and entry.get('entry_id') in entry_ids and isinstance(host, str) \
-                and re.fullmatch(r'[a-zA-Z0-9][a-zA-Z0-9.:-]{0,252}', host.strip()):
-            return host.strip()
-    return None
+        self.nightly = self.launch(pending, automatic=True)
+        return self.nightly

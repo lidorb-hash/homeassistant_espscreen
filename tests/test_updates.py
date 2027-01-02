@@ -5,7 +5,6 @@ from datetime import datetime, timezone
 import importlib.util
 import json
 import os
-from unittest.mock import patch
 from pathlib import Path
 import re
 import sys
@@ -22,6 +21,7 @@ from firmware import profiles as profile_files
 from firmware import Firmware
 import updates
 from updates import Updater, parse_version
+from fake_jobs import FakeJob  # noqa: E402
 
 HAS_AIOHTTP = importlib.util.find_spec('aiohttp') is not None
 
@@ -165,12 +165,14 @@ class FakeFirmware:
     # A screen's last image against its slot (Firmware.image_room): none here, these profiles were never built.
     def image_room(self, name, word=None): return None
 
-    def start(self, data):
+    async def stop_jobs(self): pass
+
+    def start(self, data, places=None):
         if self.task and not self.task.done(): raise ValueError('A build or install is already running.')
         self.calls.append(data)
         self.job = {'state': 'running', **data}
         self.task = asyncio.create_task(self.run(data))
-        return self.job
+        return FakeJob(self)
 
     async def run(self, data):
         await asyncio.sleep(0)
@@ -231,26 +233,17 @@ class UpdaterTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_a_screen_on_ethernet_is_reached_where_home_assistant_reaches_it(self):
         """GitHub #551: a screen on Ethernet has no Wi-Fi IP sensor, so plugins and updates had no address for it. The
-        host of its ESPHome integration (Home Assistant's .storage/core.config_entries) is where it is reached then."""
-        from updates import entry_host
+        host of its ESPHome integration (esphome_entries.py) is where it is reached then."""
         with tempfile.TemporaryDirectory() as tmp:
-            storage = Path(tmp) / 'ha' / '.storage'
-            storage.mkdir(parents=True)
-            (storage / 'core.config_entries').write_text(json.dumps({'data': {'entries': [
-                {'entry_id': 'e1', 'domain': 'esphome', 'data': {'host': '10.0.0.5'}},
-                {'entry_id': 'e9', 'domain': 'mqtt', 'data': {'host': '10.0.0.99'}},
-                {'entry_id': 'e2', 'domain': 'esphome', 'data': {'host': '10.0.0.7', 'port': 6053}}]}}))
-            with patch.dict(os.environ, {'HA_CONFIG': str(Path(tmp) / 'ha')}):
-                m = self.setup_manager(tmp)
-                m.ha.devices[1]['config_entries'] = ['e9', 'e2']
-                first, second = m.inventory()[0]
-                self.assertEqual(m.updates.state_for(first)['host'], '10.0.0.5', 'the IP sensor first')
-                self.assertEqual(m.updates.state_for(second)['host'], '10.0.0.7')
-                m.ha.devices[1]['config_entries'] = ['e9']
-                self.assertIsNone(m.updates.state_for(second)['host'], 'only an ESPHome entry of its own device')
-        self.assertEqual(entry_host({'data': {'entries': [{'entry_id': 'a', 'domain': 'esphome', 'data': {'host': 'kitchen.local'}}]}}, {'a'}), 'kitchen.local')
-        self.assertIsNone(entry_host({'data': {'entries': [{'entry_id': 'a', 'domain': 'esphome', 'data': {'host': 'bad host!'}}]}}, {'a'}))
-        self.assertIsNone(entry_host(None, {'a'}))
+            m = self.setup_manager(tmp)
+            m.ha.devices[1]['config_entries'] = ['e9', 'e2']
+            first, second = m.inventory()[0]
+            self.assertIsNone(m.updates.state_for(second)['host'], 'not known yet')
+            m.esphome_entries.known = {'e1': {'host': ('', '10.0.0.99')}, 'e2': {'host': ('', '10.0.0.7')}}
+            self.assertEqual(m.updates.state_for(first)['host'], '10.0.0.5', 'the IP sensor first')
+            self.assertEqual(m.updates.state_for(second)['host'], '10.0.0.7')
+            m.ha.devices[1]['config_entries'] = ['e9']
+            self.assertIsNone(m.updates.state_for(second)['host'], 'only an entry of its own device')
 
     async def test_a_failed_round_is_dropped_once_the_screen_runs_its_version(self):
         """A round refused while another build ran stays news only until the screen runs what it went for (installed
@@ -353,6 +346,24 @@ class UpdaterTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(m.ha.calls[0][1]['domain'], 'persistent_notification')
             self.assertIn('Living room', m.ha.calls[0][1]['service_data']['message'])
 
+    async def test_the_notification_an_older_app_left_is_taken_away_once(self):
+        """Up to 0.4.140 a waiting update was a notification in Home Assistant. Nothing is said of one any more."""
+        with tempfile.TemporaryDirectory() as tmp:
+            m = self.setup_manager(tmp)
+            m.ha.online, looks = False, 0
+            async def minute(seconds):
+                nonlocal looks
+                looks += 1
+                if looks == 2:
+                    self.assertEqual(m.ha.calls, [], 'nobody to tell yet')
+                    m.ha.online = True
+                if looks == 5:
+                    raise asyncio.CancelledError
+            with mock.patch('updates.asyncio.sleep', minute), self.assertRaises(asyncio.CancelledError):
+                await m.updates.run()
+            said = [(data['service'], data['service_data']) for _, data in m.ha.calls if data.get('domain') == 'persistent_notification']
+            self.assertEqual(said, [('dismiss', {'notification_id': 'tessera_updates'})])
+
     async def test_screen_that_never_returns_fails(self):
         with tempfile.TemporaryDirectory() as tmp:
             m = self.setup_manager(tmp)
@@ -392,6 +403,38 @@ class UpdaterTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(m.updates.results['text.screen1']['state'], 'success')
             self.assertEqual(m.screen('text.screen1')['language'], 'nl')
             self.assertEqual(m.updates.pending(), [])
+
+    async def test_what_the_night_could_not_build_waits_for_the_next_night(self):
+        """Only a laptop builds, and it sleeps: opened by day, it must not restart the screens. One that is busy is waited
+        for, and an update a person asked for stays in the line."""
+        from build_server.server import BuildServer, row_of
+        with tempfile.TemporaryDirectory() as tmp:
+            m = self.setup_manager(tmp)
+            laptop = BuildServer(m.build_servers, row_of({'host': '10.0.0.9', 'port': 6055, 'pin': 'a' * 64, 'name': 'Laptop',
+                                                          'state': 'paired', 'enabled': True}))
+            m.build_servers.servers, m.build_servers.here = [laptop], False
+            laptop.connection = 'offline'
+            m.updates.set_auto(True)
+            night, late = (datetime(2026, 9, 14, hour, 30, tzinfo=timezone.utc) for hour in (3, 5))
+            build, = m.updates.look(night).builds
+            await asyncio.sleep(0)
+            for now in (night, late):
+                m.updates.look(now)
+                self.assertEqual(build.state, 'queued', 'it is still night')
+            morning = datetime(2026, 9, 14, 6, 0, tzinfo=timezone.utc)
+            with mock.patch.object(m.build_queue, 'waits', return_value={'id': laptop.id, 'name': 'Laptop', 'why': 'busy'}):
+                m.updates.look(morning)
+            self.assertEqual(build.state, 'queued', 'it is there, and builds something else')
+            m.updates.look(morning)
+            self.assertEqual((build.state, m.firmware.calls), ('cancelled', []))
+            m.updates.start('text.screen1')
+            m.updates.look(morning)
+            asked = m.build_queue.line[0]
+            self.assertEqual(asked.state, 'queued', 'a person asked for this one')
+            m.build_queue.cancel(asked.id)
+            again = m.updates.look(datetime(2026, 9, 15, 3, 0, tzinfo=timezone.utc))
+            self.assertEqual([b.screen for b in again.builds], ['text.screen1'])
+            m.build_queue.cancel(again.builds[0].id)
 
     async def test_nightly_window_and_persistence(self):
         with tempfile.TemporaryDirectory() as tmp:

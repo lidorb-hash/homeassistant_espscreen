@@ -70,6 +70,8 @@ subject in the same commit, and a measurement goes with it; the map is updated w
 | make a control show its change before Home Assistant confirms it | docs/OPTIMISTIC.md | `optimistic.h`, `wish()` in `optimistic_lvgl.h` |
 | change how a cover (curtain, blind, shutter, gate) is drawn, which side it closes from, or how it moves under a finger | docs/COVERS.md | `catalogue/cover.yaml` `drawn`, `cover_look.h`, `cover_motion.h`, `cover_scene.h`, `cover_view_lvgl.h` |
 | change a light drawn as its glow or a weather tile drawn as its sky | docs/SCENES.md | `light_glow.h`, `weather_mood.h`, `weather_sky.h`, `module_scene_tiles.cpp`, `screen_manager/app/weather_air.py`, `theme::scene::SKY` |
+| change a scene's tile in the colours of its lamps | docs/SCENES.md, "A scene's colours" | `screen_manager/app/scene_light.py`, `scene_colours.h`, `module_scene_colours.cpp` |
+| put words or an icon on a picture, a gradient or any drawing | docs/THEME.md, "Words on a drawing" | `ground_ink.h` |
 | add or change a clock face (on a clock tile or the screensaver) | docs/CLOCK_FACES.md | `module_clock_faces.cpp`, `catalogue/screen.yaml`, `LIBRARY_FACES` in `screen_manager/app/screen_saver.py`, `tools/render/clock_study.py` |
 | change the energy history (a period of the house's use, its solar, its devices) | docs/ENERGY_HISTORY.md | `screen_manager/app/energy_history.py`, `energy_history.h`, `module_energy_history.cpp` |
 | make an icon move, or change how one moves | docs/MOTION.md, "An icon that moves" | `living_icon.h`, `module_living_icons.cpp`, `tests/test_living_icon.cpp` |
@@ -81,16 +83,19 @@ subject in the same commit, and a measurement goes with it; the map is updated w
 | make a card follow a change without being built again | docs/CARD_PARTS.md | `card_bind()`, `card_shaped()` in `card_bind_lvgl.h` |
 | suggest a plugin for hardware a board has (New screen's Plugins step, the card above a screen) | docs/PLUGINS.md, "Plugins a board starts with" | `RULES` in `screen_manager/app/plugin_defaults.py` |
 | change how a plugin's own tile is shown in the editor, or how its code reaches the preview | docs/EMULATOR_ARCHITECTURE.md, "Plugins" | `web/wasm/build_plugin.py`, `web/wasm/toolchain.py`, `screen_manager/app/plugin_module.py`, `web/src/components/GlassFaces.vue` |
+| change how a plugin is drawn on someone's own machine, or the tools it takes | docs/EMULATOR_ARCHITECTURE.md, "Drawing a plugin on this machine" | `screen_manager/app/plugins/drawing.py`, `pinned_tool.py`, `draw_tools.py`, `tools/generate_draw_kit.py`, `tools/draw_tools.py`, `PluginDrawing.vue` |
 | give a board's SD slot to plugins, or change what a plugin reads of a card | docs/SD_CARD.md | `components/sd_card/`, `sd_files.h`, `tests/test_sd_files.cpp`, `tests/test_photo_fit.cpp` |
 | change what a plugin can do, or how plugins reach a screen | docs/PLUGINS.md, then the tessera-plugins repository's docs | `plugin_api.h`, `plugin_host.cpp`, `screen_manager/app/plugins/`, `plugin_manifest.py` |
 | build for a chip's silicon revision, or add a rule when a chip changes its silicon (the ESP32-P4 before and from v3) | docs/CHIP_REVISIONS.md | `CHIP_REVISION` in `packages/hardware/esp32p4-core.yaml`, `screen_manager/app/chip_revision.py` |
 | change the quick start, the firmware GitHub builds ahead, or a screen's passport; have GitHub make a board's firmware with other plugins in it as well | docs/PREBUILT.md, "Editions" for the last | `boards.yaml` `prebuilt`, `tools/prebuilt.py`, `.github/workflows/prebuilt.yml`, `components/smart_display/passport.*`, `screen_manager/app/passport.py`, `prebuilt.py` |
 | touch the flash of a board with 4 MB | docs/FLASH_LAYOUT.md | `components/flash_layout/`, `packages/hardware/flash-4mb.yaml` |
-| change how a build waits its turn (updates, plugins, New screen, Firmware & USB) | docs/BUILDS.md | `screen_manager/app/build_queue.py`, `web/src/stores/builds.ts` |
-| change how a build is sent to a build server (ESPHome's remote build) | docs/BUILDS.md, "On a build server" | `screen_manager/app/build_server/`, `web/src/components/BuildServerCard.vue` |
+| change how a build waits its turn (updates, plugins, New screen, Firmware & USB) | docs/BUILDS.md | `screen_manager/app/build_queue.py`, `screen_manager/app/build_places.py` (where each build runs), `web/src/stores/builds.ts` |
+| change how a build is sent to a build server (ESPHome's remote build), or which one builds | docs/BUILDS.md, "On a build server" | `screen_manager/app/build_server/` (`choice.py` says which one), `web/src/components/BuildServerCard.vue` |
 | add or change a text | docs/TRANSLATING.md | `screen_manager/translations/en.json` |
 | touch the YAML package layers | docs/PROFILES.md | `packages/`, `checkout/` |
 | know which test proves what | docs/TESTING.md | `tools/check.sh` |
+| know how fast a page, a swipe or a card is on a board without having it, or how it behaves on a slow connection or with a Home Assistant that answers late | docs/SIMULATOR.md | `simulator/cli.mjs`, `simulator/engine.mjs`, `web/wasm/pace.cpp` |
+| measure a board, or change what a drawing is measured by | docs/SIMULATOR.md, "Measuring a board" | `tools/measure_board.py`, `tools/fit_prices.py`, `components/speed_probe/draw_meter.h` |
 | release what is on dev | docs/RELEASING.md, docs/BOARD_RELEASES.md | `tools/release.py`, `tools/affected_boards.py` |
 | add a library to the firmware, or move the version of one | docs/RELEASING.md, "Libraries a screen builds with" | `components/smart_display/idf_pins.py`, `tests/test_idf_pins.py` |
 
