@@ -1,0 +1,170 @@
+"""The boards of the simulator: what each is, and what drawing costs on those that were measured (docs/SIMULATOR.md).
+
+    python3 tools/fit_prices.py            write simulator/boards.json
+    python3 tools/fit_prices.py --check    say when it is out of date, and change nothing
+
+A board's shape comes from screen_manager/app/boards.json and its own file, its prices from simulator/measured/<board>.jsonl
+(tools/measure_board.py). Every kind of drawing gets four prices, each 0 or more: for the drawing itself, a pixel, a line
+or letter, and a pixel of its dearer part. They are the ones with the least relative error over every size that was
+measured. Pages that were recorded on the board take no part in that: they are what the prices are judged by, and how far
+off they are is written beside them. Proven by tests/test_simulator.py.
+"""
+import json
+import statistics
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import profiles  # noqa: E402
+
+ROOT = profiles.ROOT
+MEASURED, OUT = ROOT / 'simulator/measured', ROOT / 'simulator/boards.json'
+# In the order of draw_meter.h (enum Kind, enum Count) and of simulator/prices.mjs.
+KINDS = ('fill', 'fill_round', 'fill_mix', 'fill_grad', 'border', 'shadow', 'label', 'image', 'image_mix', 'image_turn',
+         'arc', 'line', 'triangle', 'layer', 'vector', 'other')
+COUNTS = ('styles', 'marks', 'texts', 'objects', 'layouts', 'events')
+FRAME = ('at', 'step', 'rounds', 'layout', 'render', 'flush', 'flushes', 'pixels')
+
+
+def fit(rows, floor=5.0):
+    """Prices of 0 or more for `rows` of (amounts, microseconds), by the least squares of the relative error. `floor`:
+    the microseconds under which a difference is the clock's and not the drawing's."""
+    if not rows:
+        return None
+    size = len(rows[0][0])
+    scaled = [([a / (us + floor) for a in amounts], us / (us + floor)) for amounts, us in rows]
+    squares = [[sum(r[i] * r[j] for r, _ in scaled) for j in range(size)] for i in range(size)]
+    target = [sum(r[i] * y for r, y in scaled) for i in range(size)]
+    # Scaled to amounts of one size, so a price per pixel settles as soon as a price per drawing.
+    unit = [squares[i][i] ** 0.5 or 1.0 for i in range(size)]
+    x = [0.0] * size
+    for _ in range(20000):
+        moved = 0.0
+        for i in range(size):
+            if not squares[i][i]:
+                continue
+            rest = target[i] / unit[i] - sum(squares[i][j] / unit[i] / unit[j] * x[j] for j in range(size) if j != i)
+            new = max(0.0, rest)
+            moved, x[i] = max(moved, abs(new - x[i])), new
+        if moved < 1e-10:
+            break
+    return [x[i] / unit[i] for i in range(size)]
+
+
+def cost(prices, amounts):
+    return sum(p * a for p, a in zip(prices, amounts))
+
+
+def frame(words):
+    numbers = list(map(int, words))
+    return {**dict(zip(FRAME, numbers)), 'counts': numbers[len(FRAME):], 'kinds': {}}
+
+
+def parse(lines):
+    """The probe's lines (components/speed_probe/speed_probe.h): the scenes, the counted work, and what was recorded."""
+    scenes, objects, chip, recorded, name = {}, [], {}, {}, None
+    for line in lines:
+        words = line.split()
+        if words[0] == 's' or words[0] == 'w':
+            group = scenes if words[0] == 's' else recorded.setdefault(name, {})
+            if words[2] == 'f':
+                group[words[1]] = frame(words[3:])
+            else:
+                kind, *numbers = map(int, words[3:])
+                group[words[1]]['kinds'][kind] = numbers
+        elif words[0] == 'watch':
+            name = words[1]
+        elif words[0] == 'o':
+            objects.append((list(map(int, words[4:])), int(words[3])))
+        elif words[0] in 'mc':
+            chip[words[1]] = [int(words[2]), int(words[3])]
+        elif words[0] == 'i':
+            chip['chip'] = words[1]
+            chip['mhz'] = int(words[2])
+    return {'scenes': scenes, 'objects': objects, 'chip': chip, 'recorded': recorded}
+
+
+def rest_of(f):
+    """LVGL's own way to the drawings of a frame, and what it grows with."""
+    drawn = sum(k[4] for k in f['kinds'].values())
+    return [1, f['flushes'], sum(k[0] for k in f['kinds'].values())], max(0, f['layout'] + f['render'] - f['flush'] - drawn)
+
+
+def prices_of(measured):
+    frames = list(measured['scenes'].values())
+    kinds, borrowed = {}, []
+    for i, kind in enumerate(KINDS):
+        rows = [(f['kinds'][i][:4], f['kinds'][i][4]) for f in frames if i in f['kinds']]
+        kinds[kind] = fit(rows)
+        if not rows:
+            borrowed.append(kind)
+    for kind in borrowed:  # never drawn by a scene: as dear as a see-through fill, and said so
+        kinds[kind] = list(kinds['fill_mix'] or [0, 0, 0, 0])
+    counts = fit(measured['objects']) or [0.0] * len(COUNTS)
+    idle = [max(0.0, f['step'] - cost(counts, f['counts'])) / max(1, f['rounds']) for f in frames]
+    return {
+        'kinds': {kind: [round(v, 6) for v in values] for kind, values in kinds.items()},
+        'flush': [round(v, 6) for v in fit([([f['flushes'], f['pixels']], f['flush']) for f in frames])],
+        'frame': [round(v, 3) for v in fit([rest_of(f) for f in frames])],
+        'counts': dict(zip(COUNTS, (round(v, 4) for v in counts))),
+        'round': round(statistics.median(idle), 1),
+        'not_measured': borrowed,
+    }
+
+
+def predicted(prices, f):
+    """A frame's microseconds by the prices, without the work of the firmware itself."""
+    drawn = sum(cost(prices['kinds'][KINDS[k]], v) for k, v in f['kinds'].items())
+    return drawn + cost(prices['flush'], [f['flushes'], f['pixels']]) + cost(prices['frame'], rest_of(f)[0])
+
+
+def judged(prices, recorded):
+    """How far the prices are off on pages that had no part in them: the middle frame, one in twenty, and the sum."""
+    frames = [f for page in recorded.values() for f in page.values() if f['layout'] + f['render'] > 1000]
+    if not frames:
+        return None
+    off = sorted(abs(predicted(prices, f) / (f['layout'] + f['render']) - 1) for f in frames)
+    total = sum(predicted(prices, f) for f in frames) / sum(f['layout'] + f['render'] for f in frames) - 1
+    return {'frames': len(frames), 'middle': round(off[len(off) // 2], 3), 'p95': round(off[int(len(off) * 0.95)], 3), 'sum': round(total, 3)}
+
+
+def strips(size):
+    """ESPHome's own steps (components/lvgl, buffer_size): a share of the glass becomes one of four buffers."""
+    share = float(str(size).strip('"').rstrip('%')) / 100
+    return 1 if share >= 0.75 else 2 if share >= 0.375 else 4 if share > 0.19 else 8
+
+
+def boards():
+    shapes = json.loads((ROOT / 'screen_manager/app/boards.json').read_text())
+    made = {}
+    for key, shape in sorted(shapes.items()):
+        entry = ROOT / f'checkout/{key}.yaml'
+        if shape.get('inks') or not entry.exists():
+            continue  # paper is printed, not animated
+        raw = profiles.raw_substitutions(entry)
+        board = {k: shape[k] for k in ('chip', 'width', 'height', 'dpi', 'columns', 'rows')}
+        board |= {'name': f"{shape['catalog']['name']} {shape['catalog']['model']}", 'inch': shape['catalog']['inch'],
+                  'touch_chip': shape['catalog'].get('touch'), 'strip': strips(raw['LVGL_BUFFER_SIZE'])}
+        path = MEASURED / f'{key}.jsonl'
+        if path.exists():
+            rows = [json.loads(line) for line in path.read_text().splitlines()]
+            measured = parse([line for row in rows for line in row['lines']])
+            board |= {'prices': prices_of(measured), 'speed': measured['chip'], 'measured': max(row['date'] for row in rows)}
+            board['off'] = judged(board['prices'], measured['recorded'])
+        made[key] = board
+    return made
+
+
+def main():
+    text = json.dumps(boards(), indent=1, sort_keys=True, ensure_ascii=False) + '\n'
+    if '--check' in sys.argv[1:]:
+        if not OUT.exists() or OUT.read_text() != text:
+            raise SystemExit('simulator/boards.json is out of date: run python3 tools/fit_prices.py')
+        return
+    OUT.write_text(text)
+    made = json.loads(text)
+    print(f'simulator/boards.json: {len(made)} boards, measured: {", ".join(k for k, b in made.items() if "prices" in b) or "none yet"}')
+
+
+if __name__ == '__main__':
+    main()

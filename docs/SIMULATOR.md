@@ -1,0 +1,100 @@
+# The simulator
+
+The simulator runs the real firmware on a computer at the speed of a real screen. It answers questions that otherwise
+need a board on the desk: how long a swipe takes on an ESP32-S3, what a page full of sliders does to a CYD, and what
+somebody sees while Home Assistant takes three seconds to answer.
+
+It is the editor's preview (`web/wasm`) with a different clock. In the editor a drawing takes no time. Here every drawing
+moves the clock by what it costs on the board, so a page that takes 90 ms on a screen takes 90 ms here, and the frames in
+between are missing as they are there.
+
+## Use it
+
+Build the preview once (`web/wasm/README.md`). Then:
+
+```
+node simulator/cli.mjs boards
+node simulator/cli.mjs run --board sensecapd1 --scenario swipe --pages heavy
+node simulator/cli.mjs run --board all --scenario tap --condition busy
+node simulator/cli.mjs ui
+```
+
+`run` prints one line of JSON for each board. `--most-ms 50` makes it fail when the worst frame takes longer, for a script.
+`--frames` adds every frame with its drawings, and `--picture glass.ppm` writes the glass as it stands at the end.
+
+`ui` serves a page on this computer alone. It has the same choices, and the mouse is the finger.
+
+| Option | What it sets |
+| --- | --- |
+| `--board` | the screen: its glass, grid, density, drawing buffer and speed; `all` for every measured one |
+| `--size`, `--grid`, `--dpi` | another glass than the board's own; a density has to be one the preview has fonts for |
+| `--speed-of` | the measured board whose speed is used, for a board that was not measured |
+| `--slower` | everything that many times as dear, to see how much room is left |
+| `--touch-ms` | how often the touch chip is read |
+| `--condition` | the connection and Home Assistant, below |
+| `--pages`, `--scenario` | what is on the screen, and what is done to it |
+| `--seed` | another run of the same chances; the same seed gives the same run |
+
+## Conditions
+
+`good`, `slow`, `drops` (out of reach for 2.5 of every 6 seconds), `busy` (Home Assistant answers after 3 seconds),
+`silent` (it never does) and `refuses`. They are in `simulator/conditions.mjs`: a delay, its spread, a bandwidth, and how
+long Home Assistant takes. Messages stay in order, so one that is late holds up what follows, as on a real connection.
+
+## Scenarios
+
+`open`, `swipe`, `tap` and `rest`. Each says how many frames came, how long the middle, the slowest twentieth and the
+worst of them took, and which kinds of drawing cost most. `tap` also says when the glass first changed, when Home
+Assistant was asked and when its answer was in.
+
+## Where the prices come from
+
+A board has prices only when it was measured. `simulator/measured/<board>.jsonl` holds what the board said, and
+`python3 tools/fit_prices.py` makes `simulator/boards.json` of it. A board without a measurement gets none: the simulator
+stops and asks for `--speed-of`.
+
+Each kind of drawing has a price for the drawing, for a pixel, for a line or letter, and for a pixel of its dearer part,
+such as a rounded corner. Sending a strip to the glass, LVGL's own work around a frame, and the styles, texts and layouts
+the firmware asks for have prices too.
+
+The prices are judged by pages that had no part in making them. `off` in `boards.json` says how far they were off on those:
+`middle` is the middle frame, `p95` one in twenty, and `sum` all of them together (0.1 is ten percent). Without recorded
+pages `off` is empty, and nobody knows yet how good the prices are.
+
+## Measuring a board
+
+This replaces the firmware on the board. Put a screen that is in use back afterwards, by installing its own YAML again.
+
+```
+python3 tools/measure_board.py build sensecapd1
+python3 tools/measure_board.py flash sensecapd1 --port /dev/cu.your-port
+python3 tools/measure_board.py read sensecapd1 --port /dev/cu.your-port
+python3 tools/measure_board.py pages sensecapd1 --address the-screen's-address
+python3 tools/fit_prices.py
+```
+
+The firmware is the board's own, with `components/speed_probe` beside it. `read` takes the speed of the chip and its
+memories, and then of every kind of drawing at sizes from a badge to the whole glass. `pages` puts the simulator's own
+pages on the screen, swipes them, and records every frame.
+
+## What it does not tell
+
+- Flashes, torn pictures and other faults of a panel, and a camera that competes with the panel for memory.
+- The work the firmware does outside drawing, as far as the counted styles, texts, objects, layouts and events do not show it.
+- Memory that runs out. The browser has far more than a board.
+- How a finger feels on the glass, and how colours look.
+
+Those need a board.
+
+## Its parts
+
+| File | What it does |
+| --- | --- |
+| `web/wasm/pace.cpp` | the clock, the board's drawing buffer, and the record of each frame |
+| `components/speed_probe/` | what a drawing is (`draw_meter.h`, shared with the clock), and the measuring firmware |
+| `simulator/engine.mjs` | a screen with a finger, a connection and a Home Assistant, for Node and for a browser |
+| `simulator/prices.mjs`, `tools/fit_prices.py` | the prices, and how they are made |
+| `simulator/pages.mjs`, `scenarios.mjs`, `conditions.mjs` | what is shown, done and wrong |
+
+Tests: `tests/test_simulator.py`, `simulator/test_conditions.mjs`, `simulator/test_serve.mjs`, and `simulator/test_engine.mjs`
+and `web/wasm/test_pace.mjs`, which need the built preview.

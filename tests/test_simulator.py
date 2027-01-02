@@ -1,0 +1,87 @@
+"""The simulator's boards and prices (tools/fit_prices.py, docs/SIMULATOR.md): prices that are known come back out of
+measurements made with them, and the names of the drawings are the same in the firmware, the tool and the simulator."""
+import random
+import re
+import subprocess
+import sys
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / 'tools'))
+import fit_prices  # noqa: E402
+
+
+def enum(name):
+    text = (ROOT / 'components/speed_probe/draw_meter.h').read_text()
+    body = re.sub(r'//[^\n]*', '', re.search(r'enum ' + name + r'\b[^{]*\{(.*?)\}', text, re.S)[1])
+    return [word.strip().lower() for word in body.split(',') if word.strip()][:-1]
+
+
+class Prices(unittest.TestCase):
+    def test_one_set_of_names(self):
+        script = (ROOT / 'simulator/prices.mjs').read_text()
+        for name, here, there in (('Kind', fit_prices.KINDS, 'KINDS'), ('Count', fit_prices.COUNTS, 'COUNTS')):
+            self.assertEqual(enum(name), list(here))
+            self.assertEqual(re.findall(r"'(\w+)'", re.search(rf'export const {there} = \[(.*?)\]', script, re.S)[1]), list(here))
+
+    def measured(self, noise=0.0):
+        """Lines as the probe writes them, from a board whose prices we chose."""
+        chance = random.Random(4)
+        known = {0: [12, 0.02, 0.3, 0], 1: [30, 0.02, 0.9, 0.15], 2: [15, 0.11, 0.4, 0], 6: [40, 0.05, 3.5, 0]}
+        flush, own, counts, idle = [20, 0.03], [180, 25, 6], [0.8, 2.5, 30, 45, 60, 1.2], 700
+        lines = ['begin', 'i esp32s3 240 2 480 480 100000 8000000', 'm psram_copy 1048576 20000']
+        for page in ('s', 'w'):
+            if page == 'w':
+                lines.append('watch swipe 40 0')
+            for i in range(40):
+                kinds, drawn = [], 0
+                for kind, prices in known.items():
+                    if page == 's' and i % 4 != list(known).index(kind):
+                        continue
+                    n, px, rows = chance.randint(1, 9), chance.choice([256, 5000, 40000, 200000]), chance.randint(8, 480)
+                    amounts = [n, px, rows, px // chance.randint(3, 30)]
+                    us = round(fit_prices.cost(prices, amounts) * (1 + chance.uniform(-noise, noise)))
+                    drawn += us
+                    kinds.append(' '.join(map(str, [kind, *amounts, us])))
+                flushes, pixels, draws = chance.randint(1, 8), chance.choice([2000, 60000, 230400]), sum(int(k.split()[1]) for k in kinds)
+                flushed, work = round(fit_prices.cost(flush, [flushes, pixels])), [chance.randint(0, 20) for _ in counts]
+                render = drawn + flushed + round(fit_prices.cost(own, [1, flushes, draws]))
+                head = f'{page} {i}'
+                lines.append(f'{head} f {i * 30} {round(idle + fit_prices.cost(counts, work))} 1 0 {render} {flushed} {flushes} {pixels} ' + ' '.join(map(str, work)))
+                lines += [f'{head} k {k}' for k in kinds]
+        for i, name in enumerate(('colour', 'width', 'place', 'make', 'words') * 4):
+            work = [chance.randint(0, 200) for _ in counts]
+            lines.append(f'o {name} 100 {round(fit_prices.cost(counts, work))} ' + ' '.join(map(str, work)))
+        return known, flush, counts, idle, fit_prices.parse([*lines, 'end'])
+
+    def test_known_prices_come_back(self):
+        known, flush, counts, idle, measured = self.measured()
+        prices = fit_prices.prices_of(measured)
+        for kind, right in known.items():
+            # The board's clock counts whole microseconds, so a price per drawing is known to half of one.
+            for a, b, least in zip(prices['kinds'][fit_prices.KINDS[kind]], right, (0.5, 0.001, 0.02, 0.01)):
+                self.assertAlmostEqual(a, b, delta=max(0.02 * b, least), msg=fit_prices.KINDS[kind])
+        for a, b in zip([*prices['flush'], *prices['counts'].values(), prices['round']], [*flush, *counts, idle]):
+            self.assertAlmostEqual(a, b, delta=max(0.03 * b, 0.005))
+        self.assertIn('arc', prices['not_measured'])
+        self.assertNotIn('label', prices['not_measured'])
+        self.assertLess(fit_prices.judged(prices, measured['recorded'])['p95'], 0.02)
+
+    def test_a_noisy_board_is_judged_as_one(self):
+        *_, measured = self.measured(noise=0.15)
+        off = fit_prices.judged(fit_prices.prices_of(measured), measured['recorded'])
+        self.assertEqual(off['frames'], 40)
+        self.assertGreater(off['p95'], 0.01)
+        self.assertLess(off['middle'], 0.1)
+
+    def test_a_price_is_never_below_nothing(self):
+        self.assertTrue(all(p >= 0 for p in fit_prices.fit([([1, 100], 50), ([1, 900], 20), ([1, 5000], 5)])))
+
+    def test_the_boards_are_up_to_date(self):
+        done = subprocess.run([sys.executable, ROOT / 'tools/fit_prices.py', '--check'], capture_output=True, text=True)
+        self.assertEqual(done.returncode, 0, done.stderr)
+
+
+if __name__ == '__main__':
+    unittest.main()

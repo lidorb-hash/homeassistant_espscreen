@@ -153,6 +153,8 @@
 - [MAP.md](MAP.md): the map card, drawn by the add-on and sent as a picture.
 - [ENERGY.md](ENERGY.md): the energy card, from Home Assistant's Energy settings to the diagram on the glass.
 - [ENERGY_HISTORY.md](ENERGY_HISTORY.md): the energy history, a day, a week, a month or a year of the house's use, its solar and its devices.
+- [SIMULATOR.md](SIMULATOR.md): the firmware on a computer at the speed of a real screen, with slow connections and
+  late answers, and how a board is measured for it.
 - [EMULATOR_ARCHITECTURE.md](EMULATOR_ARCHITECTURE.md): the editor's firmware preview, the firmware built to
   WebAssembly.
 - [TRANSLATING.md](TRANSLATING.md): the languages, and adding one.

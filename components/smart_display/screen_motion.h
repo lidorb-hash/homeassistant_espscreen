@@ -33,6 +33,12 @@ namespace screen_motion {
 // The rule, in one place.
 inline bool able() { return hw::caps().motion; }
 
+#ifndef USE_ESP32
+// Until when a movement hurries, for the preview at a board's pace (web/wasm/pace.cpp).
+inline uint32_t hurried_until = 0;
+inline bool hurries() { return static_cast<int32_t>(hurried_until - lv_tick_get()) > 0; }
+#endif
+
 // ---- A still glass ----
 // The other end of the same rule (hw.h, docs/PAPER.md "A still glass"): a glass of ink prints, and a print takes a
 // part of a second, so nothing on it moves. Whoever draws again by itself, once a second or once a frame, asks still()
@@ -67,6 +73,8 @@ inline void hurry(uint32_t ms) {
   }
   loop.start();
   lv_timer_resume(watch);
+#else
+  hurried_until = lv_tick_get() + ms;
 #endif
 }
 

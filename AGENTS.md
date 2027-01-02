@@ -94,6 +94,8 @@ subject in the same commit, and a measurement goes with it; the map is updated w
 | add or change a text | docs/TRANSLATING.md | `screen_manager/translations/en.json` |
 | touch the YAML package layers | docs/PROFILES.md | `packages/`, `checkout/` |
 | know which test proves what | docs/TESTING.md | `tools/check.sh` |
+| know how fast a page, a swipe or a card is on a board without having it, or how it behaves on a slow connection or with a Home Assistant that answers late | docs/SIMULATOR.md | `simulator/cli.mjs`, `simulator/engine.mjs`, `web/wasm/pace.cpp` |
+| measure a board, or change what a drawing is measured by | docs/SIMULATOR.md, "Measuring a board" | `tools/measure_board.py`, `tools/fit_prices.py`, `components/speed_probe/draw_meter.h` |
 | release what is on dev | docs/RELEASING.md, docs/BOARD_RELEASES.md | `tools/release.py`, `tools/affected_boards.py` |
 | add a library to the firmware, or move the version of one | docs/RELEASING.md, "Libraries a screen builds with" | `components/smart_display/idf_pins.py`, `tests/test_idf_pins.py` |
 

@@ -18,6 +18,7 @@
 #include "generated/profiles.h"
 #include "generated/text.h"
 #include "image_transport.h"
+#include "pace.h"
 #include "settings_transport.h"
 
 static_assert(ESP_SCREEN_RENDERER_ABI == 3, "Update the host adapter for the renderer ABI change");
@@ -116,6 +117,17 @@ void flush(lv_display_t *d, const lv_area_t *area, uint8_t *pixels) {
   }
   if (changed) redrawn.push_back(*area);
   lv_display_flush_ready(d);
+}
+
+// A strip as the board's own buffer has it (pace.h): RGB565, so the glass shows the steps in a gradient that a screen does.
+void show_strip(const lv_area_t &area, const uint16_t *pixels) {
+  const int columns = lv_area_get_width(&area);
+  for (int y = area.y1; y <= area.y2; ++y)
+    for (int x = area.x1; x <= area.x2; ++x) {
+      if (x >= width || y >= height) continue;
+      const uint32_t p = pixels[size_t(y - area.y1) * columns + x - area.x1], r = p >> 11, g = p >> 5 & 63, b = p & 31;
+      framebuffer[size_t(y) * width + x] = (r << 3 | r >> 2) | (g << 2 | g >> 4) << 8 | (b << 3 | b >> 2) << 16 | 0xFF000000u;
+    }
 }
 
 // After a frame was drawn: which cards look different now.
@@ -244,12 +256,16 @@ int preview_init(int w, int h, int display_dpi, int columns, int rows) {
   draw_buffer.resize(size_t(width) * height);
   framebuffer.resize(draw_buffer.size());
   display = lv_display_create(width, height);
-  lv_display_set_color_format(display, LV_COLOR_FORMAT_XRGB8888);
-  lv_display_set_flush_cb(display, flush);
-  // A lit glass keeps its picture and draws what changed into it, as a board with a frame buffer does: a name that rolls
-  // by costs its own strip, not the glass. A glass of ink is printed whole, as its rasters run through the page.
-  lv_display_set_buffers(display, draw_buffer.data(), nullptr, draw_buffer.size() * sizeof(uint32_t),
-                         paper::is() ? LV_DISPLAY_RENDER_MODE_FULL : LV_DISPLAY_RENDER_MODE_DIRECT);
+  if (pace::on()) {
+    pace::display(display, width, height, show_strip);
+  } else {
+    lv_display_set_color_format(display, LV_COLOR_FORMAT_XRGB8888);
+    lv_display_set_flush_cb(display, flush);
+    // A lit glass keeps its picture and draws what changed into it, as a board with a frame buffer does: a name that rolls
+    // by costs its own strip, not the glass. A glass of ink is printed whole, as its rasters run through the page.
+    lv_display_set_buffers(display, draw_buffer.data(), nullptr, draw_buffer.size() * sizeof(uint32_t),
+                           paper::is() ? LV_DISPLAY_RENDER_MODE_FULL : LV_DISPLAY_RENDER_MODE_DIRECT);
+  }
   // The kind of glass, as packages/core.yaml's boot tells the settings and the still glass before anything is drawn.
   settings_screen::lit = glass_kind::lit();
   still_glass::watch();
@@ -384,7 +400,7 @@ void preview_action_response(unsigned call_id, int success, const char *error) {
   dirty = true;
 }
 void preview_time(uint32_t milliseconds, uint32_t unix_seconds, int offset_seconds) {
-  esphome::host_millis = milliseconds + 1000;
+  if (!pace::on()) esphome::host_millis = milliseconds + 1000;  // at a board's pace the drawings move the clock
   // The browser's own distance from UTC: every time of day the firmware writes is the wall clock's (host_shims.h).
   epoch = unix_seconds; epoch_at = esphome::host_millis; esphome::host_utc_offset = offset_seconds;
 }
@@ -440,6 +456,28 @@ void preview_still(int on) {
   }
   lines_held = hold;
 }
+// The preview at a board's pace (pace.h, docs/SIMULATOR.md): its prices before preview_init, then preview_run() in place
+// of preview_time() and preview_render().
+int preview_pace(const char *prices) { return !display && pace::begin(prices); }
+int preview_run(unsigned until_ms) {
+  return pace::run(until_ms, [] {
+    // The firmware's own timers, as packages/core.yaml has them: a quarter of a second, and the cards' second.
+    static uint32_t quarter = 0, second = 0;
+    static bool ready = false;
+    const uint32_t now = esphome::millis();
+    if (!ready) { ready = true; plugin_host::ready(); }
+    if (now - quarter >= 250) {
+      quarter = now;
+      runtime_tiles::tick();
+      plugin_host::tick(now, false);
+      runtime_tiles::camera_tick();
+    }
+    if (now - second >= 1000) { second = now; plugin_host::tick_cards(runtime_tiles::now_epoch()); }
+    if (dirty) { dirty = false; runtime_tiles::render(firmware.room); }
+  });
+}
+double preview_now() { return pace::now_us(); }
+const char *preview_frames() { return pace::frames(); }
 // One step of the firmware. 1 when something on the glass was drawn anew, so its owner copies a frame only then.
 int preview_render() {
   // The plugins' moments, as packages/core.yaml gives them: ready once the interface is up, then every 250 ms.

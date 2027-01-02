@@ -1,0 +1,49 @@
+// What is done to a simulated screen, and what is asked of it: each scenario says in the board's own time how it went
+// (docs/SIMULATOR.md, "Scenarios"). Proven by simulator/test_engine.mjs.
+import { startScreen, summary } from './engine.mjs';
+import { pagesFor } from './pages.mjs';
+
+const round = (ms) => Math.round(ms * 10) / 10;
+const since = (screen, what, from) => { const found = screen.log.find((line) => line.what === what && line.at >= from); return found ? round(found.at - from) : null; };
+// The middle of the first tile that a finger can press, as the firmware laid it out.
+function firstTile(screen) {
+  const layout = screen.layout(), card = layout.objects.find((o) => o.id === layout.cards[0].object);
+  return [Math.round((card.x1 + card.x2) / 2), Math.round(card.y1 + (card.y2 - card.y1) / 4)];
+}
+
+export const SCENARIOS = {
+  open: { name: 'The pages come in', run(screen) {
+    const all = screen.log.filter((line) => line.op === 'commit')[0];
+    return { ...summary(screen.frames), ready_ms: all ? round(all.at) : null };
+  } },
+  swipe: { name: 'Swipe to the next page and back', run(screen) {
+    const from = screen.now();
+    screen.swipe('left').run(700);
+    screen.swipe('right').run(700);
+    return summary(screen.frames, { from });
+  } },
+  tap: { name: 'Tap a lamp and wait for it', run(screen) {
+    const [x, y] = firstTile(screen), from = screen.now();
+    screen.tap(x, y).run(15000);
+    const first = screen.frames.find((f) => f.at / 1000 >= from);
+    return { ...summary(screen.frames, { from, until: from + 1500 }), seen_ms: first ? round((first.at + first.layout + first.render) / 1000 - from) : null,
+      asked_ms: since(screen, 'asked', from), answered_ms: since(screen, 'answered', from) };
+  } },
+  rest: { name: 'Nobody touches it', run(screen) {
+    const from = screen.now();
+    screen.run(5000);
+    return summary(screen.frames, { from });
+  } },
+};
+
+/** One scenario on a fresh screen. `settle`: how long the pages get to come in before it begins. */
+export function play(module, { scenario = 'swipe', pages = 'home', settle = 20000, ...setup }) {
+  const plan = SCENARIOS[scenario];
+  if (!plan) throw new Error(`No scenario called ${scenario}: ${Object.keys(SCENARIOS).join(', ')}`);
+  const screen = startScreen(module, setup);
+  screen.run(200).show(pagesFor(pages, { ...setup.board, ...setup.glass }));
+  const until = screen.now() + settle;
+  while (!screen.log.some((line) => line.op === 'commit') && screen.now() < until) screen.run(100);
+  screen.run(1500);
+  return { screen, result: plan.run(screen) };
+}

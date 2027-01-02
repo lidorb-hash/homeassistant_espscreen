@@ -6,6 +6,7 @@
 # A build from checkout/ (checkout/README.md): its secrets and ESPHome's build files sit next to it.
 /checkout/.esphome/
 /checkout/secrets.yaml
+/checkout/measure-*.yaml
 # The owner's bench entries: the boards' own names, keys and calibration, never in Git.
 /guition-wallbox.yaml
 /cyd-2432s028.yaml
