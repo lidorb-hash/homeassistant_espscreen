@@ -1,18 +1,18 @@
 {
  "firmware": {
   "full": {
-   "binary": "assets/firmware_preview-boj1Z1Td.bin",
+   "binary": "assets/firmware_preview-CPK4hgQf.bin",
    "script": "assets/firmware_preview-script-CgKGVxl6.bin"
   },
   "lite": {
-   "binary": "assets/firmware_preview_lite-D3g8LSTn.bin",
+   "binary": "assets/firmware_preview_lite-CYaEwsUj.bin",
    "script": "assets/firmware_preview_lite-script-B5G8wfB7.bin"
   }
  },
  "fonts": {
   "crowpanel101": "assets/fonts-crowpanel101-CqKWX2qD.bin",
   "reterminale1001": "assets/fonts-reterminale1001-SqRe-Zpb.bin",
-  "cyd32": "assets/fonts-cyd32-B5q9gUpB.bin",
+  "cyd32": "assets/fonts-cyd32-D8r6lkuR.bin",
   "waveshare7": "assets/fonts-waveshare7-BEYHNrua.bin",
   "cyd": "assets/fonts-cyd-D9WenlWW.bin",
   "freenovefnk0104s": "assets/fonts-freenovefnk0104s-Bj7p_JFw.bin",
