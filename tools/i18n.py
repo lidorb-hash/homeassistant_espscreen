@@ -227,9 +227,9 @@ LINT_KEEP = {
     # Who woke the screen or sent it to standby, in the log (packages/core.yaml, wake_from's and standby_by_hand's source),
     # and the log lines the standby writes with them (screen_standby.h, through the glass's say()).
     'Home Assistant', "Home Assistant's Sleep", "the board's key", 'the home key held', "Home Assistant's Motion", 'the board moved',
-    'a key of the board',
+    'a key of the board', "the alarm's code",
     'Wake from %s held: standby by hand, waiting for %u s without movement', 'Wake from %s, screen %s', 'in standby',
-    'Standby from %s ignored: touch calibration is running', 'Standby from %s',
+    'Standby from %s ignored: touch calibration is running', 'Standby from %s', 'Back into standby',
     # The glass owner's log of which view makes way for which (glass_owner.h).
     'a popup', 'the list to call', 'a camera', 'the lock', 'an alert', 'a call', 'the doorbell', 'the alarm',
     '%s waits: %s has the glass', '%s makes way for %s', '%s has the glass again', 'a view that came before it',
