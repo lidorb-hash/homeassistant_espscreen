@@ -8,6 +8,11 @@ It is the editor's preview (`web/wasm`) with a different clock. In the editor a 
 moves the clock by what it costs on the board, so a page that takes 90 ms on a screen takes 90 ms here, and the frames in
 between are missing as they are there.
 
+It stands beside two other tools. `tools/render` builds a board as a program for this computer and checks that every page
+looks right; it knows nothing of time. The Swipe profiler (docs/SWIPE_PROFILE.md) says on a real board where the time of a
+page switch went. The simulator says beforehand what that time will be, and docs/MOTION.md has older measurements of real
+screens that its answers can be held against.
+
 ## Use it
 
 Build the preview once (`web/wasm/README.md`). Then:
