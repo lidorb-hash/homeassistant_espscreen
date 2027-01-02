@@ -55,6 +55,11 @@ class WhatAChangeReaches(unittest.TestCase):
         self.assertEqual(reach('components/gsl3680_v3/touchscreen.py')['components/gsl3680_v3/touchscreen.py'],
                          {'jc8012p4a1v2', 'jc8012p4a1v3'})
 
+    def test_a_component_no_board_loads_reaches_none(self):
+        """The speed probe is in a measuring build alone; one that left the tree may have been in every screen."""
+        self.assertEqual(reach('components/speed_probe/speed_probe.cpp')['components/speed_probe/speed_probe.cpp'], set())
+        self.assertEqual(reach('components/gone/gone.cpp')['components/gone/gone.cpp'], EVERY)
+
     def test_a_package_reaches_the_boards_that_include_it(self):
         """A feature, look, hardware or cells file reaches exactly the boards whose chain names it."""
         seen = 0

@@ -9,6 +9,7 @@ changed path:
   includes) reaches that board;
 - a component under components/ that only some boards load as a platform (the CYD's xpt2046) reaches the boards
   whose entry files name it (tools/generate_entries.py);
+- a component no board's entry files name (speed_probe, which only a measuring build loads) reaches none;
 - the core, the rest of components/, fonts/, a translation's `screen` texts, or a package several boards include
   reaches all of them;
 - anything else (the add-on, the editor, docs, tests, tools) is no firmware at all.
@@ -163,6 +164,9 @@ def sort(paths, base):
             # A component no board loads any more (a removed one) is not in `loaded`: it counts as shared below, and the
             # entry files that stopped loading it name their boards on their own.
             reach[path] = set(loaded[parts[1]])
+        elif len(parts) > 2 and parts[0] == 'components' and parts[1] != 'smart_display' and (ROOT / 'components' / parts[1]).is_dir():
+            # A component that is here and in no board's entry (speed_probe) is in no screen's firmware.
+            reach[path] = set()
         elif path.startswith(SHARED_TREES) or path == str(profiles.CORE.relative_to(ROOT)):
             reach[path] = set(every)
         elif path.startswith(TRANSLATIONS) and path.endswith('.json'):
