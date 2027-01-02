@@ -2,7 +2,7 @@
 (docs/SIMULATOR.md, "Measuring a board").
 
     python3 tools/measure_board.py build cyd                       the firmware, in checkout/.esphome
-    python3 tools/measure_board.py flash cyd --port /dev/cu.…      onto the board on that port, and nothing else
+    python3 tools/measure_board.py flash cyd --port /dev/cu.… --mac aa:bb:…   onto that one board, and no other
     python3 tools/measure_board.py read cyd --port /dev/cu.…       restart it, and read the chip and every drawing
     python3 tools/measure_board.py read cyd --address 192.…        the same over Wi-Fi, from the screen's log
     python3 tools/measure_board.py pages cyd --address 192.…       real pages and swipes, frame by frame
@@ -11,7 +11,8 @@ What is read goes to simulator/measured/<board>.jsonl as it came, one line of th
 the board's prices of it. A measuring firmware is a screen of its own, named measure-<board>, with the secrets of
 checkout/secrets.yaml: put a screen that is in use back afterwards by installing its own YAML again.
 
-ESPHOME names the esphome command (default: esphome). Flashing takes a port by name, always.
+ESPHOME names the esphome command (default: esphome). Flashing takes a port by name and the
+board's own address, always.
 """
 import argparse
 import asyncio
@@ -219,6 +220,20 @@ async def record_pages(address, key, board):
     return found
 
 
+def mac_in(text):
+    """The address esptool reads off a chip, in small letters, or None."""
+    found = re.search(r'^MAC:\s+((?:[0-9a-f]{2}:){5}[0-9a-f]{2})\s*$', text, re.M | re.I)
+    return found[1].lower() if found else None
+
+
+def is_the_board(port, mac):
+    """Ports change names when a board is plugged in elsewhere: nothing is written before the chip itself says who it is."""
+    said = subprocess.run([sys.executable, '-m', 'esptool', '--port', port, 'read-mac'], capture_output=True, text=True).stdout
+    found = mac_in(said)
+    if found != mac.lower():
+        raise SystemExit(f'{port} holds another board than the one you named ({found or "it did not answer"}): nothing was written')
+
+
 def secret(name):
     for line in (ROOT / 'checkout/secrets.yaml').read_text().splitlines():
         if line.startswith(f'{name}:'):
@@ -232,6 +247,7 @@ def main():
     parser.add_argument('board')
     parser.add_argument('--port')
     parser.add_argument('--address')
+    parser.add_argument('--mac', help='the board that has to be on --port; flashing over a port asks for it')
     parser.add_argument('--baud', type=int, default=115200)
     args = parser.parse_args()
     if not (ROOT / f'checkout/{args.board}.yaml').exists():
@@ -241,6 +257,10 @@ def main():
     if args.do == 'flash':
         if not (args.port or args.address):
             raise SystemExit('Say which port the board is on (--port), or its address for an update over Wi-Fi')
+        if args.port:
+            if not args.mac:
+                raise SystemExit(f'Say which board that is with --mac (esptool --port {args.port} read-mac)')
+            is_the_board(args.port, args.mac)
         speed = ['--upload_speed', str(args.baud)] if args.port else []
         return subprocess.run([ESPHOME, 'upload', profile(args.board), '--device', args.port or args.address, *speed], check=True)
     if args.do == 'pages':

@@ -72,11 +72,14 @@ This replaces the firmware on the board. Put a screen that is in use back afterw
 
 ```
 python3 tools/measure_board.py build sensecapd1
-python3 tools/measure_board.py flash sensecapd1 --port /dev/cu.your-port
+python3 tools/measure_board.py flash sensecapd1 --port /dev/cu.your-port --mac the-board's-mac
 python3 tools/measure_board.py read sensecapd1 --port /dev/cu.your-port
 python3 tools/measure_board.py pages sensecapd1 --address the-screen's-address
 python3 tools/fit_prices.py
 ```
+
+`flash` reads the MAC address off the chip first and writes nothing when it is another one, since ports change names.
+`esptool --port /dev/cu.your-port read-mac` says what it is.
 
 The firmware is the board's own, with `components/speed_probe` beside it. `read` takes the speed of the chip and its
 memories, and then of every kind of drawing at sizes from a badge to the whole glass. `pages` puts the simulator's own

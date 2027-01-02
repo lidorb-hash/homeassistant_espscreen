@@ -6,10 +6,12 @@ import subprocess
 import sys
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools'))
 import fit_prices  # noqa: E402
+import measure_board  # noqa: E402
 
 
 def enum(name):
@@ -82,6 +84,26 @@ class Prices(unittest.TestCase):
     def test_the_boards_are_up_to_date(self):
         done = subprocess.run([sys.executable, ROOT / 'tools/fit_prices.py', '--check'], capture_output=True, text=True)
         self.assertEqual(done.returncode, 0, done.stderr)
+
+
+class Flashing(unittest.TestCase):
+    MINE = 'Chip type: ESP32\nMAC:                02:00:00:00:00:0A\n'
+
+    def test_only_the_board_that_was_named(self):
+        with mock.patch.object(measure_board.subprocess, 'run', return_value=mock.Mock(stdout=self.MINE)):
+            measure_board.is_the_board('/dev/x', '02:00:00:00:00:0a')
+            with self.assertRaises(SystemExit):
+                measure_board.is_the_board('/dev/x', '02:00:00:00:00:0b')
+        with mock.patch.object(measure_board.subprocess, 'run', return_value=mock.Mock(stdout='no serial data received')):
+            with self.assertRaises(SystemExit):
+                measure_board.is_the_board('/dev/x', '02:00:00:00:00:0a')
+
+    def test_a_port_alone_is_not_enough(self):
+        with mock.patch.object(sys, 'argv', ['measure_board.py', 'flash', 'cyd', '--port', '/dev/x']), \
+                mock.patch.object(measure_board.subprocess, 'run') as run:
+            with self.assertRaises(SystemExit):
+                measure_board.main()
+            run.assert_not_called()
 
 
 if __name__ == '__main__':
