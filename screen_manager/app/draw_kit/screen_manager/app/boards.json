@@ -340,8 +340,8 @@
  },
  "checkout/cyd32.yaml": {
   "alert": {
-   "line": 14,
-   "title_line": 19
+   "line": 16,
+   "title_line": 21
   },
   "battery": false,
   "board": "cyd32",
@@ -366,16 +366,16 @@
   "features": [],
   "firmware": "0.88.0",
   "fonts": {
-   "headline": 16,
-   "icon": 24,
-   "icon_home": 22,
-   "icon_mini": 16,
-   "label": 10,
-   "setpoint": 35,
-   "sublabel": 10,
-   "sublabel_big": 12,
-   "watch_icon": 10,
-   "watch_value": 19
+   "headline": 18,
+   "icon": 28,
+   "icon_home": 25,
+   "icon_mini": 18,
+   "label": 14,
+   "setpoint": 40,
+   "sublabel": 12,
+   "sublabel_big": 14,
+   "watch_icon": 12,
+   "watch_value": 22
   },
   "height": 240,
   "hotspot": false,
@@ -392,7 +392,7 @@
     "height": 240,
     "max": [
      3,
-     5
+     4
     ],
     "min": [
      1,
@@ -449,20 +449,20 @@
   ],
   "rows": 3,
   "section": {
-   "band": 20,
+   "band": 25,
    "ink_top": 3,
-   "line": 12,
-   "title_top": 8
+   "line": 16,
+   "title_top": 9
   },
   "spacing": {
-   "circle": 31,
-   "gap": 5,
+   "circle": 36,
+   "gap": 6,
    "gap_y": 4,
-   "margin": 8,
-   "page_bar": 31,
-   "radius": 16,
-   "tile_pad": 7,
-   "top": 33
+   "margin": 9,
+   "page_bar": 34,
+   "radius": 18,
+   "tile_pad": 8,
+   "top": 36
   },
   "tier": "lite",
   "wide_slots": true,
@@ -6955,8 +6955,8 @@
  },
  "cyd32": {
   "alert": {
-   "line": 14,
-   "title_line": 19
+   "line": 16,
+   "title_line": 21
   },
   "battery": false,
   "board": "cyd32",
@@ -6981,16 +6981,16 @@
   "features": [],
   "firmware": "0.88.0",
   "fonts": {
-   "headline": 16,
-   "icon": 24,
-   "icon_home": 22,
-   "icon_mini": 16,
-   "label": 10,
-   "setpoint": 35,
-   "sublabel": 10,
-   "sublabel_big": 12,
-   "watch_icon": 10,
-   "watch_value": 19
+   "headline": 18,
+   "icon": 28,
+   "icon_home": 25,
+   "icon_mini": 18,
+   "label": 14,
+   "setpoint": 40,
+   "sublabel": 12,
+   "sublabel_big": 14,
+   "watch_icon": 12,
+   "watch_value": 22
   },
   "height": 240,
   "hotspot": false,
@@ -7007,7 +7007,7 @@
     "height": 240,
     "max": [
      3,
-     5
+     4
     ],
     "min": [
      1,
@@ -7064,20 +7064,20 @@
   ],
   "rows": 3,
   "section": {
-   "band": 20,
+   "band": 25,
    "ink_top": 3,
-   "line": 12,
-   "title_top": 8
+   "line": 16,
+   "title_top": 9
   },
   "spacing": {
-   "circle": 31,
-   "gap": 5,
+   "circle": 36,
+   "gap": 6,
    "gap_y": 4,
-   "margin": 8,
-   "page_bar": 31,
-   "radius": 16,
-   "tile_pad": 7,
-   "top": 33
+   "margin": 9,
+   "page_bar": 34,
+   "radius": 18,
+   "tile_pad": 8,
+   "top": 36
   },
   "tier": "lite",
   "wide_slots": true,
@@ -9576,8 +9576,8 @@
  },
  "packages/cyd32.yaml": {
   "alert": {
-   "line": 14,
-   "title_line": 19
+   "line": 16,
+   "title_line": 21
   },
   "battery": false,
   "board": "cyd32",
@@ -9602,16 +9602,16 @@
   "features": [],
   "firmware": "0.88.0",
   "fonts": {
-   "headline": 16,
-   "icon": 24,
-   "icon_home": 22,
-   "icon_mini": 16,
-   "label": 10,
-   "setpoint": 35,
-   "sublabel": 10,
-   "sublabel_big": 12,
-   "watch_icon": 10,
-   "watch_value": 19
+   "headline": 18,
+   "icon": 28,
+   "icon_home": 25,
+   "icon_mini": 18,
+   "label": 14,
+   "setpoint": 40,
+   "sublabel": 12,
+   "sublabel_big": 14,
+   "watch_icon": 12,
+   "watch_value": 22
   },
   "height": 240,
   "hotspot": false,
@@ -9628,7 +9628,7 @@
     "height": 240,
     "max": [
      3,
-     5
+     4
     ],
     "min": [
      1,
@@ -9685,20 +9685,20 @@
   ],
   "rows": 3,
   "section": {
-   "band": 20,
+   "band": 25,
    "ink_top": 3,
-   "line": 12,
-   "title_top": 8
+   "line": 16,
+   "title_top": 9
   },
   "spacing": {
-   "circle": 31,
-   "gap": 5,
+   "circle": 36,
+   "gap": 6,
    "gap_y": 4,
-   "margin": 8,
-   "page_bar": 31,
-   "radius": 16,
-   "tile_pad": 7,
-   "top": 33
+   "margin": 9,
+   "page_bar": 34,
+   "radius": 18,
+   "tile_pad": 8,
+   "top": 36
   },
   "tier": "lite",
   "wide_slots": true,

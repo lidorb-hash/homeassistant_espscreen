@@ -15,7 +15,7 @@ packages:
   build: !include ../hardware/esp-idf.yaml
   # Wide update slots for 4 MB of flash, and the way a screen that is out there gets them.
   flash: !include ../hardware/flash-4mb.yaml
-  # Every size of the compact look, scaled to DISPLAY_DPI below.
+  # Every size of the compact look; LOOK_SCALE below keeps them as they were drawn.
   look: !include ../looks/compact.yaml
   touch: !include ../features/capacitive-touch.yaml
   backlight: !include ../features/backlight.yaml
@@ -39,6 +39,13 @@ substitutions:
   PANEL_W: "240"
   PANEL_H: "320"
   DISPLAY_DPI: "125"
+  # The look's sizes as they were drawn on the 2.8-inch CYD, chosen on this glass: it has the same pixels on a larger
+  # panel, and scaled to its density the letters came out smaller still (10 px) in cards with room to spare. A tile's
+  # words are a step larger than the look's own 11 px, and a wide card's name keeps that same letter.
+  LOOK_SCALE: "1.0"
+  FONT_LABEL_SIZE: "14"
+  FONT_SUBLABEL_SIZE: "12"
+  WIDE_NAME_FONT: "label"
   # The LVGL angle that lays this panel out lying down (320 x 240). Standing up is a quarter further.
   ROTATION_LANDSCAPE: "90"
   # The tile grid: columns and rows of cells lying down, and standing up.
