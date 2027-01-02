@@ -29,6 +29,7 @@ on those, and say how it goes.
 | Waveshare, 4.3 inch (proven) | ESP32-S3-Touch-LCD-4.3, 800×480, ST7262 and GT911, 16 MB or 8 MB flash (New screen asks which) |
 | Waveshare P4, 10.1 inch V3 (proven) | ESP32-P4-WIFI6-Touch-LCD-10.1 with rev3 ESP32-P4 silicon ("chip revision: v3" in the USB log), 1280×800, JD9365 MIPI-DSI and GT911 ([details](WAVESHARE101.md)) |
 | CYD, 2.8 inch ILI9342 (experimental) | ESP32-2432S028 with an ILI9342 display controller, 320×240, XPT2046 |
+| CYD, 3.2 inch (new) | ESP32-2432S032C (the capacitive one; the back says ESP32-2432S032), 320×240, ST7789V and GT911 ([details](CYD32.md)) |
 | Waveshare, 4.3 inch 4.3C (experimental) | ESP32-S3-Touch-LCD-4.3C (not the 4.3), 800×480, ST7262 and GT911, CH32V003 expander ([details](WAVESHARE43C.md)) |
 | Waveshare, 5 inch (new) | ESP32-S3-Touch-LCD-5 (not the 5B), 800×480, RGB and GT911 ([details](WAVESHARE5.md)) |
 | Guition, 5 inch (experimental) | JC8048W550C_I (the capacitive variant only), 800×480, ST7262 RGB and GT911 ([details](JC8048W550.md)) |
@@ -404,7 +405,7 @@ count, and a tile that no longer fits can't be added ([TILE_MEMORY.md](TILE_MEMO
 0.2.61 keeps the limit of twenty (four pages) and older firmware ten, until you
 update. In the **Screen settings** tab, **Swipe between pages** turns swiping on or off. A screen set up with New screen
 has it on from the start; one set up before keeps it off until you turn it on.
-On a board with capacitive touch (every board but the CYD and the Hosyond, firmware 0.2.24+), you then swipe inward from the left or right
+On a board with capacitive touch (every board but the 2.8-inch CYD and the Hosyond, firmware 0.2.24+), you then swipe inward from the left or right
 edge, like the back-swipe gesture on a phone; slow or fast, and a swipe starting in the
 middle of the screen does nothing, so tapping and dragging tiles never
 accidentally changes pages. On the CYD and the Hosyond, it stays a quick swipe across the screen. Sliders

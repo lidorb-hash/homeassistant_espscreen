@@ -1,0 +1,18 @@
+# ESP Screens - the CYD ESP32-2432S032C apart from its display controller's name: what it shares with the 2.8-inch CYD
+# (sunton-cyd.yaml), its backlight's pin and its capacitive GT911 touch panel on I2C.
+packages:
+  cyd: !include sunton-cyd.yaml
+  # No interrupt_pin, although the GT911's is wired to GPIO21: with one ESPHome stops polling the panel, and on this
+  # board no touch came in any more (tried on the board). It is polled instead.
+  touch_panel: !include parts/gt911.yaml
+
+substitutions:
+  # GPIO21, the backlight of the 2.8-inch board, is the GT911's interrupt line here: that board's firmware starts on this
+  # one and leaves the glass dark.
+  BACKLIGHT_PIN: GPIO27
+
+i2c:
+  id: touch_bus
+  sda: GPIO33
+  scl: GPIO32
+  frequency: 400kHz

@@ -1,0 +1,65 @@
+# ESP Screens - what the Sunton CYDs (ESP32-2432S028 and ESP32-2432S032) share, for a board's hardware file that includes
+# this one: the ESP32, the display's SPI bus and its block, the backlight and the RGB LED.
+#
+# The boards differ in the pin of their backlight (BACKLIGHT_PIN), their display controller (DISPLAY_MODEL, and the tuning
+# a controller needs) and their touch panel, which cyd-2432s028.yaml and cyd-2432s032c.yaml add.
+esp32:
+  board: esp32dev
+  framework:
+    advanced:
+      # ESPHome recommends this itself in the boot log. Yields ~40KB extra IRAM
+      # and a smaller binary, and every KB counts on this board.
+      sram1_as_iram: true
+      # minimum_chip_revision deliberately left out: these boards carry chips of several revisions, and with a
+      # minimum above the chip's the firmware refuses to boot.
+  variant: esp32
+
+spi:
+  - id: lcd
+    clk_pin: GPIO14
+    mosi_pin: GPIO13
+
+output:
+  - platform: ledc
+    pin: ${BACKLIGHT_PIN}
+    id: gpio_backlight_pwm
+    # 1 kHz, ESPHome's ledc default (GitHub #42, #20): at 20 kHz the transistor that switches the backlight could
+    # not follow the pulses, so 100 % was full and 95 % already almost dark, with little change below. At 1 kHz
+    # every level from 5 to 100 % steps evenly and nothing flickers, also when you move your head (checked on the
+    # bench CYD). The 4-inch Guition went the same way for the same reason (GitHub #5, 150 Hz).
+    frequency: ${BACKLIGHT_FREQUENCY}
+
+  - platform: ledc
+    id: output_red
+    pin: GPIO4
+    inverted: true
+  - platform: ledc
+    id: output_green
+    pin: GPIO16
+    inverted: true
+  - platform: ledc
+    id: output_blue
+    pin: GPIO17
+    inverted: true
+
+
+# Display configuration (the controller is the board file's DISPLAY_MODEL)
+display:
+  - platform: mipi_spi
+    id: my_display
+    spi_id: lcd
+    # 40MHz matches ESPHome's presets for these boards (ESP32-2432S028, -7789 and -9342).
+    model: ${DISPLAY_MODEL}
+    data_rate: ${DISPLAY_DATA_RATE}
+    cs_pin: 15
+    dc_pin: 2
+    invert_colors: ${DISPLAY_INVERT_COLORS}
+    update_interval: never
+    auto_clear_enabled: false
+
+    # The canvas (portrait), as an ILI9341 and an ST7789V scan it. Do NOT swap these per orientation: rotation is handled by
+    # LVGL. A controller that scans the glass another way turns onto this canvas with a transform in its board
+    # file (cyd-2432s028-ili9342.yaml); ESPHome 2026.6+ rejects swapped dimensions here with "Invalid offsets".
+    dimensions:
+      width: 240
+      height: 320
