@@ -23,7 +23,7 @@ enum Kind : uint8_t {
   FILL_ROUND,  // with rounded corners
   FILL_MIX,    // see-through, square or round
   FILL_GRAD,   // a gradient
-  BORDER,
+  BORDER,      // square
   SHADOW,
   LABEL,
   IMAGE,       // opaque pixels, copied
@@ -35,6 +35,7 @@ enum Kind : uint8_t {
   LAYER,       // a part drawn in a buffer of its own and blended back
   VECTOR,
   OTHER,
+  BORDER_ROUND,  // through masks, five times as dear on a CYD as a square one
   KINDS
 };
 
@@ -88,7 +89,7 @@ inline Measure measure(const lv_draw_task_t *t) {
     }
     case LV_DRAW_TASK_TYPE_BORDER: {
       const auto *d = static_cast<const lv_draw_border_dsc_t *>(t->draw_dsc);
-      m.kind = BORDER;
+      m.kind = d->radius > 0 ? BORDER_ROUND : BORDER;
       const lv_area_t inner = {t->area.x1 + d->width, t->area.y1 + d->width, t->area.x2 - d->width, t->area.y2 - d->width};
       lv_area_t hole;
       const bool hollow = any && inner.x1 <= inner.x2 && inner.y1 <= inner.y2 && lv_area_intersect(&hole, &inner, &seen);

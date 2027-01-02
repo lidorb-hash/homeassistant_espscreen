@@ -22,7 +22,7 @@ ROOT = profiles.ROOT
 MEASURED, OUT = ROOT / 'simulator/measured', ROOT / 'simulator/boards.json'
 # In the order of draw_meter.h (enum Kind, enum Count) and of simulator/prices.mjs.
 KINDS = ('fill', 'fill_round', 'fill_mix', 'fill_grad', 'border', 'shadow', 'label', 'image', 'image_mix', 'image_turn',
-         'arc', 'line', 'triangle', 'layer', 'vector', 'other')
+         'arc', 'line', 'triangle', 'layer', 'vector', 'other', 'border_round')
 COUNTS = ('styles', 'marks', 'texts', 'objects', 'layouts', 'events')
 FRAME = ('at', 'step', 'rounds', 'layout', 'render', 'flush', 'flushes', 'pixels')
 

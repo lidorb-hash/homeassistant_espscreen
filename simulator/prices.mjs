@@ -3,7 +3,7 @@
 // Proven by tests/test_simulator.py, which holds the names against components/speed_probe/draw_meter.h.
 
 export const KINDS = ['fill', 'fill_round', 'fill_mix', 'fill_grad', 'border', 'shadow', 'label', 'image', 'image_mix',
-  'image_turn', 'arc', 'line', 'triangle', 'layer', 'vector', 'other'];
+  'image_turn', 'arc', 'line', 'triangle', 'layer', 'vector', 'other', 'border_round'];
 export const COUNTS = ['styles', 'marks', 'texts', 'objects', 'layouts', 'events'];
 
 /** Everything for nothing: for where things are, never for how fast. */
